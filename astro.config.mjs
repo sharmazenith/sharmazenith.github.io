@@ -8,7 +8,8 @@ export default defineConfig({
   output: "static",
   server: { port: 3000 },
   integrations: [mdx()],
-  prefetch: { prefetchAll: true, defaultStrategy: "hover" },
+  // every visible link is fetched as soon as it shows, so a click swaps the middle at once instead of waiting on the network
+  prefetch: { prefetchAll: true, defaultStrategy: "viewport" },
   redirects: {
     "/kalam": "/elsewhere",
     "/kalam/[type]": "/elsewhere/[type]",

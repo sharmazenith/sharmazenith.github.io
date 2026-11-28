@@ -157,18 +157,21 @@ function watchSections() {
   ;(scroller ?? window).addEventListener("scroll", onScroll, { passive: true })
 }
 
-/* everything that depends on the current page */
-function update(animate: boolean) {
+/* everything that depends on the current page, except the nav underline's slide */
+function refresh() {
   document.querySelectorAll<HTMLAnchorElement>("#nav a[data-section]").forEach((a) => {
     if (a.dataset.section === root.dataset.section) a.setAttribute("aria-current", "page")
     else a.removeAttribute("aria-current")
   })
   label()
-  placeBar(animate)
   applyFilter()
   markSelected()
   applyScript()
   watchSections()
+}
+function update(animate: boolean) {
+  refresh()
+  placeBar(animate)
 }
 
 /* only the middle scrolls, so only the middle is sent back to the top. The window never scrolls on desktop. */
@@ -176,8 +179,9 @@ document.addEventListener("astro:after-swap", () => {
   const mid = document.getElementById("middle")
   if (mid) mid.scrollTop = 0
   applyScript() // before first paint, so a remembered script never flashes the wrong one
+  refresh() // the index highlight, filters and selected row are right in the very first frame of the new page, not filled in after it
 })
-document.addEventListener("astro:page-load", () => update(true))
+document.addEventListener("astro:page-load", () => placeBar(true)) // only the nav underline slides after the swap
 
 update(false)
 addEventListener("resize", () => placeBar(false))

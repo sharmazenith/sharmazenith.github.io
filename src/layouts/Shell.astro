@@ -1,7 +1,7 @@
 ---
 // The one shared frame. Header, left rail, right panel and footer are persisted by Astro's client router:
 // the same DOM nodes survive every navigation and are never re-rendered. Only #pane (the middle) changes.
-import { ClientRouter, fade } from "astro:transitions"
+import { ClientRouter } from "astro:transitions"
 import "../styles/typography.css"
 import "../styles/global.css"
 import Logo from "../components/Logo.astro"
@@ -78,7 +78,7 @@ const pageTitle = title ?? SITE.name
       <div class="cols">
         <aside class="rail" id="rail" aria-label="index" data-api={ADMIN_API} transition:persist="left-rail"><Rail filter={filter} /></aside>
         <main class="middle" id="middle">
-          <div class="pane" id="pane" transition:animate={fade({ duration: "150ms" })}>
+          <div class="pane" id="pane" transition:animate="none">
             <slot />
           </div>
         </main>
