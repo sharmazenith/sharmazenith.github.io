@@ -3,9 +3,11 @@
 // Visitors can turn it off (remembered), and pick any track from the footer's Tracks panel.
 
 const KEY = "music"
-const TRACKS = Array.from({ length: 9 }, (_, i) => ({ url: `/audio/music/ambient-0${i + 1}.mp3`, name: `Ambient ${i + 1}` }))
+const NAMES = ["Low Tide Drift", "Fog Horizon", "Glacier Line", "Paper Lanterns", "Slow Orbit", "Rain on Tin", "Last Light Café", "Velvet Hours", "Northern Window"]
+const TRACKS = NAMES.map((name, i) => ({ url: `/audio/music/ambient-0${i + 1}.mp3`, name }))
 const VOLUME = 0.35
-const FADE_MS = 1800
+// The files already fade in from near silence, so ours is only a short click guard. A long fade made tracks sound like they started late.
+const FADE_MS = 200
 
 function readPref(): boolean {
   try { return localStorage.getItem(KEY) !== "off" } catch { return true }
@@ -54,6 +56,7 @@ function playIndex(i: number, back = false) {
   current = i
   queue = queue.filter((q) => q !== i)
   audio.src = TRACKS[i].url
+  audio.currentTime = 0 // always from the beginning, including when the same track is picked again
   paintList()
   audio.play().then(() => fadeTo(VOLUME, FADE_MS)).catch(() => { /* blocked or offline: the next interaction retries */ started = false })
 }
