@@ -144,9 +144,7 @@ for (const ev of ["pointerdown", "keydown", "touchend"]) addEventListener(ev, st
 
 const btn = document.getElementById("music") as HTMLButtonElement | null
 function paint() {
-  if (!btn) return
-  btn.textContent = wanted ? "Music on" : "Music off"
-  btn.setAttribute("aria-pressed", String(wanted))
+  if (btn) { btn.textContent = wanted ? "Music on" : "Music off"; btn.setAttribute("aria-pressed", String(wanted)) }
   document.getElementById("music-off")?.setAttribute("aria-pressed", String(!wanted)) // the X in the picker is lit while music is off
   paintList()
 }
