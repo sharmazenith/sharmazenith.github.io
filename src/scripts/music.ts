@@ -147,6 +147,7 @@ function paint() {
   if (!btn) return
   btn.textContent = wanted ? "Music on" : "Music off"
   btn.setAttribute("aria-pressed", String(wanted))
+  document.getElementById("music-off")?.setAttribute("aria-pressed", String(!wanted)) // the X in the picker is lit while music is off
   paintList()
 }
 function setWanted(on: boolean) {
@@ -172,7 +173,6 @@ if (list && panel && opener) {
     b.textContent = String(i + 1).padStart(2, "0")
     // names are not shown, only announced to screen readers
     b.setAttribute("aria-label", i === FAVORITE ? `${t.name}, favourite` : t.name)
-    if (i === FAVORITE) { const st = document.createElement("span"); st.className = "pick-star"; st.setAttribute("aria-hidden", "true"); st.textContent = "★"; b.append(st) }
     b.addEventListener("click", () => {
       // choosing a track is a deliberate request to hear it, even if music was off
       started = true
@@ -183,6 +183,7 @@ if (list && panel && opener) {
     li.append(b)
     list.append(li)
   })
+  document.getElementById("music-off")?.addEventListener("click", () => setWanted(false))
   shuffleBtn!.addEventListener("click", () => { setLoop(!loop); savePick() }) // shuffle on = no pick; off = keep looping the current track
   // a track chosen on an earlier visit is the one that plays, and keeps playing: nothing shuffles it away
   try {

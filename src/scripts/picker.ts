@@ -21,7 +21,8 @@ export function popover(opener: HTMLButtonElement, panel: HTMLElement) {
     const r = opener.getBoundingClientRect()
     const header = (document.querySelector(".header") as HTMLElement | null)?.getBoundingClientRect().bottom ?? r.bottom
     const w = panel.offsetWidth
-    panel.style.top = `${header}px`
+    // overlap the header's bottom hairline by 1px: the panel's own background covers it, so the header reads as extending downward with no seam
+    panel.style.top = `${header - 1}px`
     panel.style.left = `${Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2))}px`
     inner.style.maxHeight = `${innerHeight - header - 12}px`
     void panel.offsetWidth // register the closed state so the transition runs
