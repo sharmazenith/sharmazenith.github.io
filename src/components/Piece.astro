@@ -18,16 +18,19 @@ const scripts = en ? variants.filter((v) => v !== en) : variants
 const startKey = (scripts.find((v) => v.key === "roman") ?? scripts[0])?.key
 ---
 <article class="piece" data-type={segOf(type)} data-slug={entry.id}>
-  <p class="rmeta">{fmtDay(date)} · {type}</p>
   {prose ? (<>
+    <div class="phead"><p class="rmeta">{fmtDay(date)} · {type}</p></div>
     {title && <h1 class="ptitle">{title}</h1>}
     <div class="body-text" lang={lang} dir={lang === "ur" ? "rtl" : undefined}>{Content && <Content />}</div>
   </>) : (<>
+    <div class="phead">
+      <p class="rmeta">{fmtDay(date)} · {type}</p>
     {scripts.length > 1 && (
       <div class="switcher" role="group" aria-label="script">
         {scripts.map((v, i) => <button type="button" data-script={v.key} aria-pressed={v.key === startKey ? "true" : "false"} lang={v.key === "devanagari" ? "hi" : undefined}>{v.label}</button>)}
       </div>
     )}
+    </div>
     <div class="stack" data-pair={en ? "" : undefined}>
       {scripts.map((v, i) => (
         <div class={`var${v.key === startKey ? " on" : ""}`} data-script={v.key} lang={v.lang} dir={v.lang === "ur" ? "rtl" : undefined}>
