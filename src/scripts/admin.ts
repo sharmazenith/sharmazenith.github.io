@@ -1,3 +1,4 @@
+import { getChoice, setChoice, preload, tick } from "./typing"
 // Admin only: write, edit, unpublish. Nothing here is visible to visitors; it all hangs off a signed token
 // that only exists in this browser after signing in at /admin/login. The Worker re-checks every call.
 
@@ -253,6 +254,27 @@ document.addEventListener("click", async (e) => {
   }
 })
 document.addEventListener("input", (e) => { if (ed?.isConnected) { layout(); if ((e.target as Element).tagName === "TEXTAREA") grow(e.target as HTMLTextAreaElement) } })
+
+// typing sounds: the picker lives in the editor; keys play only while typing inside it
+const typingSel = () => ed?.querySelector<HTMLSelectElement>("select[data-typing]") ?? null
+document.addEventListener("focusin", (e) => {
+  const sel = typingSel()
+  if (!sel || !ed?.contains(e.target as Node)) return
+  if (!sel.dataset.ready) { sel.dataset.ready = "1"; sel.value = getChoice() }
+  preload(sel.value)
+})
+document.addEventListener("change", (e) => {
+  const t = e.target as HTMLSelectElement
+  if (!t.matches?.("select[data-typing]")) return
+  setChoice(t.value); preload(t.value); tick(t.value, true) // preview the sound you just picked
+})
+document.addEventListener("keydown", (e) => {
+  const t = e.target as HTMLElement
+  if (!ed?.isConnected || !ed.contains(t) || !t.matches("textarea, input[type=text]")) return
+  if (e.repeat && e.key !== "Backspace") return
+  if (e.ctrlKey || e.metaKey || e.altKey) return
+  if (e.key.length === 1 || e.key === "Backspace" || e.key === "Enter") tick()
+})
 
 refreshAdmin()
 document.addEventListener("astro:after-swap", refreshAdmin)

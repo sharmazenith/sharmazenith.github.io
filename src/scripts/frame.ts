@@ -2,6 +2,7 @@
 // this module runs once per session. Anything that depends on the current page is refreshed in update().
 
 import "./sound"
+import "./music"
 import "./footer"
 import "./nowplaying"
 import "./admin"

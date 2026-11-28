@@ -23,6 +23,12 @@
     <label class="ed-row" data-var="devanagari"><span class="ed-l" lang="hi">देवनागरी <em class="ed-req" hidden>required</em></span><textarea name="devanagari" lang="hi" rows="6" spellcheck="false" placeholder="Filled in for you, or type it yourself"></textarea></label>
     <label class="ed-row" data-var="english"><span class="ed-l">English <em class="ed-req" hidden>required</em></span><textarea name="english" lang="en" rows="6" placeholder="Filled in for you, or type it yourself"></textarea></label>
     <label class="ed-row" data-quote hidden><span class="ed-l">Attribution</span><input name="attribution" type="text" autocomplete="off" /></label>
+    <label class="ed-row"><span class="ed-l">Typing sound <em class="ed-hint">only you hear this, while you write</em></span>
+      <select name="typingsound" data-typing>
+        <option value="off">Off</option><option value="mix" selected>Mix (random)</option>
+        <option value="1">Stick 1</option><option value="2">Stick 2</option><option value="3">Stick 3</option><option value="4">Stick 4</option><option value="5">Stick 5</option><option value="6">Stick 6</option><option value="7">Stick 7</option>
+      </select>
+    </label>
     <label class="ed-row"><span class="ed-l">Date</span><input name="date" type="date" /></label>
   </div>
   <div class="ed-preview" hidden></div>
