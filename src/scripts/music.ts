@@ -5,14 +5,43 @@
 const KEY = "music"
 const NAMES = ["Low Tide Drift", "Fog Horizon", "Glacier Line", "Paper Lanterns", "Undertow", "Amber Hour", "Night Shift", "Thunderhead", "Velvet Basement"]
 const TRACKS = NAMES.map((name, i) => ({ url: `/audio/music/ambient-0${i + 1}.mp3`, name }))
-const VOLUME = 0.35
+// Loudness. A plain <audio> volume can only turn things down, and the files are quiet (measured integrated LUFS below),
+// so playback goes through Web Audio: a per-track gain to a common level, a small low-shelf for body, and a limiter so
+// boosted peaks cannot clip. The files themselves are untouched. If Web Audio is unavailable it falls back to element volume.
+const LUFS = [-24.9, -16.5, -21.9, -19.8, -18.0, -19.6, -16.2, -17.8, -19.2]
+const TARGET_LUFS = -14
+const gainFor = (i: number) => 10 ** ((TARGET_LUFS - LUFS[i]) / 20)
+const volumeFor = (i: number) => Math.min(1, 0.85 * 10 ** ((-17 - LUFS[i]) / 20)) // fallback only
+
+let ctx: AudioContext | null = null
+let gainNode: GainNode | null = null
+function ensureGraph() {
+  if (ctx) { if (ctx.state === "suspended") void ctx.resume(); return }
+  try {
+    const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!Ctor) return
+    const c = new Ctor()
+    const src = c.createMediaElementSource(audio)
+    const shelf = c.createBiquadFilter()
+    shelf.type = "lowshelf"; shelf.frequency.value = 140; shelf.gain.value = 2
+    const g = c.createGain()
+    const lim = c.createDynamicsCompressor()
+    lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12
+    src.connect(shelf); shelf.connect(g); g.connect(lim); lim.connect(c.destination)
+    ctx = c; gainNode = g
+    if (c.state === "suspended") void c.resume()
+  } catch { ctx = null; gainNode = null }
+}
+function setLevel(i: number) {
+  if (gainNode) { gainNode.gain.value = gainFor(i); audio.volume = 1 } else audio.volume = volumeFor(i)
+}
 
 function readPref(): boolean {
   try { return localStorage.getItem(KEY) !== "off" } catch { return true }
 }
 let wanted = readPref()
 let started = false
-let loop = false
+let loop = false // true once the visitor has chosen a track: that track repeats until they choose another or press Shuffle
 let current = -1
 const history: number[] = [] // tracks played before the current one, so Prev goes back to what you heard
 
@@ -43,23 +72,31 @@ function fadeTo(target: number, ms: number, done?: () => void) {
 }
 
 const list = document.getElementById("tracks-list")
+const shuffleBtn = document.getElementById("trk-loop") as HTMLButtonElement | null
+function setLoop(on: boolean) {
+  loop = on
+  audio.loop = on
+  shuffleBtn?.setAttribute("aria-pressed", String(!on))
+}
 function paintList() {
   list?.querySelectorAll("button").forEach((b, i) => {
     if (i === current && wanted) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current")
   })
 }
 
-function playIndex(i: number, back = false) {
+function playIndex(i: number, back = false, picked = false) {
+  if (picked) setLoop(true)
   if (!back && current >= 0 && current !== i) history.push(current)
   current = i
   queue = queue.filter((q) => q !== i)
   audio.src = TRACKS[i].url
   audio.currentTime = 0 // always from the beginning, including when the same track is picked again
   paintList()
-  audio.volume = VOLUME // no fade-in: the song plays from its first sample, at full level
+  ensureGraph()
+  setLevel(i) // no fade-in: the song plays from its first sample, at full level
   audio.play().catch(() => { /* blocked or offline: the next interaction retries */ started = false })
 }
-audio.addEventListener("ended", () => { if (!wanted) return; if (loop) { audio.currentTime = 0; void audio.play() } else playIndex(nextIndex()) })
+audio.addEventListener("ended", () => { if (wanted && !loop) playIndex(nextIndex()) }) // with audio.loop set, "ended" never fires for a chosen track
 // a broken file must not stall the playlist
 audio.addEventListener("error", () => { if (wanted && started) setTimeout(() => playIndex(nextIndex()), 1500) })
 
@@ -85,7 +122,7 @@ function setWanted(on: boolean) {
   paint()
   if (!on) { fadeTo(0, 400, () => audio.pause()); return }
   clearInterval(fadeTimer) // cancel a pending fade-out so it cannot pause the track we are about to resume
-  if (started && audio.src) { audio.volume = VOLUME; void audio.play().catch(() => {}) } else { started = false; start() }
+  if (started && audio.src) { ensureGraph(); setLevel(Math.max(current, 0)); void audio.play().catch(() => {}) } else { started = false; start() }
 }
 paint()
 btn?.addEventListener("click", () => setWanted(!wanted))
@@ -105,17 +142,16 @@ if (list && panel && opener) {
       // choosing a track is a deliberate request to hear it, even if music was off
       started = true
       if (!wanted) { wanted = true; try { localStorage.setItem(KEY, "on") } catch { /* ignore */ } }
-      playIndex(i)
+      playIndex(i, false, true)
       paint()
     })
     li.append(b)
     list.append(li)
   })
-  const step = (d: number) => { started = true; if (!wanted) { wanted = true; try { localStorage.setItem(KEY, "on") } catch { /* ignore */ } } if (d > 0) playIndex(nextIndex()); else if (history.length) playIndex(history.pop()!, true); else playIndex(current >= 0 ? current : nextIndex(), true); paint() }
+  const step = (d: number) => { started = true; if (!wanted) { wanted = true; try { localStorage.setItem(KEY, "on") } catch { /* ignore */ } } if (d > 0) playIndex(nextIndex(), false, true); else if (history.length) playIndex(history.pop()!, true, true); else playIndex(current >= 0 ? current : nextIndex(), true, true); paint() }
   document.getElementById("trk-next")?.addEventListener("click", () => step(1))
   document.getElementById("trk-prev")?.addEventListener("click", () => step(-1))
-  const loopBtn = document.getElementById("trk-loop") as HTMLButtonElement
-  loopBtn.addEventListener("click", () => { loop = !loop; loopBtn.setAttribute("aria-pressed", String(loop)) })
+  shuffleBtn!.addEventListener("click", () => setLoop(!loop)) // back to shuffle; the current track finishes first
 
   const footer = document.querySelector(".footer") as HTMLElement | null
   const close = () => { panel.hidden = true; opener.setAttribute("aria-expanded", "false") }
