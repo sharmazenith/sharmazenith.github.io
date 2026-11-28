@@ -510,6 +510,8 @@ html[data-section="elsewhere"] .np-marq.scroll .np-track { animation: np-scroll 
 .tracks-list { display: contents; list-style: none; margin: 0; padding: 0; }
 .tracks-list li { display: contents; }
 .trk-c { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: var(--line); color: var(--soft); font: var(--type-small); letter-spacing: 0; font-variant-numeric: tabular-nums; transition: background-color .2s var(--ease), color .2s var(--ease); }
+.trk-c { position: relative; }
+.trk-star { position: absolute; top: -2px; right: -2px; width: 16px; height: 16px; display: grid; place-items: center; border-radius: 50%; background: var(--bg); color: var(--fg); font: var(--type-small); letter-spacing: 0; }
 .trk-c:hover { color: var(--fg); }
 .trk-c[aria-current="true"], .trk-c[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
 .trk-c svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }

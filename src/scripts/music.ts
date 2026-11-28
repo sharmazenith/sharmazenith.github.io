@@ -6,7 +6,8 @@ import { MUSIC_URLS } from "./audio-manifest"
 import { blobUrlFor } from "./audio-protect"
 
 const KEY = "music"
-const NAMES = ["Low Tide Drift", "Fog Horizon", "Glacier Line", "Paper Lanterns", "Undertow", "Amber Hour", "Night Shift", "Thunderhead", "Velvet Basement"]
+const NAMES = ["Low Tide Drift", "Fog Horizon", "Glacier Line", "Paper Lanterns", "Save Point", "Amber Hour", "Night Shift", "Thunderhead", "Velvet Basement"]
+const FAVORITE = 4 // starred in the picker (Save Point)
 const TRACKS = NAMES.map((name, i) => ({ url: MUSIC_URLS[i], name }))
 // Loudness. A plain <audio> volume can only turn things down, and the files are quiet (measured integrated LUFS below),
 // so playback goes through Web Audio: a per-track gain to a common level, a small low-shelf for body, and a limiter so
@@ -81,8 +82,9 @@ function setLoop(on: boolean) {
   audio.loop = on
   shuffleBtn?.setAttribute("aria-pressed", String(!on))
 }
+const label = (i: number) => (i === FAVORITE ? "★ " : "") + TRACKS[i].name
 function paintList() {
-  const n = document.getElementById("tracks-name"); if (n) n.textContent = current >= 0 && wanted ? TRACKS[current].name : ""
+  const n = document.getElementById("tracks-name"); if (n) n.textContent = current >= 0 && wanted ? label(current) : ""
   list?.querySelectorAll("button").forEach((b, i) => {
     if (i === current && wanted) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current")
   })
@@ -153,15 +155,16 @@ const panel = document.getElementById("tracks-panel") as HTMLElement | null
 const opener = document.getElementById("tracks") as HTMLButtonElement | null
 if (list && panel && opener) {
   const nameEl = document.getElementById("tracks-name")
-  const showName = (i: number) => { if (nameEl) nameEl.textContent = i >= 0 ? TRACKS[i].name : "" }
+  const showName = (i: number) => { if (nameEl) nameEl.textContent = i >= 0 ? label(i) : "" }
   TRACKS.forEach((t, i) => {
     const li = document.createElement("li")
     const b = document.createElement("button")
     b.type = "button"
     b.className = "trk-c"
     b.textContent = String(i + 1).padStart(2, "0")
-    b.setAttribute("aria-label", t.name)
-    b.title = t.name
+    b.setAttribute("aria-label", i === FAVORITE ? `${t.name}, favourite` : t.name)
+    b.title = label(i)
+    if (i === FAVORITE) { const st = document.createElement("span"); st.className = "trk-star"; st.setAttribute("aria-hidden", "true"); st.textContent = "★"; b.append(st) }
     b.addEventListener("pointerenter", () => showName(i))
     b.addEventListener("focus", () => showName(i))
     b.addEventListener("pointerleave", () => showName(current))
