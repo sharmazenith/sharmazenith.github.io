@@ -93,14 +93,12 @@ const pageTitle = title ?? SITE.name
         </nav>
         </div>
       </footer>
-      <div class="tracks" id="tracks-panel" role="dialog" aria-label="Choose a track" transition:persist="tracks-panel" hidden>
-        <div class="tracks-row">
-          <ol class="tracks-list" id="tracks-list"></ol>
-          <button type="button" id="trk-loop" class="trk-c" aria-pressed="true" aria-label="Shuffle" title="Shuffle">
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 4h3c3 0 4 8 8 8h3M1 12h3c1.2 0 2-.9 2.7-2M9.3 6C10 4.9 10.800 4 12 4h3M13 2l2 2-2 2M13 10l2 2-2 2" /></svg>
-          </button>
-        </div>
-        <p class="tracks-name" id="tracks-name" aria-live="polite"></p>
+      <div class="tracks" id="tracks-panel" role="dialog" aria-label="Tracks" transition:persist="tracks-panel" hidden>
+        <ol class="tracks-list" id="tracks-list"></ol>
+        <button type="button" id="trk-loop" class="trk-shuffle" aria-pressed="true">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 4h3c3 0 4 8 8 8h3M1 12h3c1.2 0 2-.9 2.7-2M9.3 6C10 4.9 10.8 4 12 4h3M13 2l2 2-2 2M13 10l2 2-2 2" /></svg>
+          <span class="trk-t">Shuffle</span><span class="trk-state" aria-hidden="true"></span>
+        </button>
       </div>
     </div>
 

@@ -82,9 +82,7 @@ function setLoop(on: boolean) {
   audio.loop = on
   shuffleBtn?.setAttribute("aria-pressed", String(!on))
 }
-const label = (i: number) => (i === FAVORITE ? "★ " : "") + TRACKS[i].name
 function paintList() {
-  const n = document.getElementById("tracks-name"); if (n) n.textContent = current >= 0 && wanted ? label(current) : ""
   list?.querySelectorAll("button").forEach((b, i) => {
     if (i === current && wanted) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current")
   })
@@ -154,21 +152,15 @@ btn?.addEventListener("click", () => setWanted(!wanted))
 const panel = document.getElementById("tracks-panel") as HTMLElement | null
 const opener = document.getElementById("tracks") as HTMLButtonElement | null
 if (list && panel && opener) {
-  const nameEl = document.getElementById("tracks-name")
-  const showName = (i: number) => { if (nameEl) nameEl.textContent = i >= 0 ? label(i) : "" }
   TRACKS.forEach((t, i) => {
     const li = document.createElement("li")
     const b = document.createElement("button")
     b.type = "button"
-    b.className = "trk-c"
-    b.textContent = String(i + 1).padStart(2, "0")
+    b.className = "trk"
     b.setAttribute("aria-label", i === FAVORITE ? `${t.name}, favourite` : t.name)
-    b.title = label(i)
-    if (i === FAVORITE) { const st = document.createElement("span"); st.className = "trk-star"; st.setAttribute("aria-hidden", "true"); st.textContent = "★"; b.append(st) }
-    b.addEventListener("pointerenter", () => showName(i))
-    b.addEventListener("focus", () => showName(i))
-    b.addEventListener("pointerleave", () => showName(current))
-    b.addEventListener("blur", () => showName(current))
+    b.innerHTML = `<span class="trk-n"></span><span class="trk-t"></span>${i === FAVORITE ? '<span class="trk-star" aria-hidden="true">★</span>' : ""}`
+    ;(b.children[0] as HTMLElement).textContent = String(i + 1).padStart(2, "0")
+    ;(b.children[1] as HTMLElement).textContent = t.name
     b.addEventListener("click", () => {
       // choosing a track is a deliberate request to hear it, even if music was off
       started = true
@@ -179,20 +171,45 @@ if (list && panel && opener) {
     li.append(b)
     list.append(li)
   })
-  document.getElementById("tracks")?.addEventListener("click", () => showName(current))
   shuffleBtn!.addEventListener("click", () => setLoop(!loop)) // back to shuffle; the current track finishes first
 
-  const footer = document.querySelector(".footer") as HTMLElement | null
-  const close = () => { panel.hidden = true; opener.setAttribute("aria-expanded", "false") }
-  opener.addEventListener("click", () => {
-    const open = panel.hidden
-    if (open) panel.style.bottom = `${(footer?.offsetHeight ?? 56) + 8}px`
-    panel.hidden = !open
-    opener.setAttribute("aria-expanded", String(open))
-    if (open) panel.querySelector<HTMLButtonElement>("button[aria-current], .tracks-list button")?.focus()
+  // opens downward from under the header with a springy scale, closes by shrinking back; `hidden` is only set once the close finishes
+  const isOpen = () => panel.classList.contains("open")
+  let hideTimer = 0
+  const close = () => {
+    if (!isOpen()) return
+    panel.classList.remove("open")
+    opener.setAttribute("aria-expanded", "false")
+    clearTimeout(hideTimer)
+    hideTimer = window.setTimeout(() => { if (!isOpen()) panel.hidden = true }, 220)
+  }
+  const open = () => {
+    clearTimeout(hideTimer)
+    panel.hidden = false
+    // sit just above the Tracks button and grow out of it: centred on the button (kept inside the screen), scaling from that point
+    const r = opener.getBoundingClientRect(), w = panel.offsetWidth, h = panel.offsetHeight
+    const left = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2))
+    const bottom = Math.max(12, innerHeight - r.top + 8)
+    panel.style.left = `${left}px`
+    panel.style.bottom = `${bottom}px`
+    panel.style.maxHeight = `${innerHeight - bottom - 12}px`
+    panel.style.transformOrigin = `${r.left + r.width / 2 - left}px 100%`
+    void panel.offsetWidth // let the browser register the closed state so the transition runs
+    panel.classList.add("open")
+    opener.setAttribute("aria-expanded", "true")
+    panel.querySelector<HTMLButtonElement>("button[aria-current], .tracks-list button")?.focus({ preventScroll: true })
+  }
+  opener.addEventListener("click", () => (isOpen() ? close() : open()))
+  // arrow keys move through the rows
+  panel.addEventListener("keydown", (e) => {
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return
+    const rows = [...panel.querySelectorAll<HTMLButtonElement>("button")]
+    const at = rows.indexOf(document.activeElement as HTMLButtonElement)
+    const to = e.key === "Home" ? 0 : e.key === "End" ? rows.length - 1 : (at + (e.key === "ArrowDown" ? 1 : -1) + rows.length) % rows.length
+    e.preventDefault(); rows[to].focus()
   })
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) { close(); opener.focus() } })
-  document.addEventListener("pointerdown", (e) => { if (!panel.hidden && !panel.contains(e.target as Node) && e.target !== opener) close() })
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && isOpen()) { close(); opener.focus() } })
+  document.addEventListener("pointerdown", (e) => { if (isOpen() && !panel.contains(e.target as Node) && e.target !== opener) close() })
 }
 
 export {}
