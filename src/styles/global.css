@@ -503,17 +503,15 @@ html[data-section="elsewhere"] .np-marq.scroll .np-track { animation: np-scroll 
 }
 @keyframes np-scroll { 0%, 18% { transform: translateX(0); } 82%, 100% { transform: translateX(var(--shift)); } }
 
-/* ---------- track picker: opened from the footer, for every visitor ---------- */
-.tracks { position: fixed; right: var(--gutter, 24px); bottom: calc(var(--footer) + 8px); z-index: 20; width: min(320px, calc(100vw - 32px)); max-height: min(60dvh, 420px); display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--line); font: var(--type-body); }
+/* ---------- track picker: a row of round numbered buttons, opened from the footer, for every visitor ---------- */
+.tracks { position: fixed; right: var(--gutter, 24px); bottom: calc(var(--footer) + 8px); z-index: 20; max-width: calc(100vw - 32px); padding: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 32px; }
 .tracks[hidden] { display: none; }
-.tracks-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); color: var(--muted); font: var(--type-small); text-transform: uppercase; letter-spacing: var(--track-small); }
-.tracks-ctl { display: flex; gap: 14px; }
-.tracks-ctl button, .tracks-list button { color: var(--muted); font: inherit; text-transform: inherit; letter-spacing: inherit; transition: color .2s var(--ease); }
-.tracks-ctl button { min-height: 32px; }
-.tracks-ctl button:hover, .tracks-ctl button[aria-pressed="true"], .tracks-list button:hover { color: var(--fg); }
-.tracks-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; scrollbar-width: none; }
-.tracks-list li + li { border-top: 1px solid var(--line); }
-.tracks-list button { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 44px; padding: 0 16px; text-align: left; font: var(--type-body); letter-spacing: 0; text-transform: none; }
-.tracks-list button[aria-current="true"] { color: var(--fg); }
-.tracks-list .t-n { font-variant-numeric: tabular-nums; color: var(--muted); font: var(--type-small); letter-spacing: var(--track-small); text-transform: uppercase; }
-@media (pointer: coarse) { .tracks-ctl button { min-height: 44px; } }
+.tracks-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; align-items: center; }
+.tracks-list { display: contents; list-style: none; margin: 0; padding: 0; }
+.tracks-list li { display: contents; }
+.trk-c { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: var(--line); color: var(--soft); font: var(--type-small); letter-spacing: 0; font-variant-numeric: tabular-nums; transition: background-color .2s var(--ease), color .2s var(--ease); }
+.trk-c:hover { color: var(--fg); }
+.trk-c[aria-current="true"], .trk-c[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.trk-c svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.tracks-name { margin: 8px 0 0; min-height: 16px; text-align: center; color: var(--muted); font: var(--type-small); text-transform: uppercase; letter-spacing: var(--track-small); }
+html[data-section="elsewhere"] .tracks { background: var(--read-bg); }

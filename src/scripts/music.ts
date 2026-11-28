@@ -82,6 +82,7 @@ function setLoop(on: boolean) {
   shuffleBtn?.setAttribute("aria-pressed", String(!on))
 }
 function paintList() {
+  const n = document.getElementById("tracks-name"); if (n) n.textContent = current >= 0 && wanted ? TRACKS[current].name : ""
   list?.querySelectorAll("button").forEach((b, i) => {
     if (i === current && wanted) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current")
   })
@@ -151,13 +152,20 @@ btn?.addEventListener("click", () => setWanted(!wanted))
 const panel = document.getElementById("tracks-panel") as HTMLElement | null
 const opener = document.getElementById("tracks") as HTMLButtonElement | null
 if (list && panel && opener) {
+  const nameEl = document.getElementById("tracks-name")
+  const showName = (i: number) => { if (nameEl) nameEl.textContent = i >= 0 ? TRACKS[i].name : "" }
   TRACKS.forEach((t, i) => {
     const li = document.createElement("li")
     const b = document.createElement("button")
     b.type = "button"
-    b.innerHTML = `<span></span><span class="t-n"></span>`
-    ;(b.firstChild as HTMLElement).textContent = t.name
-    ;(b.lastChild as HTMLElement).textContent = String(i + 1).padStart(2, "0")
+    b.className = "trk-c"
+    b.textContent = String(i + 1).padStart(2, "0")
+    b.setAttribute("aria-label", t.name)
+    b.title = t.name
+    b.addEventListener("pointerenter", () => showName(i))
+    b.addEventListener("focus", () => showName(i))
+    b.addEventListener("pointerleave", () => showName(current))
+    b.addEventListener("blur", () => showName(current))
     b.addEventListener("click", () => {
       // choosing a track is a deliberate request to hear it, even if music was off
       started = true
@@ -168,9 +176,7 @@ if (list && panel && opener) {
     li.append(b)
     list.append(li)
   })
-  const step = (d: number) => { started = true; if (!wanted) { wanted = true; try { localStorage.setItem(KEY, "on") } catch { /* ignore */ } } if (d > 0) playIndex(nextIndex(), false, true); else if (history.length) playIndex(history.pop()!, true, true); else playIndex(current >= 0 ? current : nextIndex(), true, true); paint() }
-  document.getElementById("trk-next")?.addEventListener("click", () => step(1))
-  document.getElementById("trk-prev")?.addEventListener("click", () => step(-1))
+  document.getElementById("tracks")?.addEventListener("click", () => showName(current))
   shuffleBtn!.addEventListener("click", () => setLoop(!loop)) // back to shuffle; the current track finishes first
 
   const footer = document.querySelector(".footer") as HTMLElement | null
