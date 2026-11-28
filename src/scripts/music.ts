@@ -3,7 +3,7 @@
 // Visitors can turn it off (remembered), and pick any track from the footer's Tracks panel.
 
 const KEY = "music"
-const NAMES = ["Low Tide Drift", "Fog Horizon", "Glacier Line", "Paper Lanterns", "Ambient 5", "Ambient 6", "Ambient 7", "Ambient 8", "Ambient 9"]
+const NAMES = ["Low Tide Drift", "Fog Horizon", "Glacier Line", "Paper Lanterns", "Undertow", "Amber Hour", "Night Shift", "Thunderhead", "Velvet Basement"]
 const TRACKS = NAMES.map((name, i) => ({ url: `/audio/music/ambient-0${i + 1}.mp3`, name }))
 const VOLUME = 0.35
 // The files already fade in from near silence, so ours is only a short click guard. A long fade made tracks sound like they started late.
