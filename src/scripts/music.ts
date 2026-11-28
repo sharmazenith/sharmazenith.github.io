@@ -4,8 +4,10 @@
 
 import { MUSIC_URLS } from "./audio-manifest"
 import { blobUrlFor } from "./audio-protect"
+import { popover } from "./picker"
 
 const KEY = "music"
+const PICK_KEY = "music-pick" // the track the visitor chose on purpose; absent = shuffle
 const NAMES = ["Low Tide Drift", "Fog Horizon", "Glacier Line", "Paper Lanterns", "Save Point", "Amber Hour", "Night Shift", "Thunderhead", "Velvet Basement"]
 const FAVORITE = 4 // starred in the picker (Save Point)
 const TRACKS = NAMES.map((name, i) => ({ url: MUSIC_URLS[i], name }))
@@ -77,6 +79,9 @@ function fadeTo(target: number, ms: number, done?: () => void) {
 
 const list = document.getElementById("tracks-list")
 const shuffleBtn = document.getElementById("trk-loop") as HTMLButtonElement | null
+function savePick() {
+  try { if (loop && current >= 0) localStorage.setItem(PICK_KEY, String(current)); else localStorage.removeItem(PICK_KEY) } catch { /* lasts this visit */ }
+}
 function setLoop(on: boolean) {
   loop = on
   audio.loop = on
@@ -104,6 +109,7 @@ function playIndex(i: number, back = false, picked = false) {
   if (picked) setLoop(true)
   if (!back && current >= 0 && current !== i) history.push(current)
   current = i
+  if (picked) savePick()
   queue = queue.filter((q) => q !== i)
   paintList()
   ensureGraph()
@@ -117,13 +123,19 @@ function playIndex(i: number, back = false, picked = false) {
     return audio.play()
   }).catch(() => { if (mine === reqId) started = false /* blocked or offline: the next interaction retries */ })
 }
+// the header icon is the animated waveform only while a track is really playing
+const headIcon = document.getElementById("pick-music")
+const setPlaying = (on: boolean) => { if (on) headIcon?.setAttribute("data-playing", ""); else headIcon?.removeAttribute("data-playing") }
+audio.addEventListener("playing", () => setPlaying(audio.src !== SILENT))
+audio.addEventListener("pause", () => setPlaying(false))
+audio.addEventListener("ended", () => setPlaying(false))
 audio.addEventListener("ended", () => { if (audio.src === SILENT) return; if (wanted && !loop) playIndex(nextIndex()) }) // with audio.loop set, "ended" never fires for a chosen track
 // a broken file must not stall the playlist
 audio.addEventListener("error", () => { if (audio.src !== SILENT && wanted && started) setTimeout(() => playIndex(nextIndex()), 1500) })
 
 function start(e?: Event) {
   // a click on the Tracks button or inside its panel is a track choice, handled there, so don't start a random one first
-  if ((e?.target as Element | null)?.closest?.("#tracks-panel, #tracks")) return
+  if ((e?.target as Element | null)?.closest?.("#pick-music-panel, #pick-music")) return
   if (started || !wanted) return
   started = true
   playIndex(current >= 0 ? current : nextIndex())
@@ -148,19 +160,19 @@ function setWanted(on: boolean) {
 paint()
 btn?.addEventListener("click", () => setWanted(!wanted))
 
-// ---- track picker ----
-const panel = document.getElementById("tracks-panel") as HTMLElement | null
-const opener = document.getElementById("tracks") as HTMLButtonElement | null
+// ---- track picker (header button, round numbered circles) ----
+const opener = document.getElementById("pick-music") as HTMLButtonElement | null
+const panel = document.getElementById("pick-music-panel") as HTMLElement | null
 if (list && panel && opener) {
   TRACKS.forEach((t, i) => {
     const li = document.createElement("li")
     const b = document.createElement("button")
     b.type = "button"
-    b.className = "trk"
+    b.className = "pick-c"
+    b.textContent = String(i + 1).padStart(2, "0")
+    // names are not shown, only announced to screen readers
     b.setAttribute("aria-label", i === FAVORITE ? `${t.name}, favourite` : t.name)
-    b.innerHTML = `<span class="trk-n"></span><span class="trk-t"></span>${i === FAVORITE ? '<span class="trk-star" aria-hidden="true">★</span>' : ""}`
-    ;(b.children[0] as HTMLElement).textContent = String(i + 1).padStart(2, "0")
-    ;(b.children[1] as HTMLElement).textContent = t.name
+    if (i === FAVORITE) { const st = document.createElement("span"); st.className = "pick-star"; st.setAttribute("aria-hidden", "true"); st.textContent = "★"; b.append(st) }
     b.addEventListener("click", () => {
       // choosing a track is a deliberate request to hear it, even if music was off
       started = true
@@ -171,46 +183,14 @@ if (list && panel && opener) {
     li.append(b)
     list.append(li)
   })
-  shuffleBtn!.addEventListener("click", () => setLoop(!loop)) // back to shuffle; the current track finishes first
-
-  // rises out of the footer, closes by sinking back into it; `hidden` is only set once the close finishes
-  const isOpen = () => panel.classList.contains("open")
-  let hideTimer = 0
-  const close = () => {
-    if (!isOpen()) return
-    panel.classList.remove("open")
-    opener.setAttribute("aria-expanded", "false")
-    clearTimeout(hideTimer)
-    hideTimer = window.setTimeout(() => { if (!isOpen()) panel.hidden = true }, 140)
-  }
-  const open = () => {
-    clearTimeout(hideTimer)
-    panel.hidden = false
-    // The panel is a clip window sitting flush on the footer's top edge, centred on the Tracks button (kept on screen).
-    // Its content slides up out of the footer, so it reads as rising from behind it, not floating over the page.
-    const r = opener.getBoundingClientRect(), w = panel.offsetWidth
-    const ftop = (document.querySelector(".footer") as HTMLElement | null)?.getBoundingClientRect().top ?? r.top
-    const left = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2))
-    const head = (document.querySelector(".header") as HTMLElement | null)?.getBoundingClientRect().bottom ?? 0
-    panel.style.left = `${left}px`
-    panel.style.bottom = `${innerHeight - ftop}px`
-    panel.querySelector<HTMLElement>(".tracks-in")!.style.maxHeight = `${Math.max(120, ftop - head - 12)}px`
-    void panel.offsetWidth // let the browser register the closed state so the transition runs
-    panel.classList.add("open")
-    opener.setAttribute("aria-expanded", "true")
-    panel.querySelector<HTMLButtonElement>("button[aria-current], .tracks-list button")?.focus({ preventScroll: true })
-  }
-  opener.addEventListener("click", () => (isOpen() ? close() : open()))
-  // arrow keys move through the rows
-  panel.addEventListener("keydown", (e) => {
-    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return
-    const rows = [...panel.querySelectorAll<HTMLButtonElement>("button")]
-    const at = rows.indexOf(document.activeElement as HTMLButtonElement)
-    const to = e.key === "Home" ? 0 : e.key === "End" ? rows.length - 1 : (at + (e.key === "ArrowDown" ? 1 : -1) + rows.length) % rows.length
-    e.preventDefault(); rows[to].focus()
-  })
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && isOpen()) { close(); opener.focus() } })
-  document.addEventListener("pointerdown", (e) => { if (isOpen() && !panel.contains(e.target as Node) && e.target !== opener) close() })
+  shuffleBtn!.addEventListener("click", () => { setLoop(!loop); savePick() }) // shuffle on = no pick; off = keep looping the current track
+  // a track chosen on an earlier visit is the one that plays, and keeps playing: nothing shuffles it away
+  try {
+    const saved = Number(localStorage.getItem(PICK_KEY))
+    if (localStorage.getItem(PICK_KEY) !== null && Number.isInteger(saved) && saved >= 0 && saved < TRACKS.length) { current = saved; setLoop(true) }
+  } catch { /* storage blocked: shuffle */ }
+  paintList()
+  popover(opener, panel)
 }
 
 export {}

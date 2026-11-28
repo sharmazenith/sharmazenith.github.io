@@ -318,9 +318,10 @@ dl { margin: 0; }
   .write-btn { display: inline-flex; align-items: center; min-height: 44px; }
   .pager a, .pager span { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
   .footer a, .footer button { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
-  .nav { margin-left: 20px; gap: 0; }
-  .nav a { justify-content: center; min-width: 44px; min-height: 44px; padding: 0 10px; }
-  .theme { justify-content: center; min-width: 44px; min-height: 44px; margin-right: -14px; }
+  .header-in { padding-inline: 16px; }
+  .nav { margin-left: 12px; gap: 0; }
+  .nav a { justify-content: center; min-width: 40px; min-height: 44px; padding: 0 7px; }
+  .theme { justify-content: center; min-width: 36px; min-height: 44px; margin-right: 0; }
   .cols { display: flex; flex: 1; flex-direction: column; max-width: none; padding-inline: 0; }
   .rail, .panel, .middle { overflow: visible; min-height: auto; }
   .pane { padding-bottom: 72px; }
@@ -503,25 +504,57 @@ html[data-section="elsewhere"] .np-marq.scroll .np-track { animation: np-scroll 
 }
 @keyframes np-scroll { 0%, 18% { transform: translateX(0); } 82%, 100% { transform: translateX(var(--shift)); } }
 
-/* ---------- track picker: rises out of the footer. The outer box is a clip window flush on the footer's top edge; the
-   inner box slides up inside it, so nothing floats over the page, nothing is rounded, and there is no shadow. ---------- */
-.tracks { position: fixed; left: 0; bottom: 0; z-index: 20; width: 232px; max-width: calc(100vw - 24px); overflow: hidden; }
-.tracks[hidden] { display: none; }
-.tracks-in { display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; padding: 4px; background: var(--bg); border: 1px solid var(--line); border-bottom: 0;
-  transform: translateY(100%); transition: transform .12s cubic-bezier(.4, 0, 1, 1); will-change: transform; }
-.tracks.open .tracks-in { transform: none; transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
-@media (prefers-reduced-motion: reduce) { .tracks-in, .tracks.open .tracks-in { transition: none; } }
-.tracks-list { list-style: none; margin: 0; padding: 0; }
-.trk, .trk-shuffle { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 32px; padding: 0 8px; color: var(--soft); font: var(--type-body); letter-spacing: 0; text-align: left; transition: background-color .1s linear, color .1s linear; }
-.trk:hover, .trk-shuffle:hover, .trk:focus-visible, .trk-shuffle:focus-visible { background: var(--line); color: var(--fg); }
-.trk-n { flex: none; display: grid; place-items: center; width: 24px; height: 20px; font: var(--type-small); letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--muted); }
-.trk[aria-current="true"] { color: var(--fg); }
-.trk[aria-current="true"] .trk-n { background: var(--fg); color: var(--bg); }
-.trk-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.trk-star { flex: none; color: var(--muted); font: var(--type-small); }
-.trk-shuffle { margin-top: 4px; border-top: 1px solid var(--line); }
-.trk-shuffle svg { flex: none; width: 16px; height: 16px; margin: 0 4px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: square; stroke-linejoin: miter; }
-.trk-state { flex: none; width: 6px; height: 6px; background: var(--line); }
-.trk-shuffle[aria-pressed="true"] .trk-state { background: var(--fg); }
-@media (pointer: coarse) { .trk, .trk-shuffle { min-height: 44px; } }
-html[data-section="elsewhere"] .tracks-in { background: var(--read-bg); }
+/* ---------- header pickers (music, wallpaper) ---------- */
+.hdr-tools { display: flex; align-items: center; align-self: stretch; gap: 20px; margin-left: 20px; }
+/* same glyph box, stroke and colour as the theme toggle, so the three header icons read as one set */
+.ic { display: flex; align-items: center; height: 100%; color: var(--muted); transition: color .2s var(--ease); }
+.ic:hover, .ic[aria-expanded="true"] { color: var(--fg); }
+.ic .ic-note { fill: currentColor; stroke: none; }
+.ic .ic-wave { display: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#pick-music[data-playing] .ic-note { display: none; }
+#pick-music[data-playing] .ic-wave { display: block; }
+.ic-wave .w-track { opacity: .3; }
+.ic-wave .w-head { stroke-dasharray: .16 1; stroke-dashoffset: .16; animation: wave-sweep 1.25s linear infinite; }
+@keyframes wave-sweep { to { stroke-dashoffset: -1; } }
+@media (prefers-reduced-motion: reduce) { .ic-wave .w-track { opacity: 1; } .ic-wave .w-head { display: none; } }
+.ic svg { display: block; width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1; stroke-linecap: square; stroke-linejoin: miter; }
+html:not([data-section="elsewhere"]) #pick-wall, html:not([data-section="elsewhere"]) .wallpaper, html:not([data-section="elsewhere"]) #pick-wall-panel { display: none; }
+
+/* each panel is a clip window flush under the header, centred under its button; the circles slide down out of the header and back into it */
+.pick { position: fixed; top: 0; left: 0; z-index: 19; max-width: calc(100vw - 24px); overflow: hidden; }
+.pick[hidden] { display: none; }
+.pick-in { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 4px; width: max-content; overflow-y: auto; scrollbar-width: none; background: var(--bg); border: 1px solid var(--line); border-top: 0;
+  transform: translateY(-100%); transition: transform .12s cubic-bezier(.4, 0, 1, 1); will-change: transform; }
+.pick.open .pick-in { transform: none; transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
+@media (prefers-reduced-motion: reduce) { .pick-in, .pick.open .pick-in { transition: none; } }
+.pick-list { display: contents; list-style: none; margin: 0; padding: 0; }
+.pick-list li { display: contents; }
+.pick-c { position: relative; display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--line); color: var(--muted); font: var(--type-small); letter-spacing: 0; font-variant-numeric: tabular-nums; transition: background-color .12s linear, color .12s linear, border-color .12s linear; }
+.pick-c:hover { color: var(--fg); border-color: var(--muted); }
+.pick-c[aria-current="true"], .pick-c[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+.pick-c svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: square; stroke-linejoin: miter; }
+.pick-w { width: 44px; height: 44px; background-size: cover; background-position: center; border-color: transparent; }
+.pick-w:hover { border-color: transparent; outline: 1px solid var(--muted); outline-offset: 2px; }
+.pick-w[aria-current="true"] { background-color: transparent; border-color: transparent; outline: 1px solid var(--fg); outline-offset: 2px; }
+.pick-n { position: absolute; left: 0; bottom: 0; padding: 1px 4px; background: var(--bg); color: var(--fg); font: var(--type-small); letter-spacing: 0; line-height: 14px; }
+.pick-w[aria-current="true"] .pick-n { background: var(--fg); color: var(--bg); }
+.pick-star { position: absolute; top: 1px; right: 2px; color: inherit; font: var(--type-small); font-size: 0; line-height: 0; }
+.pick-star::before { content: ""; position: absolute; top: 0; right: 0; width: 4px; height: 4px; background: currentColor; }
+@media (pointer: coarse) { .pick-c { width: 36px; height: 36px; } }
+@media (max-width: 767px) { .hdr-tools { margin-left: 0; gap: 0; } .ic { min-width: 32px; justify-content: center; } }
+
+/* ---------- wallpaper layer (Elsewhere only) ---------- */
+.wallpaper { position: fixed; left: 0; right: 0; top: var(--header); bottom: var(--footer); z-index: 0; overflow: hidden; opacity: 0; transition: opacity .3s var(--ease); pointer-events: none; }
+/* the picture is shown at full height, uncropped; wider screens get their sides from a blurred copy of the same picture, feathered into it */
+.wallpaper::before { content: ""; position: absolute; inset: 0; background: var(--wp) center / cover no-repeat; filter: blur(36px); transform: scale(1.2); }
+.wallpaper::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; aspect-ratio: var(--ar, 1.6); transform: translateX(-50%); background: var(--wp) center / 100% 100% no-repeat;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+.wallpaper[data-on] { opacity: 1; }
+html[data-section="elsewhere"] .cols { position: relative; z-index: 1; }
+/* the text colours follow the picture, not the theme: dark text on pale pictures, light text on the night one */
+html[data-section="elsewhere"]:has(#wallpaper[data-on][data-tone="light"]) { --read-fg: #2B2622; --read-muted: #5C534B; --read-line: rgba(43, 38, 34, .22); }
+html[data-section="elsewhere"]:has(#wallpaper[data-on][data-tone="dark"]) { --read-fg: #F1ECE2; --read-muted: #B9B2A7; --read-line: rgba(233, 228, 218, .24); }
+html[data-section="elsewhere"]:has(#wallpaper[data-on]) .shell { background: var(--bg); }
+@media (max-width: 400px) { .header-in { padding-inline: 12px; } .nav { margin-left: 6px; } .nav a { padding: 0 4px; } }
+.pick-off { width: 44px; height: 44px; }
+@media (max-width: 767px) { .wallpaper { bottom: 0; } html[data-section="elsewhere"]:has(#wallpaper[data-on]) .footer { position: relative; z-index: 1; background: var(--bg); } }

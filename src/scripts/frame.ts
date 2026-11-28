@@ -3,6 +3,7 @@
 
 import "./sound"
 import "./music"
+import "./wallpaper"
 import "./footer"
 import "./nowplaying"
 import "./admin"

@@ -63,6 +63,16 @@ const pageTitle = title ?? SITE.name
             <rect x="0.5" y="0.5" width="15" height="15" />
           </svg>
         </button>
+        <div class="hdr-tools">
+          <button class="ic" id="pick-music" type="button" aria-expanded="false" aria-controls="pick-music-panel" aria-label="Choose music" title="Music">
+            <!-- idle: music note (Phosphor, MIT). Playing: audio waveform with a sweeping playhead (Lucide via AnimateIcons by Avijit Dey, MIT), ported to CSS -->
+            <svg class="ic-note" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" stroke="none" d="m210.3 56.34l-80-24A8 8 0 0 0 120 40v108.26A48 48 0 1 0 136 184V98.75l69.7 20.91A8 8 0 0 0 216 112V64a8 8 0 0 0-5.7-7.66M88 216a32 32 0 1 1 32-32a32 32 0 0 1-32 32m112-114.75l-64-19.2v-31.3L200 70Z"/></svg>
+            <svg class="ic-wave" viewBox="0 0 24 24" aria-hidden="true"><path class="w-track" d="M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2" /><path class="w-head" pathLength="1" d="M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2" /></svg>
+          </button>
+          <button class="ic" id="pick-wall" type="button" aria-expanded="false" aria-controls="pick-wall-panel" aria-label="Choose wallpaper" title="Wallpaper">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="0.5" y="0.5" width="15" height="15" /><path d="M0.5 12L5.5 7l3.5 3.5L11.500 8l4 4" /></svg>
+          </button>
+        </div>
       </div></header>
 
       <div class="cols">
@@ -88,18 +98,25 @@ const pageTitle = title ?? SITE.name
           {SITE.linkedin && <a href={SITE.linkedin} rel="noopener">LinkedIn</a>}
           {SITE.email && <a href={`mailto:${SITE.email}`}>email</a>}
           <button id="music" type="button" aria-pressed="true">Music on</button>
-          <button id="tracks" type="button" aria-expanded="false" aria-controls="tracks-panel">Tracks</button>
           <button id="sound" type="button" aria-pressed="true">Sound on</button>
         </nav>
         </div>
       </footer>
-      <div class="tracks" id="tracks-panel" role="dialog" aria-label="Tracks" transition:persist="tracks-panel" hidden>
-        <div class="tracks-in">
-        <ol class="tracks-list" id="tracks-list"></ol>
-        <button type="button" id="trk-loop" class="trk-shuffle" aria-pressed="true">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 4h3c3 0 4 8 8 8h3M1 12h3c1.2 0 2-.9 2.7-2M9.3 6C10 4.9 10.8 4 12 4h3M13 2l2 2-2 2M13 10l2 2-2 2" /></svg>
-          <span class="trk-t">Shuffle</span><span class="trk-state" aria-hidden="true"></span>
-        </button>
+      <div id="wallpaper" class="wallpaper" transition:persist="wallpaper" aria-hidden="true"></div>
+      <div class="pick" id="pick-music-panel" role="dialog" aria-label="Music tracks" transition:persist="pick-music-panel" hidden>
+        <div class="pick-in">
+          <ol class="pick-list" id="tracks-list"></ol>
+          <button type="button" id="trk-loop" class="pick-c pick-shuffle" aria-pressed="true" aria-label="Shuffle" title="Shuffle">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 4h3c3 0 4 8 8 8h3M1 12h3c1.2 0 2-.9 2.7-2M9.3 6C10 4.9 10.8 4 12 4h3M13 2l2 2-2 2M13 10l2 2-2 2" /></svg>
+          </button>
+        </div>
+      </div>
+      <div class="pick" id="pick-wall-panel" role="dialog" aria-label="Wallpapers" transition:persist="pick-wall-panel" hidden>
+        <div class="pick-in">
+          <ol class="pick-list" id="wall-list"></ol>
+          <button type="button" id="wall-off" class="pick-c pick-off" aria-pressed="false" aria-label="No wallpaper" title="No wallpaper">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" /></svg>
+          </button>
         </div>
       </div>
     </div>
