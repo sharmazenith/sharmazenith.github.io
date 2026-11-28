@@ -88,10 +88,16 @@ const pageTitle = title ?? SITE.name
           {SITE.linkedin && <a href={SITE.linkedin} rel="noopener">LinkedIn</a>}
           {SITE.email && <a href={`mailto:${SITE.email}`}>email</a>}
           <button id="music" type="button" aria-pressed="true">Music on</button>
+          <button id="tracks" type="button" aria-expanded="false" aria-controls="tracks-panel">Tracks</button>
           <button id="sound" type="button" aria-pressed="true">Sound on</button>
         </nav>
         </div>
       </footer>
+      <div class="tracks" id="tracks-panel" role="dialog" aria-label="Choose a track" transition:persist="tracks-panel" hidden>
+        <div class="tracks-head"><span>Tracks</span>
+          <span class="tracks-ctl"><button type="button" id="trk-prev" aria-label="previous track">Prev</button><button type="button" id="trk-next" aria-label="next track">Next</button><button type="button" id="trk-loop" aria-pressed="false">Repeat</button></span></div>
+        <ol class="tracks-list" id="tracks-list"></ol>
+      </div>
     </div>
 
     <script>
