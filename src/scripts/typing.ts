@@ -1,7 +1,10 @@
 // Typing sounds for the admin editor only. The admin picks one in the editor; the choice is saved in this browser.
 // Sounds are decoded once into memory so a key press plays with no delay, with slight pitch and volume variation.
 
-export const KEYS = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: String(n), label: `Stick ${n}`, url: `/audio/keys/stick-${n}.mp3` }))
+import { KEY_URLS } from "./audio-manifest"
+import { fetchAudio } from "./audio-protect"
+
+export const KEYS = KEY_URLS.map((url, i) => ({ id: String(i + 1), label: `Stick ${i + 1}`, url }))
 const STORE = "typing-sound" // "off" | "mix" | "1".."7"
 
 export function getChoice(): string {
@@ -29,7 +32,7 @@ function load(id: string) {
   const c = context()
   const k = KEYS.find((x) => x.id === id)
   if (!c || !k || buffers.has(id) || loading.has(id)) return
-  loading.set(id, fetch(k.url).then((r) => r.arrayBuffer()).then((b) => c.decodeAudioData(b)).then((d) => { buffers.set(id, d) }).catch(() => { loading.delete(id) }))
+  loading.set(id, fetchAudio(k.url).then((b) => c.decodeAudioData(b)).then((d) => { buffers.set(id, d) }).catch(() => { loading.delete(id) }))
 }
 
 export function preload(choice = getChoice()) {

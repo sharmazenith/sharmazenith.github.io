@@ -2,9 +2,12 @@
 // Browsers block audio until the visitor interacts, so playback starts on the first click, tap or key.
 // Visitors can turn it off (remembered), and pick any track from the footer's Tracks panel.
 
+import { MUSIC_URLS } from "./audio-manifest"
+import { blobUrlFor } from "./audio-protect"
+
 const KEY = "music"
 const NAMES = ["Low Tide Drift", "Fog Horizon", "Glacier Line", "Paper Lanterns", "Undertow", "Amber Hour", "Night Shift", "Thunderhead", "Velvet Basement"]
-const TRACKS = NAMES.map((name, i) => ({ url: `/audio/music/ambient-0${i + 1}.mp3`, name }))
+const TRACKS = NAMES.map((name, i) => ({ url: MUSIC_URLS[i], name }))
 // Loudness. A plain <audio> volume can only turn things down, and the files are quiet (measured integrated LUFS below),
 // so playback goes through Web Audio: a per-track gain to a common level, a small low-shelf for body, and a limiter so
 // boosted peaks cannot clip. The files themselves are untouched. If Web Audio is unavailable it falls back to element volume.
@@ -84,21 +87,38 @@ function paintList() {
   })
 }
 
+// Browsers only allow play() soon after a user gesture. Files are fetched and decrypted first, which takes a moment, so the
+// element is "unlocked" inside the gesture with a tiny silent clip and real tracks are swapped in afterwards.
+const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA="
+let unlocked = false
+function unlock() {
+  if (unlocked) return
+  unlocked = true
+  audio.src = SILENT
+  audio.play().catch(() => { unlocked = false })
+}
+let reqId = 0
+
 function playIndex(i: number, back = false, picked = false) {
   if (picked) setLoop(true)
   if (!back && current >= 0 && current !== i) history.push(current)
   current = i
   queue = queue.filter((q) => q !== i)
-  audio.src = TRACKS[i].url
-  audio.currentTime = 0 // always from the beginning, including when the same track is picked again
   paintList()
   ensureGraph()
-  setLevel(i) // no fade-in: the song plays from its first sample, at full level
-  audio.play().catch(() => { /* blocked or offline: the next interaction retries */ started = false })
+  unlock()
+  const mine = ++reqId
+  void blobUrlFor(TRACKS[i].url).then((src) => {
+    if (mine !== reqId) return // a newer choice replaced this one while it was loading
+    audio.src = src
+    audio.currentTime = 0 // always from the beginning, including when the same track is picked again
+    setLevel(i) // no fade-in: the song plays from its first sample, at full level
+    return audio.play()
+  }).catch(() => { if (mine === reqId) started = false /* blocked or offline: the next interaction retries */ })
 }
-audio.addEventListener("ended", () => { if (wanted && !loop) playIndex(nextIndex()) }) // with audio.loop set, "ended" never fires for a chosen track
+audio.addEventListener("ended", () => { if (audio.src === SILENT) return; if (wanted && !loop) playIndex(nextIndex()) }) // with audio.loop set, "ended" never fires for a chosen track
 // a broken file must not stall the playlist
-audio.addEventListener("error", () => { if (wanted && started) setTimeout(() => playIndex(nextIndex()), 1500) })
+audio.addEventListener("error", () => { if (audio.src !== SILENT && wanted && started) setTimeout(() => playIndex(nextIndex()), 1500) })
 
 function start(e?: Event) {
   // a click on the Tracks button or inside its panel is a track choice, handled there, so don't start a random one first
