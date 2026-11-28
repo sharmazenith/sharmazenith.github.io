@@ -33,7 +33,7 @@ function apply(i: number) {
   paint()
   if (!layer) return
   const mine = ++token
-  if (i < 0) { layer.removeAttribute("data-on"); layer.removeAttribute("data-tone"); return }
+  if (i < 0) { layer.removeAttribute("data-on"); layer.removeAttribute("data-tone"); layer.removeAttribute("data-wp"); return }
   const w = WALLS[i]
   const img = new Image()
   img.onload = () => {
@@ -42,6 +42,7 @@ function apply(i: number) {
     layer.style.setProperty("--wp", `url(/wallpapers/${w.file})`)
     layer.style.setProperty("--ar", String(img.naturalWidth / img.naturalHeight))
     layer.dataset.tone = w.tone
+    layer.dataset.wp = String(i)
     layer.dataset.on = ""
   }
   img.src = `/wallpapers/${w.file}`

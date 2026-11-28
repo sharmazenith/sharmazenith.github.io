@@ -112,14 +112,16 @@ function preview(f: Fields): HTMLElement {
       f.roman.trim() && { key: "roman", label: "Roman", lang: `${f.lang === "ur" ? "ur" : "hi"}-Latn`, text: f.roman },
       f.english.trim() && { key: "english", label: "English", lang: "en", text: f.english },
     ].filter(Boolean) as { key: string; label: string; lang: string; text: string }[]
-    const start = (vs.find((v) => v.key === "roman") ?? vs[0])?.key
-    if (vs.length > 1) {
+    const en = vs.length > 1 ? vs.find((v) => v.key === "english") : undefined
+    const scr = en ? vs.filter((v) => v !== en) : vs
+    const start = (scr.find((v) => v.key === "roman") ?? scr[0])?.key
+    if (scr.length > 1) {
       const sw = el("div", "switcher"); sw.setAttribute("role", "group"); sw.setAttribute("aria-label", "script")
-      vs.forEach((v) => { const b = el("button", undefined, v.label) as HTMLButtonElement; b.type = "button"; b.dataset.script = v.key; if (v.key === "devanagari") b.lang = "hi"; b.setAttribute("aria-pressed", String(v.key === start)); sw.append(b) })
+      scr.forEach((v) => { const b = el("button", undefined, v.label) as HTMLButtonElement; b.type = "button"; b.dataset.script = v.key; if (v.key === "devanagari") b.lang = "hi"; b.setAttribute("aria-pressed", String(v.key === start)); sw.append(b) })
       art.append(sw)
     }
-    const stack = el("div", "stack")
-    vs.forEach((v) => {
+    const stack = el("div", "stack"); if (en) stack.dataset.pair = ""
+    scr.forEach((v) => {
       const d = el("div", `var${v.key === start ? " on" : ""}`); d.dataset.script = v.key; d.lang = v.lang
       for (const st of v.text.replace(/\r/g, "").trim().split(/\n\s*\n/)) {
         const lines = st.split("\n").map((l) => l.trim()).filter(Boolean).join("\n")
@@ -127,6 +129,11 @@ function preview(f: Fields): HTMLElement {
       }
       stack.append(d)
     })
+    if (en) {
+      const t = el("div", "tr"); t.lang = "en"
+      for (const st of en.text.replace(/\r/g, "").trim().split(/\n\s*\n/)) { const lines = st.split("\n").map((l) => l.trim()).filter(Boolean).join("\n"); if (lines) t.append(el("p", "st", lines)) }
+      stack.append(t)
+    }
     art.append(stack)
     if (f.type === "quote" && f.attribution) art.append(el("p", "attr", f.attribution))
   }
