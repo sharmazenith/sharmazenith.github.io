@@ -503,23 +503,25 @@ html[data-section="elsewhere"] .np-marq.scroll .np-track { animation: np-scroll 
 }
 @keyframes np-scroll { 0%, 18% { transform: translateX(0); } 82%, 100% { transform: translateX(var(--shift)); } }
 
-/* ---------- track picker: a small vertical popover that grows out of the footer's Tracks button ---------- */
-.tracks { position: fixed; left: 0; bottom: 0; z-index: 20; width: 232px; max-width: calc(100vw - 24px); overflow-y: auto; scrollbar-width: none; padding: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .12); transform-origin: 50% 100%;
-  opacity: 0; transform: translateY(4px) scale(.96); transition: opacity .1s linear, transform .1s cubic-bezier(.4, 0, 1, 1); will-change: transform, opacity; }
-.tracks.open { opacity: 1; transform: none; transition: opacity .12s linear, transform .16s cubic-bezier(.16, 1, .3, 1); }
+/* ---------- track picker: rises out of the footer. The outer box is a clip window flush on the footer's top edge; the
+   inner box slides up inside it, so nothing floats over the page, nothing is rounded, and there is no shadow. ---------- */
+.tracks { position: fixed; left: 0; bottom: 0; z-index: 20; width: 232px; max-width: calc(100vw - 24px); overflow: hidden; }
 .tracks[hidden] { display: none; }
-@media (prefers-reduced-motion: reduce) { .tracks, .tracks.open { transform: none; transition: opacity .08s linear; } }
+.tracks-in { display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; padding: 4px; background: var(--bg); border: 1px solid var(--line); border-bottom: 0;
+  transform: translateY(100%); transition: transform .12s cubic-bezier(.4, 0, 1, 1); will-change: transform; }
+.tracks.open .tracks-in { transform: none; transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
+@media (prefers-reduced-motion: reduce) { .tracks-in, .tracks.open .tracks-in { transition: none; } }
 .tracks-list { list-style: none; margin: 0; padding: 0; }
-.trk, .trk-shuffle { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 32px; padding: 0 8px; border-radius: 6px; color: var(--soft); font: var(--type-body); letter-spacing: 0; text-align: left; transition: background-color .1s linear, color .1s linear; }
+.trk, .trk-shuffle { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 32px; padding: 0 8px; color: var(--soft); font: var(--type-body); letter-spacing: 0; text-align: left; transition: background-color .1s linear, color .1s linear; }
 .trk:hover, .trk-shuffle:hover, .trk:focus-visible, .trk-shuffle:focus-visible { background: var(--line); color: var(--fg); }
-.trk-n { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font: var(--type-small); letter-spacing: 0; font-variant-numeric: tabular-nums; background: var(--line); }
+.trk-n { flex: none; display: grid; place-items: center; width: 24px; height: 20px; font: var(--type-small); letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--muted); }
 .trk[aria-current="true"] { color: var(--fg); }
 .trk[aria-current="true"] .trk-n { background: var(--fg); color: var(--bg); }
 .trk-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .trk-star { flex: none; color: var(--muted); font: var(--type-small); }
-.trk-shuffle { margin-top: 4px; border-top: 1px solid var(--line); border-radius: 0 0 6px 6px; padding-top: 0; }
-.trk-shuffle svg { flex: none; width: 16px; height: 16px; margin: 0 3px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-.trk-state { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+.trk-shuffle { margin-top: 4px; border-top: 1px solid var(--line); }
+.trk-shuffle svg { flex: none; width: 16px; height: 16px; margin: 0 4px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: square; stroke-linejoin: miter; }
+.trk-state { flex: none; width: 6px; height: 6px; background: var(--line); }
 .trk-shuffle[aria-pressed="true"] .trk-state { background: var(--fg); }
 @media (pointer: coarse) { .trk, .trk-shuffle { min-height: 44px; } }
-html[data-section="elsewhere"] .tracks { background: var(--read-bg); }
+html[data-section="elsewhere"] .tracks-in { background: var(--read-bg); }

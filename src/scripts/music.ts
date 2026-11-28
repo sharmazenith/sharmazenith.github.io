@@ -173,7 +173,7 @@ if (list && panel && opener) {
   })
   shuffleBtn!.addEventListener("click", () => setLoop(!loop)) // back to shuffle; the current track finishes first
 
-  // opens downward from under the header with a springy scale, closes by shrinking back; `hidden` is only set once the close finishes
+  // rises out of the footer, closes by sinking back into it; `hidden` is only set once the close finishes
   const isOpen = () => panel.classList.contains("open")
   let hideTimer = 0
   const close = () => {
@@ -181,19 +181,20 @@ if (list && panel && opener) {
     panel.classList.remove("open")
     opener.setAttribute("aria-expanded", "false")
     clearTimeout(hideTimer)
-    hideTimer = window.setTimeout(() => { if (!isOpen()) panel.hidden = true }, 220)
+    hideTimer = window.setTimeout(() => { if (!isOpen()) panel.hidden = true }, 140)
   }
   const open = () => {
     clearTimeout(hideTimer)
     panel.hidden = false
-    // sit just above the Tracks button and grow out of it: centred on the button (kept inside the screen), scaling from that point
-    const r = opener.getBoundingClientRect(), w = panel.offsetWidth, h = panel.offsetHeight
+    // The panel is a clip window sitting flush on the footer's top edge, centred on the Tracks button (kept on screen).
+    // Its content slides up out of the footer, so it reads as rising from behind it, not floating over the page.
+    const r = opener.getBoundingClientRect(), w = panel.offsetWidth
+    const ftop = (document.querySelector(".footer") as HTMLElement | null)?.getBoundingClientRect().top ?? r.top
     const left = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2))
-    const bottom = Math.max(12, innerHeight - r.top + 8)
+    const head = (document.querySelector(".header") as HTMLElement | null)?.getBoundingClientRect().bottom ?? 0
     panel.style.left = `${left}px`
-    panel.style.bottom = `${bottom}px`
-    panel.style.maxHeight = `${innerHeight - bottom - 12}px`
-    panel.style.transformOrigin = `${r.left + r.width / 2 - left}px 100%`
+    panel.style.bottom = `${innerHeight - ftop}px`
+    panel.querySelector<HTMLElement>(".tracks-in")!.style.maxHeight = `${Math.max(120, ftop - head - 12)}px`
     void panel.offsetWidth // let the browser register the closed state so the transition runs
     panel.classList.add("open")
     opener.setAttribute("aria-expanded", "true")
