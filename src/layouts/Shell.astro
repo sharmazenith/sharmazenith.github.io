@@ -58,10 +58,9 @@ const pageTitle = title ?? SITE.name
           <span class="bar" id="nav-bar" aria-hidden="true"></span>
         </nav>
         <button class="theme" id="theme" type="button" aria-label="switch theme">
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <polygon class="half" points="15.5,0.5 15.5,15.5 0.5,15.5" />
-            <rect x="0.5" y="0.5" width="15" height="15" />
-          </svg>
+          <!-- Lucide flashlight (light theme) and flashlight-off (dark theme), ISC -->
+          <svg class="th-light" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 13v1m5-12a1 1 0 0 1 1 1v4a3 3 0 0 1-.6 1.8l-.6.8A4 4 0 0 0 16 12v8a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-8a4 4 0 0 0-.8-2.4l-.6-.8A3 3 0 0 1 6 7V3a1 1 0 0 1 1-1zM6 6h12" /></svg>
+          <svg class="th-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.652 6H18m-6 7v1m4 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-8a4 4 0 0 0-.8-2.4l-.6-.8A3 3 0 0 1 6 7V6M2 2l20 20M7.649 2H17a1 1 0 0 1 1 1v4a3 3 0 0 1-.6 1.8l-.6.8a4 4 0 0 0-.55 1.007" /></svg>
         </button>
         <div class="hdr-tools">
           <button class="ic" id="pick-music" type="button" aria-expanded="false" aria-controls="pick-music-panel" aria-label="Choose music" title="Music">
@@ -70,7 +69,8 @@ const pageTitle = title ?? SITE.name
             <svg class="ic-wave" viewBox="0 0 24 24" aria-hidden="true"><path class="w-track" d="M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2" /><path class="w-head" pathLength="1" d="M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2" /></svg>
           </button>
           <button class="ic" id="pick-wall" type="button" aria-expanded="false" aria-controls="pick-wall-panel" aria-label="Choose wallpaper" title="Wallpaper">
-            <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="0.5" y="0.5" width="15" height="15" /><path d="M0.5 12L5.5 7l3.5 3.5L11.500 8l4 4" /></svg>
+            <!-- Lucide picture-in-picture-2 (ISC) -->
+            <svg class="ic-pip" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 9V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h4" /><rect width="10" height="7" x="12" y="13" rx="2" /></svg>
           </button>
         </div>
       </div></header>

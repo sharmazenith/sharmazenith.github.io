@@ -52,12 +52,8 @@ if (layer && list && offBtn && opener && panel) {
     const li = document.createElement("li")
     const b = document.createElement("button")
     b.type = "button"
-    b.className = "pick-c pick-w"
-    b.style.backgroundImage = `url(/wallpapers/thumbs/${w.file})` // a small square preview of the actual picture
-    const n = document.createElement("span")
-    n.className = "pick-n"
-    n.textContent = String(i + 1).padStart(2, "0")
-    b.append(n)
+    b.className = "pick-c"
+    b.textContent = String(i + 1).padStart(2, "0") // numbers only, same as the music picker
     b.setAttribute("aria-label", w.name) // names are announced, not shown
     b.addEventListener("click", () => { try { localStorage.setItem(KEY, String(i)) } catch { /* lasts this visit */ } apply(i) })
     li.append(b)
