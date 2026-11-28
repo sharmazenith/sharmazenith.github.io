@@ -6,8 +6,6 @@ const KEY = "music"
 const NAMES = ["Low Tide Drift", "Fog Horizon", "Glacier Line", "Paper Lanterns", "Undertow", "Amber Hour", "Night Shift", "Thunderhead", "Velvet Basement"]
 const TRACKS = NAMES.map((name, i) => ({ url: `/audio/music/ambient-0${i + 1}.mp3`, name }))
 const VOLUME = 0.35
-// The files already fade in from near silence, so ours is only a short click guard. A long fade made tracks sound like they started late.
-const FADE_MS = 200
 
 function readPref(): boolean {
   try { return localStorage.getItem(KEY) !== "off" } catch { return true }
@@ -58,7 +56,8 @@ function playIndex(i: number, back = false) {
   audio.src = TRACKS[i].url
   audio.currentTime = 0 // always from the beginning, including when the same track is picked again
   paintList()
-  audio.play().then(() => fadeTo(VOLUME, FADE_MS)).catch(() => { /* blocked or offline: the next interaction retries */ started = false })
+  audio.volume = VOLUME // no fade-in: the song plays from its first sample, at full level
+  audio.play().catch(() => { /* blocked or offline: the next interaction retries */ started = false })
 }
 audio.addEventListener("ended", () => { if (!wanted) return; if (loop) { audio.currentTime = 0; void audio.play() } else playIndex(nextIndex()) })
 // a broken file must not stall the playlist
@@ -85,7 +84,8 @@ function setWanted(on: boolean) {
   try { localStorage.setItem(KEY, on ? "on" : "off") } catch { /* private mode: lasts this visit */ }
   paint()
   if (!on) { fadeTo(0, 400, () => audio.pause()); return }
-  if (started && audio.src) { void audio.play().then(() => fadeTo(VOLUME, 600)).catch(() => {}) } else { started = false; start() }
+  clearInterval(fadeTimer) // cancel a pending fade-out so it cannot pause the track we are about to resume
+  if (started && audio.src) { audio.volume = VOLUME; void audio.play().catch(() => {}) } else { started = false; start() }
 }
 paint()
 btn?.addEventListener("click", () => setWanted(!wanted))
@@ -105,7 +105,6 @@ if (list && panel && opener) {
       // choosing a track is a deliberate request to hear it, even if music was off
       started = true
       if (!wanted) { wanted = true; try { localStorage.setItem(KEY, "on") } catch { /* ignore */ } }
-      audio.volume = 0
       playIndex(i)
       paint()
     })
