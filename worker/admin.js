@@ -95,7 +95,9 @@ export function toMdx(f) {
   if (f.attribution) out += `attribution: ${JSON.stringify(f.attribution)}\n`
   if (f.draft) out += "draft: true\n"
   let body = ""
-  if (prose) {
+  // a note or essay written in one language stays a plain body; with more than one version (Devanagari, Roman, English) it is stored like a shayari
+  const versions = ["devanagari", "roman", "english"].filter((k) => f[k]).length
+  if (prose && versions <= 1) {
     // MDX reads { } and < > as code, so plain text is escaped: one stray brace would break the whole site build
     body = f[PRIMARY[f.lang]].replace(/[{}]/g, (c) => "\\" + c)
   } else {
@@ -229,16 +231,21 @@ export default {
 
 function login(request, env) {
   const state = crypto.randomUUID()
+  // where to send the signed-in browser: the page it started from, if that is the live site or localhost; otherwise the live site
+  const asked = new URL(request.url).searchParams.get("return")
+  const back = asked && allowedOrigins(env).includes(asked) ? asked : env.SITE_ORIGIN
   const redirect = new URL(request.url); redirect.pathname = "/callback"; redirect.search = ""
   const authorize = new URL("https://github.com/login/oauth/authorize")
   authorize.search = new URLSearchParams({ client_id: env.GITHUB_OAUTH_CLIENT_ID, redirect_uri: redirect.toString(), state, scope: "read:user" }).toString()
-  return new Response(null, { status: 302, headers: { location: authorize.toString(), "set-cookie": `oauth_state=${state}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=600` } })
+  return new Response(null, { status: 302, headers: new Headers([["location", authorize.toString()], ["set-cookie", `oauth_state=${state}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=600`], ["set-cookie", `oauth_return=${encodeURIComponent(back)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=600`]]) })
 }
 async function callback(request, env) {
   const url = new URL(request.url)
   const state = url.searchParams.get("state")
   const cookie = (request.headers.get("cookie") || "").match(/(?:^|;\s*)oauth_state=([^;]+)/)?.[1]
   if (!state || !cookie || state !== cookie) return new Response("Bad sign-in state.", { status: 400 })
+  const asked = decodeURIComponent((request.headers.get("cookie") || "").match(/(?:^|;\s*)oauth_return=([^;]+)/)?.[1] ?? "")
+  const back = allowedOrigins(env).includes(asked) ? asked : env.SITE_ORIGIN
   const tok = await fetch("https://github.com/login/oauth/access_token", {
     method: "POST", headers: { accept: "application/json", "content-type": "application/json" },
     body: JSON.stringify({ client_id: env.GITHUB_OAUTH_CLIENT_ID, client_secret: env.GITHUB_OAUTH_CLIENT_SECRET, code: url.searchParams.get("code") }),
@@ -249,7 +256,7 @@ async function callback(request, env) {
   if (!me.login || me.login.toLowerCase() !== String(env.ADMIN_GITHUB_LOGIN).toLowerCase()) return new Response("Forbidden.", { status: 403 })
   const session = await sign({ login: me.login, exp: Math.floor(Date.now() / 1000) + 30 * DAY }, env.SESSION_SECRET)
   // the token travels in the URL fragment, which is never sent to a server or written to a log
-  return new Response(null, { status: 302, headers: { location: `${env.SITE_ORIGIN}/admin/done/#token=${session}`, "set-cookie": "oauth_state=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax" } })
+  return new Response(null, { status: 302, headers: new Headers([["location", `${back}/admin/done/#token=${session}`], ["set-cookie", "oauth_state=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax"], ["set-cookie", "oauth_return=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax"]]) })
 }
 
 async function pieces(env, h) {
@@ -306,17 +313,20 @@ async function unpublish(input, env, h) {
 /* ---------- romanized Hindi/Urdu -> Devanagari + English, in the writer's own voice ---------- */
 // Google Gemini, free tier (key from aistudio.google.com). Change the model with the GEMINI_MODEL variable.
 const DEFAULT_MODEL = "gemini-3.8-flash"
-const TRANSLATE_SYSTEM = `You help a poet publish romanized Hindi and Urdu writing (shayari, notes, quotes).
-Given romanized text, return two things:
-1. "devanagari": the same text spelled in Devanagari, the way a native Hindi writer would spell it (correct matras, nukta only where the word needs it, anusvara and chandrabindu used properly). Do not change, fix or reword the words. Urdu words stay as spoken.
-2. "english": translate the shayari into natural, evocative English poetry that captures the emotional ache, quiet longing, and literary grace of Urdu and Hindi verse without sounding archaic or overly literal. Keep the imagery vivid and understated, letting each line breathe naturally. Do not use any dashes anywhere in the translation (no em-dashes, en-dashes, or stylistic hyphens); use commas, periods, or line breaks for pacing instead. Avoid stiff word-for-word phrasing and keep the tone human, intimate, and resonant. Stay true to the meaning and the speaker's point of view.
-Keep the line breaks and the blank lines between couplets exactly as in the input: same number of lines in both outputs.
-Reply with JSON only, in this exact shape and nothing else: {"devanagari": "...", "english": "..."}`
+const TRANSLATE_SYSTEM = `You help a poet publish Hindi and Urdu writing (shayari, notes, quotes). The poet usually pastes Devanagari; sometimes romanized text.
+You get the source text, labelled with its script. Return three things:
+1. "devanagari": the text in Devanagari. If the source is already Devanagari, return it unchanged. If it is romanized, spell it the way a native Hindi writer would (correct matras, nukta only where the word needs it, anusvara and chandrabindu used properly). Do not change, fix or reword the words. Urdu words stay as spoken.
+2. "roman": the text in plain romanized Hindi as people type it, with no diacritics, for example "Dil mein aatish hi thi, aur to kya hi ho sakta hai." If the source is already romanized, return it unchanged. Do not reword.
+3. "english": translate the shayari into natural, evocative English poetry that captures the emotional ache, quiet longing, and literary grace of Urdu and Hindi verse without sounding archaic or overly literal. Keep the imagery vivid and understated, letting each line breathe naturally. Do not use any dashes anywhere in the translation (no em-dashes, en-dashes, or stylistic hyphens); use commas, periods, or line breaks for pacing instead. Avoid stiff word-for-word phrasing and keep the tone human, intimate, and resonant. Stay true to the meaning and the speaker's point of view.
+The poet's pen name is Ziist (Devanagari: ज़िस्त). When it appears, keep it exactly as Ziist in the Roman and English text and as ज़िस्त in Devanagari. Never translate it.
+Keep the line breaks and the blank lines between couplets exactly as in the source: same number of lines in all three outputs.
+Reply with JSON only, in this exact shape and nothing else: {"devanagari": "...", "roman": "...", "english": "..."}`
 
 async function translate(input, env, h) {
-  const roman = clean(input?.roman)
-  if (!roman) return json({ error: "Write something in the Roman box first." }, 422, h)
-  if (roman.length > 4000) return json({ error: "That is too long to translate at once. Do a few couplets at a time." }, 422, h)
+  const dev = clean(input?.devanagari), rom = clean(input?.roman)
+  const roman = dev ? `SOURCE (Devanagari):\n${dev}` : rom ? `SOURCE (romanized):\n${rom}` : ""
+  if (!roman) return json({ error: "Write or paste something in the Devanagari or Roman box first." }, 422, h)
+  if ((dev || rom).length > 4000) return json({ error: "That is too long to translate at once. Do a few couplets at a time." }, 422, h)
   // Abacus.AI (RouteLLM, OpenAI-compatible) goes first when LLM_API_KEY is set; Gemini stays as the backup.
   if (env.LLM_API_KEY) {
     try {
@@ -330,9 +340,9 @@ async function translate(input, env, h) {
         const text = (await r.json()).choices?.[0]?.message?.content ?? ""
         let out
         try { out = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) } catch { out = null }
-        if (out && typeof out.devanagari === "string" && typeof out.english === "string") {
+        if (out && typeof out.devanagari === "string" && typeof out.roman === "string" && typeof out.english === "string") {
           const noDash = (t) => t.replace(/\s*[\u2012-\u2015]\s*/g, ", ").replace(/\s-\s/g, ", ").replace(/(\w)-(\w)/g, "$1 $2")
-          return json({ devanagari: clean(out.devanagari), english: clean(noDash(out.english)) }, 200, h)
+          return json({ devanagari: clean(out.devanagari), roman: clean(out.roman), english: clean(noDash(out.english)) }, 200, h)
         }
       }
     } catch { /* fall through to Gemini */ }
@@ -376,8 +386,8 @@ async function translate(input, env, h) {
   const text = (await res.json()).candidates?.[0]?.content?.parts?.map((x) => x.text ?? "").join("") ?? ""
   let out
   try { out = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) } catch { out = null }
-  if (!out || typeof out.devanagari !== "string" || typeof out.english !== "string") return json({ error: "The translator's answer was not usable (it may have declined). Try again or edit by hand." }, 502, h)
+  if (!out || typeof out.devanagari !== "string" || typeof out.roman !== "string" || typeof out.english !== "string") return json({ error: "The translator's answer was not usable (it may have declined). Try again or edit by hand." }, 502, h)
   // belt and braces: the voice forbids dashes, so any that slip through become a comma
   const noDash = (t) => t.replace(/\s*[\u2012-\u2015]\s*/g, ", ").replace(/\s-\s/g, ", ").replace(/(\w)-(\w)/g, "$1 $2")
-  return json({ devanagari: clean(out.devanagari), english: clean(noDash(out.english)) }, 200, h)
+  return json({ devanagari: clean(out.devanagari), roman: clean(out.roman), english: clean(noDash(out.english)) }, 200, h)
 }

@@ -6,7 +6,8 @@ import { variantsOf, fmtDay, hrefOf, segOf, stanzasOf, labelOf, TYPES, type Piec
 interface Props { entry: Piece; prev?: Piece; next?: Piece }
 const { entry, prev, next } = Astro.props
 const { type, date, title } = entry.data
-const prose = type === "note" || type === "essay"
+const verse = ["devanagari", "roman", "english"].some((k) => (entry.data as Record<string, unknown>)[k])
+const prose = (type === "note" || type === "essay") && !verse // a note or essay with several versions is laid out like a shayari
 const variants = prose ? [] : variantsOf(entry)
 const Content = prose ? (await render(entry)).Content : null
 const href = hrefOf
@@ -20,11 +21,14 @@ const st = Object.fromEntries(scripts.map((v) => [v.key, stanzasOf(v.text)]))
 const tr = en ? stanzasOf(en.text) : []
 const count = Math.max(0, tr.length, ...scripts.map((v) => st[v.key].length))
 const sher = Array.from({ length: count }, (_, i) => i)
+// the poet's pen name, Ziist, is set in italics wherever it appears (text is escaped first)
+const PEN = /(\bz+i+st\b|(?:\u095B|\u091C\u093C?)[\u093F\u0940]\u0938\u094D\u0924)/gi
+const penHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(PEN, '<em class="pen">$1</em>')
 const hasControls = scripts.length > 1 || !!en
 ---
 <article class="piece" data-type={segOf(type)} data-slug={entry.id}>
   <a class="back" href={`/${SECTION.slug}/`}>← Elsewhere</a>
-  {title && <h1 class="ptitle" transition:name={`t-${entry.id}`}>{title}</h1>}
+  {title && <h1 class="ptitle">{title}</h1>}
   <p class="rmeta">{kind} · {fmtDay(date)}</p>
   {prose ? (
     <div class="body-text" lang={entry.data.lang}>{Content && <Content />}</div>
@@ -41,10 +45,10 @@ const hasControls = scripts.length > 1 || !!en
         <div class="sher">
           <div class="cell">
             {scripts.map((v) => st[v.key][i] && (
-              <p class={`st var${v.key === startKey ? " on" : ""}`} data-script={v.key} lang={v.lang} dir={v.lang === "ur" ? "rtl" : undefined} aria-hidden={v.key === startKey ? undefined : "true"}>{st[v.key][i]}</p>
+              <p class={`st var${v.key === startKey ? " on" : ""}`} data-script={v.key} lang={v.lang} dir={v.lang === "ur" ? "rtl" : undefined} aria-hidden={v.key === startKey ? undefined : "true"} set:html={penHtml(st[v.key][i])} />
             ))}
           </div>
-          {en && tr[i] && <div class="tr"><div><p lang="en">{tr[i]}</p></div></div>}
+          {en && tr[i] && <div class="tr"><div><p lang="en" set:html={penHtml(tr[i])} /></div></div>}
         </div>
       ))}
     </div>

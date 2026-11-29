@@ -30,7 +30,7 @@ const count = (k: string) => all.filter((p) => p.data.type === k).length
                   : firstLinesOf(e).map((v) => <span class="var" data-script={v.key} lang={v.lang} dir={v.lang === "ur" ? "rtl" : undefined}>{v.text}</span>)}
               </span>
               <span class="fl-meta">
-                {name && <span class="fl-title" transition:name={e.data.type === "quote" ? undefined : `t-${e.id}`}>{name}</span>}
+                {name && <span class="fl-title">{name}</span>}
                 <span class="fl-date">{fmtMonth(e.data.date)}</span>
               </span>
             </a>

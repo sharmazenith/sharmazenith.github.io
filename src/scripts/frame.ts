@@ -105,6 +105,35 @@ function markSelected() {
   })
 }
 
+/* English beside the verse: with the translation on, a piece splits into two columns (script left, English right), sher by sher.
+   The two columns are sized to their longest lines, and one shared font size is worked out so that both longest lines fit on one line:
+   no line ever wraps into two. The line height is a single value on both sides, so the lines sit level. If that would need a size below
+   a readable minimum for the width we have, the piece keeps the stacked layout instead. */
+const MIN_SIZE = 11
+function fitColumns() {
+  document.querySelectorAll<HTMLElement>(".piece").forEach((piece) => {
+    const reset = () => { piece.removeAttribute("data-cols"); ["--sz", "--cols", "--lh"].forEach((v) => piece.style.removeProperty(v)) }
+    const first = piece.querySelector<HTMLElement>(".sher")
+    if (!piece.classList.contains("show-tr") || !first || !piece.querySelector(".tr") || innerWidth < 768 || root.dataset.section !== "elsewhere") { reset(); return }
+    // measured at one reference size for every script, shown or hidden, so switching Devanagari and Roman changes nothing but which one is visible
+    piece.dataset.cols = "2"; piece.style.setProperty("--sz", "16px"); piece.style.setProperty("--cols", "minmax(0, 1fr) minmax(0, 1fr)"); piece.style.setProperty("--lh", "24px")
+    const avail = first.querySelector<HTMLElement>(".cell")!.getBoundingClientRect().width + first.querySelector<HTMLElement>(".tr")!.getBoundingClientRect().width
+    const widest = (sel: string) => {
+      let w = 1
+      piece.querySelectorAll<HTMLElement>(sel).forEach((p) => { p.style.width = "max-content"; w = Math.max(w, p.getBoundingClientRect().width); p.style.width = "" })
+      return w / 16 // widest line, in em
+    }
+    const L = widest("p.st.var"), R = widest(".tr p")
+    const size = Math.min(17, 0.985 * avail / (L + R)) // the one font size, in px, at which both longest lines fit
+    if (size < MIN_SIZE) { reset(); return }
+    piece.style.setProperty("--sz", `${size.toFixed(2)}px`)
+    piece.style.setProperty("--cols", `minmax(0, ${(L * size).toFixed(1)}fr) minmax(0, ${(R * size).toFixed(1)}fr)`)
+    piece.style.setProperty("--lh", `${Math.round(size * 1.75)}px`)
+  })
+}
+addEventListener("resize", () => requestAnimationFrame(fitColumns))
+void document.fonts?.ready.then(fitColumns)
+
 /* script switcher: one choice, remembered, applied to every piece and to the index of first lines.
    Variants share one grid cell, so switching cross-fades in place and nothing moves. */
 const SCRIPT = "script"
@@ -123,6 +152,7 @@ function applyScript() {
     })
     box.querySelectorAll<HTMLButtonElement>(".switcher button[data-script]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.script === key)))
   })
+  fitColumns()
 }
 
 /* English translation: an on/off toggle, separate from the script choice, remembered. The state lives on .piece, never on <html>. */
@@ -134,6 +164,7 @@ function applyTranslation() {
     piece.classList.toggle("show-tr", on)
     piece.querySelectorAll<HTMLButtonElement>("button[data-translate]").forEach((b) => b.setAttribute("aria-pressed", String(on)))
   })
+  fitColumns()
 }
 function toggleTranslation() {
   try { localStorage.setItem(TRANSLATION, trOn() ? "off" : "on") } catch { /* lasts this visit */ }
