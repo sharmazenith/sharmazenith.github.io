@@ -306,6 +306,7 @@ async function unpublish(input, env, h) {
 /* ---------- romanized Hindi/Urdu -> Devanagari + English, in the writer's own voice ---------- */
 // Google Gemini, free tier (key from aistudio.google.com). Change the model with the GEMINI_MODEL variable.
 const DEFAULT_MODEL = "gemini-3.8-flash"
+const FALLBACK_MODEL = "gemini-2.5-flash" // quick, no thinking step: used when the main model times out or errors
 const TRANSLATE_SYSTEM = `You help a poet publish romanized Hindi and Urdu writing (shayari, notes, quotes).
 Given romanized text, return two things:
 1. "devanagari": the same text spelled in Devanagari, the way a native Hindi writer would spell it (correct matras, nukta only where the word needs it, anusvara and chandrabindu used properly). Do not change, fix or reword the words. Urdu words stay as spoken.
@@ -318,18 +319,27 @@ async function translate(input, env, h) {
   if (!roman) return json({ error: "Write something in the Roman box first." }, 422, h)
   if (roman.length > 4000) return json({ error: "That is too long to translate at once. Do a few couplets at a time." }, 422, h)
   if (!env.GEMINI_API_KEY) return json({ error: "Translation is not set up yet (missing GEMINI_API_KEY on the Worker)." }, 503, h)
-  const model = env.GEMINI_MODEL || DEFAULT_MODEL
   const off = ["HARM_CATEGORY_HARASSMENT", "HARM_CATEGORY_HATE_SPEECH", "HARM_CATEGORY_SEXUALLY_EXPLICIT", "HARM_CATEGORY_DANGEROUS_CONTENT"].map((category) => ({ category, threshold: "BLOCK_NONE" }))
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-    method: "POST",
-    headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" }, // header, not URL, so it is never logged
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: TRANSLATE_SYSTEM }] },
-      contents: [{ role: "user", parts: [{ text: roman }] }],
-      generationConfig: { responseMimeType: "application/json", temperature: 0.3, maxOutputTokens: 2000 },
-      safetySettings: off, // poetry can be dark and blunt; do not let a filter silently soften or block it
-    }),
-  })
+  // One try per model, each with its own time limit. A 5xx, a Cloudflare 524 or a timeout means the model was too slow or busy,
+  // so the faster fallback model gets the same request instead of making the writer wait or retry by hand.
+  const ask = async (model, fast) => {
+    try {
+      return await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: "POST",
+        signal: AbortSignal.timeout(fast ? 25000 : 30000),
+        headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" }, // header, not URL, so it is never logged
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: TRANSLATE_SYSTEM }] },
+          contents: [{ role: "user", parts: [{ text: roman }] }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.4, maxOutputTokens: 2000, ...(fast ? { thinkingConfig: { thinkingBudget: 0 } } : {}) },
+          safetySettings: off, // poetry can be dark and blunt; do not let a filter silently soften or block it
+        }),
+      })
+    } catch { return null }
+  }
+  let res = await ask(env.GEMINI_MODEL || DEFAULT_MODEL, false)
+  if (!res || res.status >= 500) res = await ask(FALLBACK_MODEL, true)
+  if (!res) return json({ error: "The translator took too long to answer. Nothing was changed. Try again in a moment." }, 504, h)
   if (res.status === 429) return json({ error: "Gemini's free limit was reached for now. Try again in a minute." }, 429, h)
   if (!res.ok) {
     // Gemini's own reason (for example an unknown model or a key that is not allowed); it never contains the key
