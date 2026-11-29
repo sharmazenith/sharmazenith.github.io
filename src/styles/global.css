@@ -121,8 +121,8 @@ html[data-section="elsewhere"] .rail-writing { display: block; }
 .plist-rail:empty { display: none; }
 
 /* ---------- right panel: an ID card, then now playing ---------- */
-/* the one curve on the site: a clean 64px circle with nothing behind it. The photo is zoomed a touch inside a circular clip, so any baked in white corner or edge never shows. */
-.avatar { display: block; width: 64px; height: 64px; margin-bottom: 20px; object-fit: cover; border-radius: 50%; scale: 1.06; clip-path: circle(47.2%); }
+/* the whole portrait, uncropped, at its own proportions */
+.avatar { display: block; width: 144px; height: auto; margin-bottom: 22px; }
 .name { font: var(--type-body); color: var(--fg); }
 .tag span { display: block; } /* one sentence per line */
 .tag { margin-top: 8px; font: var(--type-body); color: var(--soft); text-wrap: pretty; }
@@ -337,7 +337,7 @@ dl { margin: 0; }
   /* home: a compact ID card on top, the résumé under it, no index */
   .rail { display: none; margin-left: 0; border-right: 0; }
   .panel { order: -1; padding: var(--content-top) var(--gutter) 0; border-left: 0; }
-  .avatar { width: 56px; height: 56px; margin-bottom: 14px; }
+  .avatar { width: 104px; height: auto; margin-bottom: 14px; }
   .links, .latest { display: none; }
   html[data-section="elsewhere"] .card { display: none; }
   html[data-section="elsewhere"] .panel { padding: 0; }
@@ -579,7 +579,7 @@ html[data-section="elsewhere"]:has(#wallpaper[data-on]) :is(.filters, .links, .l
 /* right column (tablet and desktop): everything in it is right-aligned, with a larger photo */
 @media (min-width: 768px) {
   .panel { text-align: right; }
-  .avatar { width: 88px; height: 88px; margin: 0 0 22px auto; }
+  .avatar { margin: 0 0 22px auto; }
   .write { display: flex; justify-content: flex-end; }
   .menu, .toast { left: auto; right: 0; text-align: left; }
   .links a { justify-content: flex-end; gap: 12px; }
