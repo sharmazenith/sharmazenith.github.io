@@ -503,6 +503,7 @@ html[data-section="elsewhere"] .pager [data-dir="next"] { text-align: right; }
 @keyframes roomOut { to { opacity: 0; } }
 @keyframes roomIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 ::view-transition-group(elsewhere-room) { animation: none; }
+.room-soft { animation: roomIn .4s cubic-bezier(.2,.7,.2,1) both; }
 @media (prefers-reduced-motion: reduce) {
   html[data-section="elsewhere"] .cell > .var, html[data-section="elsewhere"] .tr, .fl-line .var { transition: none; }
   ::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) { animation: none !important; }
