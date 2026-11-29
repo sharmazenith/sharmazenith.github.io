@@ -488,7 +488,7 @@ html[data-section="elsewhere"] .pager [data-dir="next"] { text-align: right; }
 
 /* motion: only the room fades; the title glides from the index into the piece */
 @keyframes roomOut { to { opacity: 0; } }
-@keyframes roomIn { from { opacity: 0; transform: translateY(6px); } }
+@keyframes roomIn { from { opacity: 0; transform: translateY(3px); } }
 ::view-transition-group(elsewhere-room) { animation: none; }
 @media (prefers-reduced-motion: reduce) {
   html[data-section="elsewhere"] .cell > .var, html[data-section="elsewhere"] .tr, .fl-line .var { transition: none; }

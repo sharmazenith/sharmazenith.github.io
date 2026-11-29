@@ -216,6 +216,11 @@ function update(animate: boolean) {
   placeBar(animate)
 }
 
+/* switching tabs quickly: a new click ends any page animation still running, so the screen never shows the old page while the new one is wanted */
+document.addEventListener("astro:before-preparation", () => {
+  try { for (const a of document.getAnimations()) a.finish() } catch { /* an animation that cannot finish is left to end by itself */ }
+})
+
 /* only the middle scrolls, so only the middle is sent back to the top. The window never scrolls on desktop. */
 document.addEventListener("astro:after-swap", () => {
   const mid = document.getElementById("middle")
