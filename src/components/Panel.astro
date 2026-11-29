@@ -2,6 +2,7 @@
 // The ID card. Static markup, rendered once; the only live part is the now playing block.
 import { Image } from "astro:assets"
 import { SITE } from "../config"
+import card from "../assets/profile-card.jpg"
 import profile from "../assets/profile.jpg"
 import { sidebar } from "../lib/home"
 import { getPieces, labelOf, hrefOf } from "../lib/content"
@@ -11,7 +12,8 @@ const { endpoint } = Astro.props
 const latest = (await getPieces())[0]
 ---
 <div class="card">
-  <Image class="avatar" src={profile} width={144} densities={[1, 2, 3]} quality={90} alt="Zenith Sharma" loading="eager" />
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="ink"><feTurbulence type="fractalNoise" baseFrequency=".07" numOctaves="2" seed="4" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="1.6"/></filter></svg>
+  <figure class="polaroid"><Image class="avatar" src={card} width={160} densities={[1, 2, 3]} quality={90} alt="Zenith Sharma" loading="eager" /><figcaption>Nepal, 2026</figcaption></figure>
   <div class="name">Zenith Sharma</div>
   <p class="tag">{sidebar.tagline.map((l) => <span>{l}</span>)}</p>
   {sidebar.contactLabel && <span class="write">

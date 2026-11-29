@@ -394,34 +394,18 @@ dl { margin: 0; }
 
 
 /* =====================================================================================
-   Elsewhere: a calm, single centred reading room. The persisted left rail and right panel stay in the DOM (Home uses
-   them, the rail carries the admin hooks, the panel the write menu) and are hidden here with CSS only.
+   Elsewhere: the Home shell (list on the left, reading column in the middle, photo card on the right), a compact left-aligned reading column.
    ===================================================================================== */
 html[data-section="elsewhere"] { --read-bg: var(--bg); --read-fg: var(--fg); --read-muted: var(--muted); --read-line: var(--line); }
 html[data-section="elsewhere"][data-theme="dark"] { --read-fg: var(--soft); }
-html[data-section="elsewhere"] .cols { --faint: color-mix(in srgb, var(--muted) 62%, transparent); grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); max-width: none; padding-inline: 0; }
-html[data-section="elsewhere"] .middle { grid-column: 1; grid-row: 1; }
-html[data-section="elsewhere"][data-view] .middle { display: block; }
-html[data-section="elsewhere"] .pane { padding: clamp(96px, 17vh, 190px) 24px clamp(100px, 16vh, 180px); }
-html[data-section="elsewhere"] .room { margin-inline: auto; max-width: 640px; }
-html[data-section="elsewhere"] .room:has(.index) { max-width: 600px; }
+html[data-section="elsewhere"] .cols { --faint: color-mix(in srgb, var(--muted) 62%, transparent); }
+html[data-section="elsewhere"] .room { max-width: none; }
 html[data-section="elsewhere"] .piece { margin-top: 0; }
 html[data-section="elsewhere"] :focus-visible { outline: 1px solid var(--read-fg); outline-offset: 5px; }
-/* the writer's own "Write" button: the rail is hidden, so it floats under the header, for the admin only */
-html[data-section="elsewhere"] .rail-writing, html[data-section="elsewhere"] .rail { display: contents; }
-html[data-section="elsewhere"] :is(.rail-home, .filters, .plist-rail, .rail-empty) { display: none; }
-html[data-section="elsewhere"] .write-entry:not([hidden]) { position: fixed; top: calc(var(--header) + 16px); right: 24px; z-index: 5; color: var(--read-muted); font: var(--type-small); text-transform: uppercase; letter-spacing: var(--track-small); }
-html[data-section="elsewhere"] .write-entry:hover { color: var(--read-fg); }
-html[data-section="elsewhere"] .panel { display: none; }
+html[data-section="elsewhere"] .write-entry:not([hidden]) { display: block; margin-bottom: 18px; color: var(--muted); font: var(--type-small); text-transform: uppercase; letter-spacing: var(--track-small); }
+html[data-section="elsewhere"] .write-entry:hover { color: var(--fg); }
 
-/* header photo: far right, visible on Elsewhere only; opacity (not display) so the header never shifts */
-.header-in { position: relative; --me: 30px; --me-gap: 20px; }
-/* the photo sits at the right edge, out of the flow: hidden, the icons are flush right; shown, the icons slide left by exactly its width */
-.hdr-me { position: absolute; top: 50%; right: var(--gutter); display: inline-flex; align-items: center; margin: 0; transform: translateY(-50%); transition: opacity .25s var(--ease); }
-.theme, .hdr-tools { transition: transform .25s var(--ease), color .2s var(--ease); }
-html[data-section="elsewhere"] :is(.theme, .hdr-tools) { transform: translateX(calc(-1 * (var(--me) + var(--me-gap)))); } /* the theme button moves with the tools, so the three icons keep their spacing */
-.hdr-me img { display: block; width: var(--me); height: var(--me); border-radius: 50%; box-shadow: 0 0 0 1px var(--line); filter: saturate(.85); }
-html:not([data-section="elsewhere"]) .hdr-me { opacity: 0; pointer-events: none; }
+.header-in { position: relative; }
 
 /* the index of first lines */
 .ix-filters { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 0; font: 400 15px/1.4 var(--font); letter-spacing: 0; text-transform: none; }
@@ -429,10 +413,10 @@ html:not([data-section="elsewhere"]) .hdr-me { opacity: 0; pointer-events: none;
 .ix-filters a:hover { color: var(--read-fg); }
 .ix-filters a[aria-current="page"] { color: var(--read-fg); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
 .ix-filters span[aria-disabled] { color: var(--faint); }
-.ix-label { margin-top: 72px; font: 400 11.5px/1 var(--font); letter-spacing: .09em; text-transform: uppercase; color: var(--read-muted); }
+.ix-label { margin-top: 40px; font: 400 11.5px/1 var(--font); letter-spacing: .09em; text-transform: uppercase; color: var(--read-muted); }
 .ix-empty { margin-top: 56px; font: 400 17px/1.55 var(--font); color: var(--read-muted); }
 .first-lines { margin-top: 18px; }
-.first-lines a { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 32px; padding: 14px 0; color: var(--read-fg); transition: opacity .25s ease; }
+.first-lines a { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 24px; padding: 9px 0; color: var(--read-fg); transition: opacity .25s ease; }
 .first-lines:hover a:not(:hover) { opacity: .38; }
 .fl-line { display: grid; font: 400 18.5px/1.5 var(--font); letter-spacing: 0; text-wrap: pretty; }
 .fl-line .var { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity .45s ease, visibility 0s linear .45s; }
@@ -444,12 +428,12 @@ html:not([data-section="elsewhere"]) .hdr-me { opacity: 0; pointer-events: none;
 @media (max-width: 720px) { .first-lines a { grid-template-columns: 1fr; gap: 4px; } }
 
 /* a piece */
-html[data-section="elsewhere"] .back { display: inline-flex; margin: 0 0 clamp(40px, 7vh, 72px); font: 400 11.5px/1 var(--font); letter-spacing: .09em; text-transform: uppercase; color: var(--read-muted); }
+html[data-section="elsewhere"] .back { display: inline-flex; margin: 0 0 28px; font: 400 11.5px/1 var(--font); letter-spacing: .09em; text-transform: uppercase; color: var(--read-muted); }
 html[data-section="elsewhere"] .back:hover { color: var(--read-fg); }
-html[data-section="elsewhere"] .ptitle { margin: 0; font: 500 30px/1.25 var(--font); letter-spacing: 0; text-align: center; color: var(--read-fg); text-box: none; text-wrap: balance; }
-html[data-section="elsewhere"] .rmeta { margin: 12px 0 0; padding: 0; border: 0; text-align: center; font: 400 11.5px/1.4 var(--font); letter-spacing: .09em; text-transform: uppercase; color: var(--read-muted); }
+html[data-section="elsewhere"] .ptitle { margin: 0; font: 500 30px/1.25 var(--font); letter-spacing: 0; text-align: left; color: var(--read-fg); text-box: none; text-wrap: balance; }
+html[data-section="elsewhere"] .rmeta { margin: 10px 0 0; padding: 0; border: 0; text-align: left; font: 400 11.5px/1.4 var(--font); letter-spacing: .09em; text-transform: uppercase; color: var(--read-muted); }
 /* controls: देवनागरी  Roman  ·  English, plain text */
-html[data-section="elsewhere"] .switcher { position: static; display: flex; justify-content: center; align-items: center; gap: 6px; width: auto; margin: 26px 0 0; padding: 0; background: none; border: 0; z-index: auto; }
+html[data-section="elsewhere"] .switcher { position: static; display: flex; justify-content: flex-start; align-items: center; gap: 4px; width: auto; margin: 18px 0 0 -8px; padding: 0; background: none; border: 0; z-index: auto; }
 html[data-section="elsewhere"] .switcher button { position: static; flex: none; min-height: 36px; height: 36px; padding: 0 8px; border: 0; display: inline-flex; align-items: center; font: 400 14px/20px var(--font); letter-spacing: 0; text-transform: none; color: var(--faint); background: none; text-decoration: none; transition: color .2s; }
 html[data-section="elsewhere"] .switcher button:hover { color: var(--read-fg); }
 html[data-section="elsewhere"] .switcher button[aria-pressed="true"] { color: var(--read-fg); background: none; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
@@ -457,28 +441,28 @@ html[data-section="elsewhere"] .sw-dot { color: var(--faint); font: 400 14px/1 v
 @media (pointer: coarse) { html[data-section="elsewhere"] .switcher button { min-height: 44px; height: 44px; } }
 
 /* the verse: each sher is a block; the scripts share one grid cell so switching cross-fades with no reflow */
-html[data-section="elsewhere"] .stack { display: block; margin-top: clamp(56px, 9vh, 88px); }
-html[data-section="elsewhere"] .sher { margin-bottom: 2em; text-align: center; }
+html[data-section="elsewhere"] .stack { display: block; margin-top: 28px; }
+html[data-section="elsewhere"] .sher { margin-bottom: 1.15em; text-align: left; }
 html[data-section="elsewhere"] .cell { display: grid; }
 html[data-section="elsewhere"] .cell > .var { grid-area: 1 / 1; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .45s ease, visibility 0s linear .45s; }
 html[data-section="elsewhere"] .cell > .var.on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .45s ease, visibility 0s; }
-html[data-section="elsewhere"] .var p.st, html[data-section="elsewhere"] p.st { margin: 0; font-family: var(--font); font-weight: 400; font-size: 20px; line-height: 1.75; letter-spacing: 0; color: var(--read-fg); white-space: pre-line; text-align: center; text-wrap: balance; hyphens: none; }
-html[data-section="elsewhere"] p.st[data-script="devanagari"] { font-family: var(--font-read-dev); font-size: 20.5px; line-height: 1.85; }
-html[data-section="elsewhere"] [data-type="quotes"] p.st { font-size: 23px; }
+html[data-section="elsewhere"] .var p.st, html[data-section="elsewhere"] p.st { margin: 0; font-family: var(--font); font-weight: 400; font-size: 19px; line-height: 1.55; letter-spacing: 0; color: var(--read-fg); white-space: pre-line; text-align: left; text-wrap: pretty; hyphens: none; }
+html[data-section="elsewhere"] p.st[data-script="devanagari"] { font-family: var(--font-read-dev); font-size: 19.5px; line-height: 1.6; }
+html[data-section="elsewhere"] [data-type="quotes"] p.st { font-size: 21px; }
 /* English opens under each sher */
 html[data-section="elsewhere"] .tr { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .45s ease, opacity .35s ease; }
 html[data-section="elsewhere"] .tr > div { overflow: hidden; }
-html[data-section="elsewhere"] .tr p { padding-top: 10px; font: 400 15.5px/1.6 var(--font); letter-spacing: 0; color: var(--read-muted); text-align: center; text-wrap: balance; white-space: pre-line; }
+html[data-section="elsewhere"] .tr p { padding-top: 6px; font: 400 15px/1.5 var(--font); letter-spacing: 0; color: var(--read-muted); text-align: left; text-wrap: pretty; white-space: pre-line; }
 html[data-section="elsewhere"] .piece.show-tr .tr { grid-template-rows: 1fr; opacity: 1; }
-html[data-section="elsewhere"] .attr { margin-top: 0; text-align: center; color: var(--read-muted); }
+html[data-section="elsewhere"] .attr { margin-top: 0; text-align: left; color: var(--read-muted); }
 /* notes and essays: left-aligned prose in a 600px column */
-html[data-section="elsewhere"] .body-text { max-width: 600px; margin: clamp(40px, 7vh, 64px) auto 0; font-family: var(--font); font-weight: 400; font-size: 18px; line-height: 1.7; letter-spacing: 0; color: var(--read-fg); text-wrap: pretty; text-align: left; }
+html[data-section="elsewhere"] .body-text { max-width: none; margin: 28px 0 0; font-family: var(--font); font-weight: 400; font-size: 18px; line-height: 1.7; letter-spacing: 0; color: var(--read-fg); text-wrap: pretty; text-align: left; }
 html[data-section="elsewhere"] .body-text :where(p, ul, ol, blockquote) { font: inherit; margin: 0 0 1.1em; color: inherit; }
 html[data-section="elsewhere"] .body-text h2, html[data-section="elsewhere"] .body-text h3 { font: 500 1.15em/1.3 var(--font); color: var(--read-fg); }
 html[data-section="elsewhere"] .body-text a { color: var(--read-fg); text-decoration: underline; text-underline-offset: 4px; }
 /* the end of a piece */
-html[data-section="elsewhere"] .end { width: 24px; height: 1px; margin: clamp(48px, 8vh, 80px) auto 0; background: var(--faint); opacity: .7; }
-html[data-section="elsewhere"] .admin-bar { justify-content: center; margin-top: 16px; }
+html[data-section="elsewhere"] .end { width: 24px; height: 1px; margin: 36px 0 0; background: var(--faint); opacity: .7; }
+html[data-section="elsewhere"] .admin-bar { justify-content: flex-start; margin-top: 16px; }
 html[data-section="elsewhere"] .admin-bar button { min-height: 28px; font: 400 12px/1 var(--font); letter-spacing: 0; text-transform: none; color: var(--faint); }
 html[data-section="elsewhere"] .admin-bar button:hover { color: var(--read-fg); }
 html[data-section="elsewhere"] .admin-msg { color: var(--read-muted); font-size: 12px; }
@@ -495,13 +479,12 @@ html[data-section="elsewhere"] .pager [data-dir="next"] { text-align: right; }
   ::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) { animation: none !important; }
 }
 
-/* phone: the room fills the width; the header carries the photo */
+/* phone: the rail is only the filter row, the photo card is left out of the reading screen */
 @media (max-width: 767px) {
-  html[data-section="elsewhere"] .pane { padding: 40px 20px 96px; }
-  html[data-section="elsewhere"] .cols { display: block; }
-  html[data-section="elsewhere"] .middle { overflow: visible; }
+  html[data-section="elsewhere"] .rail { display: block; padding: var(--content-top) var(--gutter) 0; margin: 0; }
+  html[data-section="elsewhere"] :is(.plist-rail, .rail-empty, .panel) { display: none; }
+  html[data-section="elsewhere"] .pane { padding: 20px var(--gutter) 96px; }
   html[data-section="elsewhere"] .pager a, html[data-section="elsewhere"] .pager span { min-height: 44px; }
-  .header-in { --me-gap: 10px; }
 }
 
 /* ---------- header pickers (music, wallpaper) ---------- */
@@ -560,7 +543,7 @@ html[data-section="elsewhere"]:has(#wallpaper[data-on][data-wp="0"]) .cols { --f
 html[data-section="elsewhere"]:has(#wallpaper[data-on][data-wp="1"]) .cols { --fg: #322E29; --soft: #413A35; --muted: #514943; --line: transparent; --read-fg: #413A35; --read-muted: #514943; --read-line: transparent; --scrim: rgba(255, 255, 255, .55); } /* misty-mountains */
 html[data-section="elsewhere"]:has(#wallpaper[data-on][data-wp="2"]) .cols { --fg: #3C3631; --soft: #4A433D; --muted: #5B524B; --line: transparent; --read-fg: #4A433D; --read-muted: #5B524B; --read-line: transparent; --scrim: rgba(255, 255, 255, .55); } /* snowed-in */
 html[data-section="elsewhere"]:has(#wallpaper[data-on][data-wp="3"]) .cols { --fg: #151311; --soft: #292521; --muted: #3B3530; --line: transparent; --read-fg: #292521; --read-muted: #3B3530; --read-line: transparent; --scrim: rgba(255, 255, 255, .55); } /* white-snow */
-html[data-section="elsewhere"]:has(#wallpaper[data-on][data-wp="4"]) .cols { --fg: #D9D0BF; --soft: #C9BFAB; --muted: #B1A58C; --line: transparent; --read-fg: #C9BFAB; --read-muted: #B1A58C; --read-line: transparent; --scrim: rgba(12, 13, 22, .55); } /* night-sky */
+html[data-section="elsewhere"]:has(#wallpaper[data-on]:is([data-wp="4"], [data-wp="5"], [data-wp="6"])) .cols { --fg: #D9D0BF; --soft: #C9BFAB; --muted: #B1A58C; --line: transparent; --read-fg: #C9BFAB; --read-muted: #B1A58C; --read-line: transparent; --scrim: rgba(12, 13, 22, .55); } /* night-sky */
 html[data-section="elsewhere"]:has(#wallpaper[data-on]) .shell { background: var(--bg); }
 html[data-section="elsewhere"]:has(#wallpaper[data-on]) :is(.rail, .panel) { border: 0; }
 html[data-section="elsewhere"]:has(#wallpaper[data-on]) :is(.filters, .links, .links a, .rmeta, .plist-rail a, .card) { border-color: transparent; }
@@ -571,9 +554,9 @@ html[data-section="elsewhere"]:has(#wallpaper[data-on]) :is(.filters, .links, .l
 /* Home: the left list is slimmer and the middle runs closer to both sides, so the reading column is wider.
    The list text (left) and the profile card (right) stay exactly where they were. */
 @media (min-width: 1024px) {
-  html[data-section="home"] .cols { grid-template-columns: var(--nav-x) minmax(0, 1fr) var(--side); }
-  html[data-section="home"] .rail { padding-right: 8px; }
-  html[data-section="home"] .pane { padding-inline: 0 24px; } /* the content's left edge is the HOME tab's left edge in the header */
+  html:is([data-section="home"], [data-section="elsewhere"]) .cols { grid-template-columns: var(--nav-x) minmax(0, 1fr) var(--side); }
+  html:is([data-section="home"], [data-section="elsewhere"]) .rail { padding-right: 8px; }
+  html:is([data-section="home"], [data-section="elsewhere"]) .pane { padding-inline: 0 24px; } /* the content's left edge is the HOME tab's left edge in the header */
 }
 
 /* right column (tablet and desktop): everything in it is right-aligned, with a larger photo */
@@ -588,3 +571,64 @@ html[data-section="elsewhere"]:has(#wallpaper[data-on]) :is(.filters, .links, .l
   .np-label { justify-content: flex-end; }
 }
 
+html[data-section="elsewhere"] .ix-filters { display: none; } /* the left list carries the filters */
+@media (max-width: 767px) { html[data-section="elsewhere"] :is(p.st, .var p.st) { font-size: 17.5px; line-height: 1.5; } html[data-section="elsewhere"] .tr p { font-size: 14.5px; } }
+/* Elsewhere left column: just the five filters, counts right beside each label, no second list (the middle column lists the pieces) */
+@media (min-width: 768px) {
+  html[data-section="elsewhere"] .filters { border-bottom: 0; padding-bottom: 0; }
+  html[data-section="elsewhere"] .filters a { display: flex; align-items: baseline; gap: 10px; padding: 9px 0; }
+  html[data-section="elsewhere"] .filters a:first-child { padding-top: 0; }
+  html[data-section="elsewhere"] .filters a span { float: none; opacity: .7; }
+  html[data-section="elsewhere"] .plist-rail, html[data-section="elsewhere"] .rail-empty { display: none; }
+  html[data-section="elsewhere"] .ix-label { margin-top: 0; }
+  html[data-section="elsewhere"] .first-lines { margin-top: 10px; }
+}
+
+/* the photograph, as an instant print taped to the page: charcoal frame, deep bottom border, a slight tilt, a handwritten caption.
+   The photo itself is untouched. The panel is persisted, so it looks the same on every page. */
+.polaroid { position: relative; display: block; width: 180px; margin: 10px 10px 38px auto; padding: 10px 10px 46px; background-color: #1d1d1f;
+  background-image: radial-gradient(rgba(255,255,255,.022) 1px, transparent 1.4px), radial-gradient(rgba(0,0,0,.18) 1px, transparent 1.4px); background-size: 4px 4px, 7px 7px; background-position: 0 0, 2px 3px;
+  transform: rotate(-2.5deg); box-shadow: 0 1px 1px rgba(0,0,0,.25), 0 8px 18px -6px rgba(0,0,0,.45); }
+.polaroid .avatar { width: 160px; height: auto; margin: 0; }
+@media (max-width: 767px) {
+  .polaroid { width: 132px; padding: 8px 8px 34px; margin: 6px 0 22px 8px; }
+  .polaroid .avatar { width: 116px; }
+}
+.polaroid .avatar { aspect-ratio: 1000 / 1360; } /* a shorter crop: only the bottom of the portrait is trimmed, the top of the head stays */
+.polaroid figcaption { position: absolute; left: 0; right: 0; bottom: 0; height: 46px; display: flex; align-items: center; justify-content: center; padding-top: 2px; font: 400 23px/1 "Reenie Beanie", "Caveat", cursive; letter-spacing: .03em; color: #b4afa0; opacity: .9; transform: translate(-8px, 0) rotate(-3deg); filter: url(#ink); text-shadow: 0 0 .6px rgba(180,175,160,.5); text-align: center; }
+@media (max-width: 767px) { .polaroid figcaption { height: 34px; font-size: 20px; } }
+/* tape: one translucent strip of masking tape across the top middle, with fibre texture, uneven torn ends and a soft shadow */
+.polaroid::before { content: ""; position: absolute; top: -13px; left: 50%; width: 76px; height: 26px; margin-left: -38px; transform: rotate(-3deg); pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='160'%20height='56'%3E%3Cdefs%3E%3Cfilter%20id='n'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='.9%20.06'%20numOctaves='3'%20seed='7'%20result='f'/%3E%3CfeColorMatrix%20in='f'%20type='matrix'%20values='0%200%200%200%20.45%20%200%200%200%200%20.36%20%200%200%200%200%20.2%20%200%200%200%201.1%20-.35'/%3E%3C/filter%3E%3Cfilter%20id='g'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='.5'%20numOctaves='2'%20seed='3'/%3E%3CfeColorMatrix%20type='matrix'%20values='0%200%200%200%201%20%200%200%200%200%20.98%20%200%200%200%200%20.9%20%200%200%200%20.9%20-.35'/%3E%3C/filter%3E%3ClinearGradient%20id='l'%20x1='0'%20x2='1'%3E%3Cstop%20offset='0'%20stop-color='%23e3d5aa'%20stop-opacity='.78'/%3E%3Cstop%20offset='.45'%20stop-color='%23d8c791'%20stop-opacity='.7'/%3E%3Cstop%20offset='1'%20stop-color='%23e0d1a2'%20stop-opacity='.76'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width='160'%20height='56'%20fill='url(%23l)'/%3E%3Crect%20width='160'%20height='56'%20filter='url(%23n)'%20opacity='.55'/%3E%3Crect%20width='160'%20height='56'%20filter='url(%23g)'%20opacity='.5'/%3E%3Crect%20y='0'%20width='160'%20height='3'%20fill='%23fff'%20opacity='.12'/%3E%3Crect%20y='53'%20width='160'%20height='3'%20fill='%23000'%20opacity='.06'/%3E%3C/svg%3E") center / 100% 100%;
+  clip-path: polygon(0 6%, 2% 0, 4% 9%, 6% 1%, 8% 12%, 10% 3%, 100% 0, 98% 14%, 100% 28%, 97% 42%, 100% 58%, 98% 72%, 100% 86%, 97% 100%, 12% 100%, 9% 90%, 7% 100%, 4% 91%, 2% 99%, 0 88%, 2% 70%, 0 52%, 3% 34%, 0 20%);
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.22)); }
+@media (max-width: 767px) { .polaroid::before { width: 58px; height: 20px; margin-left: -29px; top: -10px; } }
+
+/* ---------- live glow: Spotify-green light from the top-right corner, shown for a few seconds when a song starts ---------- */
+.live-glow { position: fixed; inset: 0; z-index: 19; pointer-events: none; overflow: hidden; } /* under the header (20), over the page */
+.live-glow i { position: absolute; opacity: 0; will-change: opacity, transform; }
+.live-glow i:first-child { top: -30vmax; right: -24vmax; width: 80vmax; height: 80vmax; transform-origin: 100% 0;
+  background: radial-gradient(closest-side, rgba(30,215,96,.34), rgba(30,215,96,.17) 38%, rgba(30,215,96,.06) 68%, transparent); }
+.live-glow i:last-child { top: -10vh; right: -12vw; width: 62vmax; height: 130vh; transform-origin: 100% 0;
+  background: linear-gradient(200deg, rgba(40,230,110,.2), rgba(30,215,96,.08) 45%, transparent 78%); filter: blur(46px);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 55%); mask-image: linear-gradient(90deg, transparent, #000 55%); }
+[data-theme="dark"] .live-glow i:first-child { background: radial-gradient(closest-side, rgba(30,215,96,.30), rgba(30,215,96,.14) 38%, rgba(30,215,96,.05) 68%, transparent); }
+
+/* ---------- live skies: Star Field (made up) and Your Sky (the real stars overhead, named on hover) ---------- */
+.wallpaper[data-live]::before, .wallpaper[data-live]::after { display: none; }
+.wallpaper[data-live] { background: radial-gradient(120% 80% at 50% -10%, rgba(48,58,92,.45), transparent 55%), linear-gradient(165deg, #080a12, #04050a); }
+.wallpaper canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sky-label { position: fixed; left: 0; top: 0; z-index: 18; pointer-events: none; display: flex; flex-direction: column; gap: 3px; white-space: nowrap; opacity: 0; transition: opacity .25s var(--ease); text-shadow: 0 1px 10px rgba(0,0,0,.55); }
+.sky-label[data-flip="1"] { align-items: flex-end; text-align: right; margin-left: -180px; width: 180px; }
+.sky-label.on { opacity: 1; }
+.sky-label[hidden] { display: none; }
+.sky-label b { font: 500 15px/1.2 var(--font); letter-spacing: .01em; color: rgba(255,255,255,.96); }
+.sky-label i { font: 400 10.5px/1.2 var(--font); font-style: normal; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.55); }
+html:not([data-section="elsewhere"]) .sky-label { display: none; }
+@media (prefers-reduced-motion: reduce) { .sky-label { transition: none; } }
+.sky-label[data-link="1"] i::after { content: " ↗"; letter-spacing: 0; }
+/* Sky Atlas by day: the sky is light blue, so the page ink turns dark navy; the hover label follows */
+html[data-section="elsewhere"]:has(#wallpaper[data-on][data-live="atlas"][data-day]) .cols { --fg: #0C1830; --soft: #16264A; --muted: #2B4068; --line: transparent; --read-fg: #16264A; --read-muted: #2B4068; --read-line: transparent; }
+.sky-label[data-day="1"] b { color: #0C1830; text-shadow: 0 1px 8px rgba(255,255,255,.5); }
+.sky-label[data-day="1"] i { color: rgba(12,24,48,.7); }
+.sky-label[data-day="1"] { text-shadow: 0 1px 8px rgba(255,255,255,.5); }

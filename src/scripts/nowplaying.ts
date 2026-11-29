@@ -34,6 +34,20 @@ function fit() {
 }
 addEventListener("resize", fit)
 
+/* The green glow: when a song starts playing live, a soft Spotify-green light falls from the top-right corner, from behind the header
+   down over the page, for about five seconds, then fades. It is a persisted, click-through layer, so it never blocks or re-mounts. */
+const glow = document.getElementById("live-glow")
+function shine() {
+  if (!glow) return
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches
+  const [wash, beam] = [...glow.children] as HTMLElement[]
+  glow.getAnimations({ subtree: true }).forEach((a) => a.cancel())
+  if (calm) { wash.animate([{ opacity: 0 }, { opacity: 0.7, offset: 0.3 }, { opacity: 0.7, offset: 0.7 }, { opacity: 0 }], { duration: 3600, easing: "ease-in-out" }); return }
+  wash.animate([{ opacity: 0, transform: "translate(6%, -6%) scale(.92)" }, { opacity: 1, transform: "translate(0, 0) scale(1)", offset: 0.28 }, { opacity: 0.85, transform: "translate(-1.5%, 1.5%) scale(1.04)", offset: 0.7 }, { opacity: 0, transform: "translate(-3%, 3%) scale(1.08)" }], { duration: 5200, easing: "cubic-bezier(.3,.1,.3,1)" })
+  beam.animate([{ opacity: 0, transform: "rotate(-4deg) scaleY(.85)" }, { opacity: 1, transform: "rotate(0deg) scaleY(1)", offset: 0.3 }, { opacity: 0.75, transform: "rotate(2deg) scaleY(1.05)", offset: 0.72 }, { opacity: 0, transform: "rotate(4deg) scaleY(1.1)" }], { duration: 5200, easing: "cubic-bezier(.3,.1,.3,1)" })
+}
+addEventListener("zenith:glow", shine) // lets the glow be previewed from the console: dispatchEvent(new Event("zenith:glow"))
+
 function show(p: Playing) {
   link.href = p.url!
   cover.src = p.cover ?? ""
@@ -43,6 +57,7 @@ function show(p: Playing) {
   clearTimeout(hideTimer)
   if (visible) { requestAnimationFrame(fit); return }
   visible = true
+  shine() // a song has just started: let the site breathe
   np.hidden = false
   void np.offsetWidth // let the browser register opacity 0 before fading to 1
   np.classList.add("on")
