@@ -1,4 +1,6 @@
 :root {
+  /* the leading, one set for the editor and the published page: prose 1.65, verse 1.75, Devanagari 1.85 (its headline bar and vowel marks need the air), titles 1.25 */
+  --lh-prose: 1.65; --lh-verse: 1.75; --lh-dev: 1.85; --lh-title: 1.25;
   --dark-base: #121316;
   --ease: cubic-bezier(.16, 1, .3, 1);
 
@@ -23,6 +25,8 @@
   --nav-x: 175px; /* logo width + the gap before the nav: where the HOME tab starts, measured from the logo's left edge */
   --label-col: 112px; /* the one label column shared by Work, School and Tools */
 }
+/* wide screens get a little more room, header and footer included, so two-column reading has space */
+@media (min-width: 1380px) { :root { --container: 1320px; } }
 [data-theme="dark"] {
   --bg: var(--dark-base);
   --fg: #FFFFFF;
@@ -244,6 +248,7 @@ dl { margin: 0; }
 /* ---------- admin only: write, edit, unpublish (hidden for visitors) ---------- */
 .write-entry { display: block; margin-bottom: 14px; padding: 7px 0; color: var(--fg); border-bottom: 1px solid var(--accent); font: var(--type-small); text-transform: uppercase; letter-spacing: var(--track-small); }
 .write-entry[hidden], .admin-bar[hidden] { display: none; }
+.write-entry:not([hidden]) { animation: ed-soft 1.4s cubic-bezier(.4,.1,.3,1) both; }
 .admin-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-top: 28px; }
 .admin-bar button { min-height: 36px; color: var(--muted); font: var(--type-small); text-transform: uppercase; letter-spacing: var(--track-small); transition: color .2s var(--ease); }
 .admin-bar button:hover { color: var(--fg); }
@@ -457,18 +462,31 @@ html[data-section="elsewhere"] .sher { margin-bottom: 1.15em; text-align: left; 
 html[data-section="elsewhere"] .cell { display: grid; }
 html[data-section="elsewhere"] .cell > .var { grid-area: 1 / 1; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .45s ease, visibility 0s linear .45s; }
 html[data-section="elsewhere"] .cell > .var.on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .45s ease, visibility 0s; }
-html[data-section="elsewhere"] .var p.st, html[data-section="elsewhere"] p.st { margin: 0; font-family: var(--font); font-weight: 400; font-size: 19px; line-height: 1.55; letter-spacing: 0; color: var(--read-fg); white-space: pre-line; text-align: left; text-wrap: pretty; hyphens: none; }
-html[data-section="elsewhere"] p.st[data-script="devanagari"] { font-family: var(--font-read-dev); font-size: 18px; line-height: 1.7; font-weight: 400; }
+html[data-section="elsewhere"] .var p.st, html[data-section="elsewhere"] p.st { margin: 0; font-family: var(--font); font-weight: 400; font-size: 19px; line-height: var(--lh-verse); letter-spacing: 0; color: var(--read-fg); white-space: pre-line; text-align: left; text-wrap: pretty; hyphens: none; }
+html[data-section="elsewhere"] p.st[data-script="roman"] { font-size: 17px; line-height: var(--lh-verse); }
+html[data-section="elsewhere"] p.st[data-script="devanagari"] { font-family: var(--font-read-dev); font-size: 18px; line-height: var(--lh-dev); font-weight: 400; }
 html[data-section="elsewhere"] [data-type="quotes"] p.st { font-size: 21px; }
 /* English opens under each sher */
 html[data-section="elsewhere"] .tr { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .45s ease, opacity .35s ease; }
 html[data-section="elsewhere"] .tr > div { overflow: hidden; }
-html[data-section="elsewhere"] .tr p { padding-top: 6px; font: 400 15px/1.5 var(--font); letter-spacing: 0; color: var(--read-muted); text-align: left; text-wrap: pretty; white-space: pre-line; }
+html[data-section="elsewhere"] .tr p { padding-top: 6px; font: 400 15px/var(--lh-prose) var(--font); letter-spacing: 0; color: var(--read-muted); text-align: left; text-wrap: pretty; white-space: pre-line; }
 html[data-section="elsewhere"] .piece.show-tr .tr { grid-template-rows: 1fr; opacity: 1; }
+/* two columns: script on the left, English on the right, line for line. --fl and --fr are set by fitColumns() so the longest line in each
+   column just fits on one line; the line height is the same fixed value on both sides so the lines sit level. */
+@media (min-width: 768px) {
+  html[data-section="elsewhere"] .piece[data-cols="2"] { max-width: none; }
+  html[data-section="elsewhere"] .piece[data-cols="2"] .sher { display: grid; grid-template-columns: var(--cols, 1fr 1fr); column-gap: 28px; align-items: start; }
+  html[data-section="elsewhere"] .piece[data-cols="2"] .tr { display: block; opacity: 1; }
+  html[data-section="elsewhere"] .piece[data-cols="2"] .tr > div { overflow: visible; }
+  html[data-section="elsewhere"] .piece[data-cols="2"] p.st { font-size: var(--sz, 16px); line-height: var(--lh, 25px); white-space: pre; text-wrap: nowrap; }
+  html[data-section="elsewhere"] .piece[data-cols="2"] p.st[data-script="devanagari"] { font-size: var(--sz, 16px); line-height: var(--lh, 25px); }
+  html[data-section="elsewhere"] .piece[data-cols="2"] .tr p { padding: 0; font-size: var(--sz, 16px); line-height: var(--lh, 25px); white-space: pre; text-wrap: nowrap; color: var(--read-muted); animation: tr-in .45s var(--ease); }
+}
+@keyframes tr-in { from { opacity: 0; } to { opacity: 1; } }
 html[data-section="elsewhere"] .attr { margin-top: 0; text-align: left; color: var(--read-muted); }
 /* notes and essays: left-aligned prose in a 600px column */
-html[data-section="elsewhere"] .body-text { max-width: none; margin: 28px 0 0; font-family: var(--font); font-weight: 400; font-size: 18px; line-height: 1.7; letter-spacing: 0; color: var(--read-fg); text-wrap: pretty; text-align: left; }
-html[data-section="elsewhere"] .body-text :where(p, ul, ol, blockquote) { font: inherit; margin: 0 0 1.1em; color: inherit; }
+html[data-section="elsewhere"] .body-text { max-width: none; margin: 28px 0 0; font-family: var(--font); font-weight: 400; font-size: 18px; line-height: var(--lh-prose); letter-spacing: 0; color: var(--read-fg); text-wrap: pretty; text-align: left; }
+html[data-section="elsewhere"] .body-text :where(p, ul, ol, blockquote) { font: inherit; margin: 0 0 1.25em; color: inherit; }
 html[data-section="elsewhere"] .body-text h2, html[data-section="elsewhere"] .body-text h3 { font: 500 1.15em/1.3 var(--font); color: var(--read-fg); }
 html[data-section="elsewhere"] .body-text a { color: var(--read-fg); text-decoration: underline; text-underline-offset: 4px; }
 /* the end of a piece */
@@ -481,10 +499,11 @@ html[data-section="elsewhere"] .pager { display: flex; justify-content: space-be
 html[data-section="elsewhere"] .pager a:hover { color: var(--read-fg); }
 html[data-section="elsewhere"] .pager [data-dir="next"] { text-align: right; }
 
-/* motion: only the room fades; the title glides from the index into the piece */
+/* motion: only the room changes: the old page fades out, the new one fades in and rises slightly */
 @keyframes roomOut { to { opacity: 0; } }
-@keyframes roomIn { from { opacity: 0; transform: translateY(3px); } }
+@keyframes roomIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 ::view-transition-group(elsewhere-room) { animation: none; }
+.room-soft { animation: roomIn .4s cubic-bezier(.2,.7,.2,1) both; }
 @media (prefers-reduced-motion: reduce) {
   html[data-section="elsewhere"] .cell > .var, html[data-section="elsewhere"] .tr, .fl-line .var { transition: none; }
   ::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) { animation: none !important; }
@@ -583,7 +602,7 @@ html[data-section="elsewhere"]:has(#wallpaper[data-on]) :is(.filters, .links, .l
 }
 
 html[data-section="elsewhere"] .ix-filters { display: none; } /* the left list carries the filters */
-@media (max-width: 767px) { html[data-section="elsewhere"] :is(p.st, .var p.st) { font-size: 17.5px; line-height: 1.5; } html[data-section="elsewhere"] .tr p { font-size: 14.5px; } }
+@media (max-width: 767px) { html[data-section="elsewhere"] :is(p.st, .var p.st) { font-size: 17.5px; line-height: var(--lh-verse); } html[data-section="elsewhere"] p.st[data-script="roman"] { font-size: 16.5px; line-height: var(--lh-verse); } html[data-section="elsewhere"] .tr p { font-size: 14.5px; } }
 /* Elsewhere left column: just the five filters, counts right beside each label, no second list (the middle column lists the pieces) */
 @media (min-width: 768px) {
   html[data-section="elsewhere"] .filters { border-bottom: 0; padding-bottom: 0; }
@@ -597,19 +616,19 @@ html[data-section="elsewhere"] .ix-filters { display: none; } /* the left list c
 
 /* the photograph, as an instant print taped to the page: charcoal frame, deep bottom border, a slight tilt, a handwritten caption.
    The photo itself is untouched. The panel is persisted, so it looks the same on every page. */
-.polaroid { position: relative; display: block; width: 180px; margin: 10px 10px 38px auto; padding: 10px 10px 46px; background-color: #1d1d1f;
+.polaroid { position: relative; display: block; width: 148px; margin: 10px 10px 32px auto; padding: 8px 8px 38px; background-color: #1d1d1f;
   background-image: radial-gradient(rgba(255,255,255,.022) 1px, transparent 1.4px), radial-gradient(rgba(0,0,0,.18) 1px, transparent 1.4px); background-size: 4px 4px, 7px 7px; background-position: 0 0, 2px 3px;
   transform: rotate(-2.5deg); box-shadow: 0 1px 1px rgba(0,0,0,.25), 0 8px 18px -6px rgba(0,0,0,.45); }
-.polaroid .avatar { width: 160px; height: auto; margin: 0; }
+.polaroid .avatar { width: 132px; height: auto; margin: 0; }
 @media (max-width: 767px) {
-  .polaroid { width: 132px; padding: 8px 8px 34px; margin: 6px 0 22px 8px; }
-  .polaroid .avatar { width: 116px; }
+  .polaroid { width: 112px; padding: 7px 7px 29px; margin: 6px 0 20px 8px; }
+  .polaroid .avatar { width: 98px; }
 }
 .polaroid .avatar { aspect-ratio: 1000 / 1360; } /* a shorter crop: only the bottom of the portrait is trimmed, the top of the head stays */
-.polaroid figcaption { position: absolute; left: 0; right: 0; bottom: 0; height: 46px; display: flex; align-items: center; justify-content: center; padding-top: 2px; font: 400 23px/1 "Reenie Beanie", "Caveat", cursive; letter-spacing: .03em; color: #b4afa0; opacity: .9; transform: translate(-8px, 0) rotate(-3deg); filter: url(#ink); text-shadow: 0 0 .6px rgba(180,175,160,.5); text-align: center; }
-@media (max-width: 767px) { .polaroid figcaption { height: 34px; font-size: 20px; } }
+.polaroid figcaption { position: absolute; left: 0; right: 0; bottom: 0; height: 38px; display: flex; align-items: center; justify-content: center; padding-top: 2px; font: 400 19px/1 "Reenie Beanie", "Caveat", cursive; letter-spacing: .03em; color: #b4afa0; opacity: .9; transform: translate(-8px, 0) rotate(-3deg); filter: url(#ink); text-shadow: 0 0 .6px rgba(180,175,160,.5); text-align: center; }
+@media (max-width: 767px) { .polaroid figcaption { height: 29px; font-size: 16px; } }
 /* tape: one translucent strip of masking tape across the top middle, with fibre texture, uneven torn ends and a soft shadow */
-.polaroid::before { content: ""; position: absolute; top: -13px; left: 50%; width: 76px; height: 26px; margin-left: -38px; transform: rotate(-3deg); pointer-events: none;
+.polaroid::before { content: ""; position: absolute; top: -13px; left: 50%; width: 64px; height: 22px; margin-left: -32px; transform: rotate(-3deg); pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='160'%20height='56'%3E%3Cdefs%3E%3Cfilter%20id='n'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='.9%20.06'%20numOctaves='3'%20seed='7'%20result='f'/%3E%3CfeColorMatrix%20in='f'%20type='matrix'%20values='0%200%200%200%20.45%20%200%200%200%200%20.36%20%200%200%200%200%20.2%20%200%200%200%201.1%20-.35'/%3E%3C/filter%3E%3Cfilter%20id='g'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='.5'%20numOctaves='2'%20seed='3'/%3E%3CfeColorMatrix%20type='matrix'%20values='0%200%200%200%201%20%200%200%200%200%20.98%20%200%200%200%200%20.9%20%200%200%200%20.9%20-.35'/%3E%3C/filter%3E%3ClinearGradient%20id='l'%20x1='0'%20x2='1'%3E%3Cstop%20offset='0'%20stop-color='%23e3d5aa'%20stop-opacity='.78'/%3E%3Cstop%20offset='.45'%20stop-color='%23d8c791'%20stop-opacity='.7'/%3E%3Cstop%20offset='1'%20stop-color='%23e0d1a2'%20stop-opacity='.76'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width='160'%20height='56'%20fill='url(%23l)'/%3E%3Crect%20width='160'%20height='56'%20filter='url(%23n)'%20opacity='.55'/%3E%3Crect%20width='160'%20height='56'%20filter='url(%23g)'%20opacity='.5'/%3E%3Crect%20y='0'%20width='160'%20height='3'%20fill='%23fff'%20opacity='.12'/%3E%3Crect%20y='53'%20width='160'%20height='3'%20fill='%23000'%20opacity='.06'/%3E%3C/svg%3E") center / 100% 100%;
   clip-path: polygon(0 6%, 2% 0, 4% 9%, 6% 1%, 8% 12%, 10% 3%, 100% 0, 98% 14%, 100% 28%, 97% 42%, 100% 58%, 98% 72%, 100% 86%, 97% 100%, 12% 100%, 9% 90%, 7% 100%, 4% 91%, 2% 99%, 0 88%, 2% 70%, 0 52%, 3% 34%, 0 20%);
   filter: drop-shadow(0 1px 1px rgba(0,0,0,.22)); }
@@ -629,6 +648,7 @@ html[data-section="elsewhere"] .ix-filters { display: none; } /* the left list c
 .wallpaper[data-live]::before, .wallpaper[data-live]::after { display: none; }
 .wallpaper[data-live] { background: radial-gradient(120% 80% at 50% -10%, rgba(48,58,92,.45), transparent 55%), linear-gradient(165deg, #080a12, #04050a); }
 .wallpaper canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.wallpaper:not([data-live]) canvas { display: none; } /* a picture wallpaper must never show the last sky frame at its sides */
 .sky-label { position: fixed; left: 0; top: 0; z-index: 18; pointer-events: none; display: flex; flex-direction: column; gap: 3px; white-space: nowrap; opacity: 0; transition: opacity .25s var(--ease); text-shadow: 0 1px 10px rgba(0,0,0,.55); }
 .sky-label[data-flip="1"] { align-items: flex-end; text-align: right; margin-left: -180px; width: 180px; }
 .sky-label.on { opacity: 1; }
@@ -643,3 +663,145 @@ html[data-section="elsewhere"]:has(#wallpaper[data-on][data-live="atlas"][data-d
 .sky-label[data-day="1"] b { color: #0C1830; text-shadow: 0 1px 8px rgba(255,255,255,.5); }
 .sky-label[data-day="1"] i { color: rgba(12,24,48,.7); }
 .sky-label[data-day="1"] { text-shadow: 0 1px 8px rgba(255,255,255,.5); }
+
+/* ---------- writing mode (admin) ----------
+   Set by admin.ts while the editor is open. The header (logo, tabs, theme, music, wallpaper) stays exactly as it is. The photo, bio, filters and
+   footer step aside; the page is the writing, with a column of round buttons at the right edge, lined up with the header's right icons.
+   A button with choices slides a short row of chips out to its left. Everything is small and quick: 120 to 160ms, no bounce. */
+html[data-writing] :is(.rail, .panel, .footer, .np) { display: none !important; }
+html[data-writing][data-section] .cols { grid-template-columns: minmax(0, 1fr); }
+html[data-writing][data-section] .pane { max-width: none; padding: 36px 0 80px; }
+html[data-writing] .wallpaper { bottom: 0; }
+html[data-writing] .editor { display: grid; grid-template-columns: minmax(0, 1fr) 36px; gap: 24px; align-items: start; max-width: none; }
+html[data-writing] .ed-main { min-width: 0; }
+html[data-writing] .editor :is(input[type="text"], textarea) { display: block; width: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--fg); }
+html[data-writing] .editor :is(input, textarea):focus { outline: 0; border: 0; }
+html[data-writing] .editor ::placeholder { color: var(--muted); opacity: .5; }
+html[data-writing] .editor input[name="title"] { margin-bottom: 28px; font: 500 26px/var(--lh-title) var(--font); letter-spacing: -.01em; }
+html[data-writing] .ed-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 32px; }
+html[data-writing] .ed-col { display: block; min-width: 0; }
+html[data-writing] .ed-col[hidden] { display: none; }
+html[data-writing] .ed-l { margin-bottom: 10px; color: var(--muted); font-size: 10px; letter-spacing: .14em; opacity: .85; }
+html[data-writing] .editor textarea { resize: none; overflow: hidden; min-height: 160px; font: 400 15px/var(--lh-verse) var(--font); caret-color: var(--fg); white-space: pre-wrap; }
+html[data-writing] .editor textarea[lang="hi"] { font: 400 15px/var(--lh-dev) "Noto Sans Devanagari", var(--font-read-dev); }
+/* a note or a quote is one box, in a comfortable reading width, with no labels */
+html[data-writing] .editor[data-kind="single"] .ed-cols { grid-template-columns: minmax(0, 1fr); max-width: 66ch; } /* a comfortable measure, about 65 characters a line */
+html[data-writing] .editor[data-kind="single"] .ed-l { display: none; }
+html[data-writing] .editor[data-kind="single"] textarea { font-size: 17px; line-height: var(--lh-prose); min-height: 55vh; }
+html[data-writing] .editor[data-kind="single"] textarea[lang="hi"] { font-size: 17px; line-height: var(--lh-dev); }
+html[data-writing] .ed-attr { display: block; max-width: 720px; margin-top: 24px; }
+html[data-writing] .ed-attr[hidden] { display: none; }
+html[data-writing] .ed-attr input { font: 400 15px/1.5 var(--font); }
+/* calm by default: the counts are never switched on or off, they ease in and out. They fade in slowly once there is something to count, step back
+   while you type, and come forward again when you pause. */
+html[data-writing] .ed-stats { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 28px; color: var(--muted); font-size: 12px; letter-spacing: .01em; font-variant-numeric: tabular-nums;
+  opacity: 0; transform: translateY(6px); transition: opacity 1.8s cubic-bezier(.4,.1,.3,1), transform 1.8s cubic-bezier(.4,.1,.3,1); pointer-events: none; }
+html[data-writing] .ed-stats.on { opacity: .8; transform: none; pointer-events: auto; }
+html[data-writing] .ed-stats.on.typing { opacity: .32; transition-duration: 1.6s; }
+html[data-writing] .ed-stats [hidden] { display: none; }
+html[data-writing] .ed-st-n:empty { display: none; }
+html[data-writing] .ed-st-target, html[data-writing] .ed-st-in { animation: ed-soft 1.1s cubic-bezier(.4,.1,.3,1) both; }
+@keyframes ed-soft { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+html[data-writing] .ed-st-target { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); transition: color .8s ease; }
+html[data-writing] .ed-st-target:hover { color: var(--fg); }
+html[data-writing] .ed-st-in { width: 84px; padding: 2px 6px; border: 0; border-bottom: 1px solid var(--muted); background: none; color: var(--fg); font: inherit; }
+html[data-writing] .ed-st-bar { flex: 0 0 100%; height: 2px; border-radius: 2px; background: color-mix(in srgb, var(--muted) 22%, transparent); overflow: hidden; }
+html[data-writing] .ed-st-bar b { display: block; height: 100%; background: var(--muted); transition: width 1.5s cubic-bezier(.4,.1,.3,1), background-color 1s ease; }
+html[data-writing] .ed-stats.done .ed-st-bar b { background: var(--fg); }
+html[data-writing] .ed-stats.done [data-stat="words"] { color: var(--fg); transition: color 1s ease; }
+@media (prefers-reduced-motion: reduce) { html[data-writing] .ed-stats, html[data-writing] .ed-st-bar b { transition: opacity .01s; transform: none; } html[data-writing] .ed-st-target, html[data-writing] .ed-st-in { animation: none; } }
+html[data-writing] .ed-msg { min-height: 1.5em; margin: 24px 0 0; color: var(--soft); font-size: 13px; }
+html[data-writing] .ed-msg a { color: var(--fg); border-bottom: 1px solid var(--accent); }
+html[data-writing] .ed-preview { padding-bottom: 24px; }
+html[data-writing] .ed-working textarea { opacity: .38; transition: opacity .2s linear; }
+html[data-writing] .ed-cancel { margin-left: 8px; color: var(--muted); text-decoration: underline; text-underline-offset: 4px; }
+html[data-writing] .ed-cancel:hover { color: var(--fg); }
+.pen { font-style: italic; }
+/* Devanagari must not be letter-spaced, it breaks the conjuncts and the headline bar */
+html[data-writing] .ed-l[lang="hi"] { letter-spacing: 0; font: 400 13px/1.4 "Noto Sans Devanagari", var(--font); text-transform: none; }
+
+/* the rail */
+/* starts level with the writing (title height 32px + 28px gap), not with the title */
+.ed-rail { position: sticky; top: 20px; margin-top: 61px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+/* Once you start writing, the whole dock melts back: the circles nearly vanish and the icons stay a little clearer than them, so the tools are still
+   findable but no longer asking for attention. Moving the pointer onto the dock brings both layers back, a bit faster than they left. */
+.editor.quiet .ed-b::before { opacity: .1; }
+.editor.quiet .ed-b { color: var(--fg); }
+.editor.quiet .ed-b svg { opacity: .5; }
+.editor.quiet.peek .ed-b::before { opacity: 1; transition-duration: .9s, .3s; }
+.editor.quiet.peek .ed-b:not([aria-expanded="true"]) svg { opacity: 1; transition-duration: .8s; }
+.editor.quiet.peek .ed-b { color: #f2efe8; }
+.editor.quiet.peek .ed-b.primary { color: #111; }
+@media (prefers-reduced-motion: reduce) { .ed-b::before, .ed-b svg { transition: none; } }
+.ed-gap { height: 4px; }
+.ed-slot { position: relative; }
+.ed-slot[hidden], .ed-b[hidden] { display: none; }
+/* Each button is two layers: the circle (::before) and the icon (svg). When you start writing they settle back separately, the circle further than the icon. */
+.ed-b { position: relative; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 50%; background: none; color: #f2efe8; transition: opacity .15s linear, color 1.8s cubic-bezier(.4,.1,.3,1); }
+.ed-b::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #26272b; transition: opacity 2.2s cubic-bezier(.4,.1,.3,1), background-color .3s ease; }
+.ed-b:hover::before, .ed-b[aria-expanded="true"]::before, .ed-b[aria-pressed="true"]::before { background: #000; }
+.ed-b:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ed-b:disabled { opacity: .3; cursor: default; }
+.ed-b[aria-busy="true"] { animation: ed-pulse 1.2s ease-in-out infinite; }
+@keyframes ed-pulse { 50% { opacity: .5; } }
+.ed-b svg { position: relative; transition: opacity 1.8s cubic-bezier(.4,.1,.3,1); width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.ed-b.primary { color: #111; }
+.ed-b.primary::before { background: #f2efe8; }
+.ed-b.primary:hover::before { background: #fff; }
+/* choices: a short row of small chips that slides out to the right of its button, into the space reserved beside the rail */
+.ed-pop { position: fixed; z-index: 30; overflow: hidden; border-radius: 0 999px 999px 0; }
+.ed-pop.flip { border-radius: 999px 0 0 999px; }
+.ed-pop[hidden] { display: none; }
+.ed-pop-in { display: flex; flex-wrap: nowrap; align-items: center; gap: 2px; width: max-content; height: 36px; padding: 0 8px 0 2px; color: #eeeae2;
+  opacity: 0; transition: opacity .3s ease; }
+.ed-pop.open .ed-pop-in { opacity: 1; transition: opacity .9s ease .25s; }
+.ed-pop .seg { display: flex; flex-direction: row; flex-wrap: nowrap; gap: 2px; }
+.ed-pop .seg button, .ed-draft-list button { min-height: 24px; padding: 0 10px; margin: 0; border: 0; border-radius: 999px; font: 400 12px/24px var(--font); letter-spacing: 0; text-transform: none; color: #bdb8ad; background: none; white-space: nowrap; transition: background-color .12s linear, color .12s linear; }
+.ed-pop .seg button:hover, .ed-draft-list button:hover { background: rgba(255,255,255,.08); color: #fff; }
+.ed-pop .seg button[aria-pressed="true"] { color: #111; background: #f2efe8; }
+.ed-sep { width: 1px; height: 14px; margin: 0 6px; background: rgba(255,255,255,.18); }
+.ed-pop.flip .ed-pop-in { margin-left: auto; padding: 0 2px 0 8px; }
+.ed-pop input[type="date"] { width: 104px; padding: 0 8px; border: 0; background: transparent; color: #cfcabf; font: 400 12px/24px var(--font); color-scheme: dark; }
+.ed-draft-list { display: flex; flex-direction: row; flex-wrap: nowrap; gap: 2px; }
+.ed-tip { position: fixed; z-index: 40; transform: translate(6px, -50%); font: 500 12px/1.2 var(--font); letter-spacing: .01em; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .35s ease, transform .35s ease; color: #b8b8b8; }
+/* no glow, no background: the colour alone follows the wallpaper. Light pictures get soft black, dark ones get silver, the Sky Atlas turns white in daylight. */
+.ed-tip[data-tone="light"] { color: rgba(0, 0, 0, .62); }
+.ed-tip[data-tone="dark"] { color: #b8b8b8; }
+.ed-tip[data-tone="day"] { color: rgba(255, 255, 255, .92); }
+.ed-tip.off { transition: none; opacity: 0; }
+.ed-tip.on { opacity: 1; transform: translate(0, -50%); transition: opacity .6s cubic-bezier(.4,.1,.3,1), transform .6s cubic-bezier(.4,.1,.3,1); }
+@media (prefers-reduced-motion: reduce) { .ed-tip, .ed-tip.on { transition: opacity .01s; transform: translate(0, -50%); } }
+/* the open button and its panel are one shape: the button's flat side meets the panel with no seam, like the header's music and wallpaper pickers */
+@media (min-width: 1024px) {
+  /* The panel is a transparent box that holds three things: the gooey layer (a circle at the button and a pill that stretches out of it, fused by
+     the #ed-gooey filter), the button's icon redrawn on top, and the chips, which are revealed left to right (or right to left) in step with the pill. */
+  .ed-pop { position: fixed; border-radius: 0; overflow: visible; pointer-events: none; }
+  .ed-pop.open { width: auto; }
+  .ed-pop .ed-goo { position: absolute; inset: 0; filter: url(#ed-gooey); }
+  .ed-pop .ed-goo i { position: absolute; border-radius: 999px; background: #26272b; transition: width .6s cubic-bezier(.4,.1,.3,1), height .6s cubic-bezier(.4,.1,.3,1), top .6s cubic-bezier(.4,.1,.3,1); }
+  .ed-pop .ed-goo-icon { position: absolute; display: grid; place-items: center; color: #f2efe8; }
+  .ed-pop .ed-goo-icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .ed-pop .ed-pop-in { position: absolute; top: var(--pad); left: calc(var(--pad) + var(--bw)); margin: 0; pointer-events: auto; background: none; opacity: 0; transition: opacity .25s ease; }
+  .ed-pop.open .ed-pop-in { opacity: 1; transition: opacity .4s ease .36s; } /* the words come in as the shape settles (it is about 90% open at .4s) */
+  .ed-pop.flip .ed-pop-in { left: auto; right: calc(var(--pad) + var(--bw)); }
+  .ed-b[aria-expanded="true"]::before, .ed-b[aria-expanded="true"]:hover::before { background: #26272b; }
+  .ed-b[aria-expanded="true"] { outline: 0; }
+  .ed-b[aria-expanded="true"] svg { opacity: 0; } /* the icon is redrawn above the blob */
+}
+@media (prefers-reduced-motion: reduce) { .ed-pop, .ed-b, .ed-pop-in, .ed-pop.open .ed-pop-in, .ed-goo i { transition: none; } .ed-b[aria-busy="true"] { animation: none; } }
+
+@media (max-width: 1099px) {
+  html[data-writing] .ed-cols { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  html[data-writing] .editor textarea { min-height: 130px; }
+}
+@media (max-width: 1023px) {
+  html[data-writing][data-section] .pane { padding: 24px var(--gutter) 110px; }
+  html[data-writing] .editor { grid-template-columns: minmax(0, 1fr); }
+  .ed-rail { margin-top: 0; position: fixed; top: auto; left: 0; right: 0; bottom: 0; z-index: 15; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--bg) 75%, transparent); }
+  .ed-gap { display: none; }
+  .ed-slot { position: static; }
+  .ed-pop { position: fixed; left: 12px; right: 12px; bottom: calc(64px + env(safe-area-inset-bottom)); top: auto; transform: none; border-radius: 18px; display: flex; justify-content: center; }
+  .ed-pop-in { flex-wrap: wrap; justify-content: center; border-radius: 18px; height: auto; padding: 4px; transform: translateY(10px); transition: transform .16s cubic-bezier(.2,.7,.2,1), opacity .12s linear; }
+  .ed-pop.open .ed-pop-in { transform: none; opacity: 1; }
+}
+@media (max-width: 767px) { html[data-writing] .editor input[name="title"] { font-size: 22px; } }

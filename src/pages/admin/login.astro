@@ -12,6 +12,6 @@ import { ADMIN_API } from "../../config"
   </head>
   <body>
     <p>Redirecting to GitHub…</p>
-    <script is:inline define:vars={{ api: ADMIN_API }}>location.replace(api + "/login")</script>
+    <script is:inline define:vars={{ api: ADMIN_API }}>location.replace(api + "/login?return=" + encodeURIComponent(location.origin))</script>
   </body>
 </html>

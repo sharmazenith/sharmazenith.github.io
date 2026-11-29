@@ -24,6 +24,7 @@ const here = (f: string) => (f === filter ? "page" : undefined)
 </nav>
 <div class="rail-writing">
   <button class="write-entry" id="write-entry" type="button" hidden>Write</button>
+  <button class="write-entry sign-out" id="sign-out" type="button" hidden>Sign out</button>
   <template id="editor-tpl"><Editor /></template>
   <nav class="filters" aria-label="filter writing">
     <a href={`/${SECTION.slug}/`} data-filter="all" aria-current={here("all")}>All<span>{pieces.length}</span></a>

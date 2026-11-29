@@ -1,43 +1,66 @@
 ---
 // The writing form, shipped inside a <template> in the persisted rail and opened in the middle column by src/scripts/admin.ts.
 // Only the admin ever sees it: the script reveals the WRITE entry when a valid signed token is present.
+// Always three boxes (Devanagari, Roman, English) for every kind of piece. The controls are a column of round buttons on the right;
+// the ones with choices (what you are writing, typing sound, drafts) slide open to the right of the button.
 ---
 <form class="editor" novalidate>
-  <div class="ed-drafts" hidden><div class="ed-l">Drafts</div><div class="ed-draft-list"></div></div>
-  <div class="ed-form">
-    <div class="ed-row"><span class="ed-l">Type</span>
-      <div class="seg" role="group" aria-label="type" data-seg="type">
-        <button type="button" data-val="shayari" aria-pressed="true">Shayari</button><button type="button" data-val="note" aria-pressed="false">Note</button><button type="button" data-val="essay" aria-pressed="false">Essay</button><button type="button" data-val="quote" aria-pressed="false">Quote</button>
+  <div class="ed-main">
+    <div class="ed-form">
+      <input name="title" type="text" autocomplete="off" placeholder="Title" aria-label="Title" />
+      <div class="ed-cols">
+        <label class="ed-col" data-var="devanagari"><span class="ed-l" lang="hi">देवनागरी</span><textarea name="devanagari" lang="hi" rows="6" spellcheck="false"></textarea></label>
+        <label class="ed-col" data-var="roman"><span class="ed-l">Roman</span><textarea name="roman" lang="hi-Latn" rows="6" spellcheck="false"></textarea></label>
+        <label class="ed-col" data-var="english"><span class="ed-l">English</span><textarea name="english" lang="en" rows="6"></textarea></label>
       </div>
+      <label class="ed-attr" data-quote hidden><span class="ed-l">Said by</span><input name="attribution" type="text" autocomplete="off" /></label>
     </div>
-    <div class="ed-row"><span class="ed-l">Original language</span>
-      <div class="seg" role="group" aria-label="original language" data-seg="lang">
-        <button type="button" data-val="hi" lang="hi" aria-pressed="true">हिन्दी</button><button type="button" data-val="ur" lang="ur" aria-pressed="false">اردو</button><button type="button" data-val="en" aria-pressed="false">English</button>
-      </div>
+    <div class="ed-preview" hidden></div>
+    <div class="ed-stats">
+      <span class="ed-st-n" data-stat="words"></span><span class="ed-st-n" data-stat="chars"></span><span class="ed-st-n" data-stat="read"></span>
+      <button type="button" class="ed-st-target" data-act="target">Set a target</button>
+      <input class="ed-st-in" type="number" min="1" step="50" inputmode="numeric" aria-label="Word target" hidden />
+      <i class="ed-st-bar" aria-hidden="true"><b></b></i>
     </div>
-    <label class="ed-row"><span class="ed-l">Title <em class="ed-hint" data-title-hint>optional for shayari</em></span><input name="title" type="text" autocomplete="off" /></label>
-    <div class="ed-row" data-var="roman">
-      <label><span class="ed-l">Roman <em class="ed-req" hidden>required</em></span><textarea name="roman" lang="hi-Latn" rows="6" spellcheck="false" placeholder="Write it the way you'd type it in English letters"></textarea></label>
-      <div class="ed-tools"><button type="button" data-act="translate" disabled>Fill Devanagari and English</button><span class="ed-sub" data-tr-hint>Type in the Roman box first. Takes a few seconds. You can edit both after.</span></div>
-    </div>
-    <label class="ed-row" data-var="devanagari"><span class="ed-l" lang="hi">देवनागरी <em class="ed-req" hidden>required</em></span><textarea name="devanagari" lang="hi" rows="6" spellcheck="false" placeholder="Filled in for you, or type it yourself"></textarea></label>
-    <label class="ed-row" data-var="english"><span class="ed-l">English <em class="ed-req" hidden>required</em></span><textarea name="english" lang="en" rows="6" placeholder="Filled in for you, or type it yourself"></textarea></label>
-    <label class="ed-row" data-quote hidden><span class="ed-l">Attribution</span><input name="attribution" type="text" autocomplete="off" /></label>
-    <label class="ed-row"><span class="ed-l">Typing sound <em class="ed-hint">only you hear this, while you write</em></span>
-      <select name="typingsound" data-typing>
-        <option value="off">Off</option><option value="mix" selected>Mix (random)</option>
-        <option value="1">Stick 1</option><option value="2">Stick 2</option><option value="3">Stick 3</option><option value="4">Stick 4</option><option value="5">Stick 5</option><option value="6">Stick 6</option><option value="7">Stick 7</option>
-      </select>
-    </label>
-    <label class="ed-row"><span class="ed-l">Date</span><input name="date" type="date" /></label>
+    <p class="ed-msg" role="status" aria-live="polite"></p>
   </div>
-  <div class="ed-preview" hidden></div>
-  <div class="ed-actions">
-    <button type="button" data-act="preview">Preview</button>
-    <button type="button" data-act="draft">Save draft</button>
-    <button type="button" data-act="publish" class="primary">Publish</button>
-    <button type="button" data-act="close">Close</button>
+
+  <div class="ed-rail" role="toolbar" aria-orientation="vertical" aria-label="writing tools">
+    <div class="ed-slot">
+      <button type="button" class="ed-b" data-pop="type" aria-expanded="false" aria-label="What I'm writing" data-tip="Type"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/></svg></button>
+      <div class="ed-pop" hidden><div class="ed-pop-in">
+        <div class="seg" role="group" aria-label="what I'm writing" data-seg="type">
+          <button type="button" data-val="shayari" aria-pressed="true">Shayari</button><button type="button" data-val="note" aria-pressed="false">Note</button><button type="button" data-val="quote" aria-pressed="false">Quote</button>
+        </div>
+        <i class="ed-sep" aria-hidden="true"></i>
+        <div class="seg" role="group" aria-label="language I'm writing in" data-seg="lang">
+          <button type="button" data-val="hi" lang="hi" aria-pressed="true">हिन्दी</button><button type="button" data-val="en" aria-pressed="false">English</button>
+        </div>
+        <i class="ed-sep" aria-hidden="true"></i>
+        <input name="date" type="date" aria-label="date" />
+      </div></div>
+    </div>
+    <div class="ed-slot">
+      <button type="button" class="ed-b" data-pop="sound" aria-expanded="false" aria-label="Typing sound" data-tip="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg></button>
+      <div class="ed-pop" hidden><div class="ed-pop-in">
+        <div class="seg" role="group" aria-label="typing sound" data-sound>
+          <button type="button" data-val="off" aria-pressed="false">Off</button><button type="button" data-val="creamy" aria-pressed="true">Creamy</button><button type="button" data-val="orange" aria-pressed="false">Orange</button><button type="button" data-val="soft" aria-pressed="false">Soft</button>
+        </div>
+      </div></div>
+    </div>
+    <button type="button" class="ed-b" data-act="fullscreen" aria-pressed="false" aria-label="Full screen" data-tip="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
+    <button type="button" class="ed-b" data-act="translate" disabled aria-label="Translate: fill the other versions" data-tip="Translate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg></button>
+    <div class="ed-slot" data-drafts hidden>
+      <button type="button" class="ed-b" data-pop="drafts" aria-expanded="false" aria-label="Drafts" data-tip="Drafts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></button>
+      <div class="ed-pop" hidden><div class="ed-pop-in"><div class="ed-draft-list"></div></div></div>
+    </div>
+    <span class="ed-gap" aria-hidden="true"></span>
+    <button type="button" class="ed-b" data-act="preview" aria-pressed="false" aria-label="Preview" data-tip="Preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button type="button" class="ed-b" data-act="draft" aria-label="Save draft" data-tip="Save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg></button>
+    <button type="button" class="ed-b primary" data-act="publish" aria-label="Publish" data-tip="Publish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg></button>
+    <span class="ed-gap" aria-hidden="true"></span>
+    <button type="button" class="ed-b" data-act="discard" data-tip="Discard" aria-label="Discard this writing" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+    <button type="button" class="ed-b" data-act="close" aria-label="Close the editor" data-tip="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    <button type="button" class="ed-b" data-act="signout" aria-label="Sign out" data-tip="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/></svg></button>
   </div>
-  <p class="ed-flow">1 Write  ·  2 Preview  ·  3 Publish (or save a draft). Nothing goes live until you press Publish.</p>
-  <p class="ed-msg" role="status" aria-live="polite"></p>
 </form>

@@ -302,6 +302,8 @@ function drawAtlas(t: number) {
   ctx.globalAlpha = 1
   // the sky follows the real sun: day blue, a golden sunset, the blue hour, then night with its stars
   const sk = skyAt(sun.alt), top = sk.top, mid = sk.mid, low = sk.low, sv = sk.sv
+  const phase = sun.alt > 8 ? "day" : "night" // the page reads this to pick a label colour that stays readable on the sky
+  if (layer && layer.dataset.sky !== phase) layer.dataset.sky = phase
   const dl = clamp((sun.alt + 6) / 14, 0, 1) // how much daylight there is on the land
   const k = clamp(1 - sv, 0, 1)
   const g = ctx.createLinearGradient(0, 0, 0, Math.max(yh, 1))
@@ -647,7 +649,7 @@ function start(m: Mode) {
   cancelAnimationFrame(raf)
   raf = requestAnimationFrame(frame)
 }
-function stop() { disableMotion(); cancelAnimationFrame(raf); raf = 0; drag = null; setLabel(null); document.documentElement.style.cursor = ""; document.documentElement.style.userSelect = "" }
+function stop() { ctx?.clearRect(0, 0, canvas?.width ?? 0, canvas?.height ?? 0); disableMotion(); cancelAnimationFrame(raf); raf = 0; drag = null; setLabel(null); document.documentElement.style.cursor = ""; document.documentElement.style.userSelect = "" }
 
 addEventListener("sky:on", (e) => start((e as CustomEvent<Mode>).detail))
 addEventListener("sky:off", stop)

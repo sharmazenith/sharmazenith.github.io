@@ -48,7 +48,15 @@ const pageTitle = title ?? SITE.name
         document.addEventListener("astro:after-swap", apply);
       })();
     </script>
-    <ClientRouter />
+    <script is:inline>
+      // iPhone and iPad Safari run the animated page transition differently, and an Elsewhere page could stay invisible after opening a piece.
+      // There the pages simply swap (the room fades in with a plain CSS animation instead, see Room.astro).
+      (function () {
+        var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        if (ios) { try { Object.defineProperty(document, "startViewTransition", { value: undefined, configurable: true }); } catch (e) {} }
+      })();
+    </script>
+    <ClientRouter fallback="swap" />
   </head>
   <body>
     <div class="shell" transition:animate="none">

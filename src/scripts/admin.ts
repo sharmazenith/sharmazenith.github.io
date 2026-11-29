@@ -13,6 +13,7 @@ const tpl = document.getElementById("editor-tpl") as HTMLTemplateElement
 
 type Lang = "hi" | "ur" | "en"
 type Type = "shayari" | "note" | "essay" | "quote"
+const BOXES = ["devanagari", "roman", "english"] as const
 interface Fields { type: Type; lang: Lang; date: string; title: string; attribution: string; devanagari: string; roman: string; english: string; draft?: boolean }
 const PRIMARY: Record<Lang, "devanagari" | "roman" | "english"> = { hi: "devanagari", ur: "roman", en: "english" }
 const SEG: Record<Type, string> = { shayari: "shayari", note: "notes", essay: "essays", quote: "quotes" }
@@ -31,6 +32,7 @@ export function refreshAdmin() {
   const on = !!token()
   root.toggleAttribute("data-admin", on)
   writeBtn.hidden = !on
+  const out = document.getElementById("sign-out"); if (out) out.hidden = !on
   document.querySelectorAll<HTMLElement>(".admin-bar").forEach((e) => (e.hidden = !on))
 }
 
@@ -58,7 +60,7 @@ let ed: HTMLFormElement | null = null
 let mode: { kind: "new" } | { kind: "edit"; slug: string; sha: string } = { kind: "new" }
 
 /* textareas grow with what is typed, so nothing is hidden behind a scrollbar */
-function grow(t: HTMLTextAreaElement) { t.style.height = "auto"; t.style.height = `${Math.max(t.scrollHeight + 2, 150)}px` }
+function grow(t: HTMLTextAreaElement) { t.style.height = "auto"; t.style.height = `${Math.max(t.scrollHeight + 2, root.hasAttribute("data-writing") ? Math.round(innerHeight * 0.45) : 150)}px` }
 const seg = (name: string) => ed!.querySelector<HTMLElement>(`[data-seg="${name}"]`)!
 const input = (name: string) => ed!.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement
 function read(): Fields {
@@ -73,21 +75,88 @@ function write(f: Fields) {
   for (const k of ["date", "title", "attribution", "devanagari", "roman", "english"] as const) input(k).value = f[k] ?? ""
   layout()
 }
-/* only the fields that matter for the chosen type and language are shown; the original language's text is required */
+/* a shayari shows all three boxes; a note or a quote shows one box, in the language chosen. The type also decides the attribution line and the title hint. */
 function layout() {
   const f = read()
-  const prose = f.type === "note" || f.type === "essay"
-  for (const k of ["devanagari", "roman", "english"] as const) {
-    const row = ed!.querySelector<HTMLElement>(`[data-var="${k}"]`)!
-    row.hidden = prose && k !== PRIMARY[f.lang]
-    row.querySelector<HTMLElement>(".ed-req")!.hidden = k !== PRIMARY[f.lang]
-  }
+  const verse = f.type === "shayari"
+  ed!.dataset.kind = verse ? "verse" : "single"
+  for (const k of BOXES) ed!.querySelector<HTMLElement>(`[data-var="${k}"]`)!.hidden = !verse && k !== PRIMARY[f.lang]
   ed!.querySelector<HTMLElement>("[data-quote]")!.hidden = f.type !== "quote"
+  const source = f.devanagari.trim() || f.roman.trim()
   const tr = ed!.querySelector<HTMLButtonElement>('[data-act="translate"]')!
-  tr.disabled = !f.roman.trim()
-  ed!.querySelector<HTMLElement>("[data-tr-hint]")!.hidden = !!f.roman.trim()
+  tr.hidden = !verse
+  tr.disabled = !source || ed!.classList.contains("ed-busy")
   ed!.querySelectorAll<HTMLTextAreaElement>("textarea").forEach(grow)
-  ed!.querySelector<HTMLElement>("[data-title-hint]")!.textContent = prose ? "required" : "optional"
+  stats()
+  input("title").placeholder = f.type === "note" ? "Title" : "Title (optional)"
+  input(PRIMARY[f.lang]).placeholder = verse ? (f.lang === "hi" ? "Paste your shayari here" : "") : f.type === "quote" ? "The quote" : "Start writing"
+  for (const k of BOXES) if (!verse || k !== PRIMARY[f.lang]) input(k).placeholder = verse && f.lang === "hi" ? "Fills in on its own" : ""
+}
+/* full screen: the browser's own bars step away and only the page remains. Escape leaves it, as always. */
+async function toggleFullscreen() {
+  try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen() } catch { /* the browser said no (some phones) */ }
+}
+document.addEventListener("fullscreenchange", () => {
+  const on = !!document.fullscreenElement
+  ed?.querySelector<HTMLElement>('[data-act="fullscreen"]')?.setAttribute("aria-pressed", String(on))
+  const b = ed?.querySelector<HTMLElement>('[data-act="fullscreen"]'); if (b) { b.dataset.tip = on ? "Exit full screen" : "Full screen"; b.ariaLabel = b.dataset.tip }
+})
+
+/* smart punctuation, as you type, in English and Roman text (never Devanagari): straight quotes curl the right way, -- becomes a dash, ... becomes an ellipsis.
+   Backspace straight after one of them gives you back what you typed. */
+let smartUndo: { el: HTMLTextAreaElement | HTMLInputElement; at: number; was: string } | null = null
+const OPENERS = /[\s(\[{\u2014\u2013\u2018\u201C\-/]/
+document.addEventListener("input", (e) => {
+  const t = e.target as HTMLTextAreaElement | HTMLInputElement, ie = e as InputEvent
+  if (!ed?.isConnected || !ed.contains(t) || !t.matches?.("textarea, input[type=text]") || ie.isComposing || ie.inputType !== "insertText" || !ie.data) return
+  if (t.lang === "hi" || t.name === "devanagari" || t.name === "date") return
+  const pos = t.selectionStart ?? 0, v = t.value, ch = ie.data
+  const put = (from: number, text: string, was: string) => { t.setRangeText(text, from, pos, "end"); smartUndo = { el: t, at: from, was } }
+  if (ch === '"' || ch === "'") {
+    const before = v[pos - 2], open = pos - 1 === 0 || OPENERS.test(before ?? " ")
+    put(pos - 1, ch === '"' ? (open ? "\u201C" : "\u201D") : open ? "\u2018" : "\u2019", ch)
+  } else if (ch === "." && v.slice(pos - 3, pos) === "...") put(pos - 3, "\u2026", "...")
+  else if (ch === "-" && v.slice(pos - 2, pos) === "--") put(pos - 2, "\u2014", "--")
+  else smartUndo = null
+}, true)
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Backspace" || !smartUndo) return
+  const { el, at, was } = smartUndo, len = was === "..." || was === "--" ? 1 : 1
+  if (el !== e.target || el.selectionStart !== at + len || el.selectionEnd !== at + len) { smartUndo = null; return }
+  e.preventDefault(); el.setRangeText(was, at, at + len, "end"); smartUndo = null
+  el.dispatchEvent(new Event("input", { bubbles: true }))
+}, true)
+
+/* quiet counts under the writing: words, characters, reading time (about 200 words a minute) and an optional word target, kept in this browser */
+const TARGET = "writing-target"
+function stats() {
+  const box = ed?.querySelector<HTMLElement>(".ed-stats"); if (!ed || !box) return
+  const f = read(), text = f[PRIMARY[f.lang]]
+  const words = (text.trim().match(/\S+/g) ?? []).length, chars = text.length
+  box.classList.toggle("on", !(words === 0 && chars === 0 && !box.dataset.target)) // fades in once there is something to count
+  const set = (k: string, v: string) => { box.querySelector<HTMLElement>(`[data-stat="${k}"]`)!.textContent = v }
+  const target = Number(box.dataset.target) || 0
+  set("words", target ? `${words.toLocaleString()} / ${target.toLocaleString()} words` : `${words.toLocaleString()} ${words === 1 ? "word" : "words"}`)
+  set("chars", `${chars.toLocaleString()} characters`)
+  set("read", words ? `${Math.max(1, Math.round(words / 200))} min read` : "")
+  box.querySelector<HTMLElement>(".ed-st-bar")!.hidden = !target
+  box.querySelector<HTMLElement>(".ed-st-bar b")!.style.width = `${target ? Math.min(100, (words / target) * 100) : 0}%`
+  box.classList.toggle("done", !!target && words >= target)
+  box.querySelector<HTMLElement>(".ed-st-target")!.textContent = target ? "Change target" : "Set a target"
+}
+function initStats() {
+  const box = ed!.querySelector<HTMLElement>(".ed-stats")!, inp = box.querySelector<HTMLInputElement>(".ed-st-in")!, btn = box.querySelector<HTMLButtonElement>(".ed-st-target")!
+  try { const v = Number(localStorage.getItem(TARGET)); if (v > 0) box.dataset.target = String(v) } catch { /* no target */ }
+  const commit = () => {
+    const v = Math.round(Number(inp.value))
+    if (v > 0) { box.dataset.target = String(v); try { localStorage.setItem(TARGET, String(v)) } catch { /* lasts this visit */ } }
+    else { delete box.dataset.target; try { localStorage.removeItem(TARGET) } catch { /* ignore */ } } // an empty box clears the target
+    inp.hidden = true; btn.hidden = false; stats()
+  }
+  btn.addEventListener("click", () => { inp.value = box.dataset.target ?? ""; inp.hidden = false; btn.hidden = true; inp.focus() })
+  inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); commit() } else if (e.key === "Escape") { inp.hidden = true; btn.hidden = false } })
+  inp.addEventListener("blur", () => { if (!inp.hidden) commit() })
+  stats()
 }
 const msg = (text: string, link?: { href: string; label: string }) => {
   const el = ed!.querySelector<HTMLElement>(".ed-msg")!
@@ -96,6 +165,11 @@ const msg = (text: string, link?: { href: string; label: string }) => {
 }
 
 /* the exact published markup, built from the fields (textContent only, so nothing typed can become HTML) */
+// the poet's pen name, Ziist, is set in italics wherever it appears
+const PEN = /(\bz+i+st\b|(?:\u095B|\u091C\u093C?)[\u093F\u0940]\u0938\u094D\u0924)/gi
+function pen(p: HTMLElement, text: string) {
+  text.split(PEN).forEach((part, i) => { if (i % 2) { const m = document.createElement("em"); m.className = "pen"; m.textContent = part; p.append(m) } else if (part) p.append(part) })
+}
 function preview(f: Fields): HTMLElement {
   const el = (tag: string, cls?: string, text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e }
   const art = el("article", "piece")
@@ -129,7 +203,7 @@ function preview(f: Fields): HTMLElement {
     const stack = el("div", "stack")
     for (let i = 0; i < n; i++) {
       const sher = el("div", "sher"), cell = el("div", "cell")
-      scr.forEach((v) => { const t = byKey[v.key][i]; if (!t) return; const p = el("p", `st var${v.key === start ? " on" : ""}`, t); p.dataset.script = v.key; p.lang = v.lang; if (v.key !== start) p.setAttribute("aria-hidden", "true"); cell.append(p) })
+      scr.forEach((v) => { const t = byKey[v.key][i]; if (!t) return; const p = el("p", `st var${v.key === start ? " on" : ""}`); pen(p, t); p.dataset.script = v.key; p.lang = v.lang; if (v.key !== start) p.setAttribute("aria-hidden", "true"); cell.append(p) })
       sher.append(cell)
       if (en && tr[i]) { const t = el("div", "tr"), inner = el("div"); const p = el("p", undefined, tr[i]); p.lang = "en"; inner.append(p); t.append(inner); sher.append(t) }
       stack.append(sher)
@@ -141,6 +215,8 @@ function preview(f: Fields): HTMLElement {
 }
 
 function open(prefill: Fields | null, m: typeof mode) {
+  // writing mode: leave only the writing. Closing the editor reloads the page, which brings everything back.
+  root.setAttribute("data-writing", "")
   const node = tpl.content.firstElementChild!.cloneNode(true) as HTMLFormElement
   pane().replaceChildren(node)
   ed = node
@@ -148,21 +224,49 @@ function open(prefill: Fields | null, m: typeof mode) {
   let start = prefill
   if (!start && m.kind === "new") { try { start = JSON.parse(localStorage.getItem(AUTOSAVE) ?? "null") } catch { start = null } }
   write(start ?? blank())
+  syncSound()
+  initStats()
+  if (!document.fullscreenEnabled) node.querySelector<HTMLElement>('[data-act="fullscreen"]')!.hidden = true
   if (m.kind === "edit") msg("Editing. Publish saves over the current version.")
   else if (start && start !== prefill) msg("Restored your unsaved writing.")
   void loadDrafts()
-  const saver = window.setInterval(() => {
-    if (!node.isConnected) { clearInterval(saver); return }
-    if (mode.kind !== "new") return
+  // Everything typed is kept in this browser a moment after you stop typing, and again when the tab is hidden or closed, so a lost
+  // connection, a stray Close or a crash costs nothing. It is only removed by Publish, Save draft, or the Discard button.
+  const keep = () => {
+    if (!node.isConnected || mode.kind !== "new") return
     const f = read()
-    if (f.title || f.devanagari || f.roman || f.english || f.attribution) { try { localStorage.setItem(AUTOSAVE, JSON.stringify(f)) } catch { /* storage full */ } }
-  }, 4000)
+    const has = !!(f.title || f.devanagari || f.roman || f.english || f.attribution)
+    node.querySelector<HTMLElement>('[data-act="discard"]')!.hidden = !has
+    if (has) { try { localStorage.setItem(AUTOSAVE, JSON.stringify(f)) } catch { /* storage full */ } }
+  }
+  let t = 0
+  const dock = node.querySelector<HTMLElement>(".ed-rail")!
+  // Browsers also send a "pointer moved" event when the layout changes under a pointer that is just resting (a panel closing, the counts
+  // appearing). Those must not wake the dock, so it wakes only when the pointer has really travelled a few pixels since you started typing.
+  let px = 0, py = 0, qx = 0, qy = 0
+  document.addEventListener("pointermove", (e) => { px = e.clientX; py = e.clientY }, true)
+  dock.addEventListener("pointermove", (e) => { if (node.classList.contains("quiet") && Math.hypot(e.clientX - qx, e.clientY - qy) < 6) return; node.classList.add("peek") })
+  dock.addEventListener("pointerleave", () => { if (!dock.querySelector('[aria-expanded="true"]')) node.classList.remove("peek") })
+  dock.addEventListener("focusin", () => { if (!node.classList.contains("quiet") || dock.matches(":focus-within") && document.activeElement?.matches(":focus-visible")) node.classList.add("peek") })
+  let calm = 0
+  node.addEventListener("input", () => {
+    clearTimeout(t); t = window.setTimeout(keep, 400)
+    // while you are typing the counts step back; a moment after you pause they come gently forward again
+    // the dock goes invisible once you start writing, even if the pointer is still resting on it, and any open panel closes;
+    // it comes back only when the pointer moves over it (or it is reached with the keyboard)
+    if (!node.classList.contains("quiet") || node.classList.contains("peek")) { qx = px; qy = py }
+    node.classList.add("quiet"); node.classList.remove("peek"); closePops()
+    const st = node.querySelector(".ed-stats"); st?.classList.add("typing"); clearTimeout(calm); calm = window.setTimeout(() => st?.classList.remove("typing"), 1800)
+  })
+  window.addEventListener("pagehide", keep)
+  document.addEventListener("visibilitychange", () => { if (document.hidden) keep() })
+  keep()
 }
 async function loadDrafts() {
   const r = await call("GET", "/pieces")
   const drafts = (r.data?.pieces ?? []).filter((p: any) => p.draft)
   if (!ed || drafts.length === 0) return
-  const box = ed.querySelector<HTMLElement>(".ed-drafts")!, list = box.querySelector<HTMLElement>(".ed-draft-list")!
+  const box = ed.querySelector<HTMLElement>("[data-drafts]")!, list = box.querySelector<HTMLElement>(".ed-draft-list")!
   list.replaceChildren(...drafts.map((p: any) => { const b = document.createElement("button"); b.type = "button"; b.dataset.draft = p.slug; b.textContent = p.title || p.slug; return b }))
   box.hidden = false
 }
@@ -174,41 +278,45 @@ async function openExisting(slug: string) {
 }
 
 /* Roman in, Devanagari and a plain English translation out. They land in the boxes as drafts to read and fix. */
-async function translateRoman(btn: HTMLButtonElement) {
-  const roman = input("roman").value.trim()
-  if (!roman) { msg("Write something in the Roman box first."); return }
-  const filled = input("devanagari").value.trim() || input("english").value.trim()
-  if (filled && btn.dataset.armed !== "1") { btn.dataset.armed = "1"; btn.textContent = "Replace the other two?"; msg("This overwrites the Devanagari and English boxes. Press again to confirm."); return }
+async function translate(btn: HTMLButtonElement) {
+  const dev = input("devanagari").value.trim(), rom = input("roman").value.trim()
+  const from = dev ? "devanagari" : rom ? "roman" : ""
+  if (!from) { msg("Paste or write something in the Devanagari or Roman box first."); return }
+  const targets = BOXES.filter((k) => k !== from)
+  const filled = targets.some((k) => input(k).value.trim())
+  if (filled && btn.dataset.armed !== "1") {
+    btn.dataset.armed = "1"; msg("This overwrites the other two boxes. Press translate again to confirm.")
+    window.setTimeout(() => { btn.dataset.armed = "" }, 6000)
+    return
+  }
   btn.dataset.armed = ""
-  // working state: the two target boxes go quiet with a thin moving line, the button counts the seconds, and you can cancel
-  const label = "Fill Devanagari and English", rows = ["devanagari", "english"].map((n) => input(n).closest<HTMLElement>(".ed-row")!)
+  // working state: the boxes being filled go quiet under a thin moving line, the message counts the seconds, and you can cancel
+  const cols = targets.map((n) => input(n).closest<HTMLElement>(".ed-col")!)
   const stop = new AbortController(), t0 = Date.now()
-  const cancel = document.createElement("button"); cancel.type = "button"; cancel.className = "ed-cancel"; cancel.textContent = "Cancel"
-  cancel.addEventListener("click", () => stop.abort())
-  btn.after(cancel)
-  ed!.classList.add("ed-busy"); rows.forEach((r) => r.classList.add("ed-working"))
-  input("roman").readOnly = true; btn.disabled = true
-  const tick1 = () => { btn.textContent = `Translating · ${Math.floor((Date.now() - t0) / 1000)}s` }
+  ed!.classList.add("ed-busy"); cols.forEach((c) => c.classList.add("ed-working"))
+  input(from).readOnly = true; btn.disabled = true; btn.setAttribute("aria-busy", "true")
+  const line = ed!.querySelector<HTMLElement>(".ed-msg")!
+  const tick1 = () => {
+    line.textContent = `Translating · ${Math.floor((Date.now() - t0) / 1000)}s `
+    const c = document.createElement("button"); c.type = "button"; c.className = "ed-cancel"; c.textContent = "Cancel"; c.addEventListener("click", () => stop.abort()); line.append(c)
+  }
   tick1(); const timer = setInterval(tick1, 1000)
-  msg("Writing Devanagari and English from your Roman.")
-  const r = await call("POST", "/translate", { roman }, stop.signal)
-  clearInterval(timer); cancel.remove()
-  ed!.classList.remove("ed-busy"); rows.forEach((x) => x.classList.remove("ed-working"))
-  input("roman").readOnly = false; btn.disabled = false; btn.textContent = label
+  const r = await call("POST", "/translate", { [from]: input(from).value }, stop.signal)
+  clearInterval(timer)
+  ed!.classList.remove("ed-busy"); cols.forEach((c) => c.classList.remove("ed-working"))
+  input(from).readOnly = false; btn.removeAttribute("aria-busy"); layout()
   if (r.status === -1) { msg("Cancelled. Nothing was changed."); return }
   if (r.status !== 200) { msg(explain(r)); return }
-  input("devanagari").value = r.data.devanagari
-  input("english").value = r.data.english
+  for (const k of targets) input(k).value = r.data[k] ?? ""
   layout()
-  rows.forEach((x) => { x.classList.remove("ed-landed"); void x.offsetWidth; x.classList.add("ed-landed") })
-  input("devanagari").focus()
-  msg(`Filled in, ${Math.max(1, Math.round((Date.now() - t0) / 1000))}s. Read both, fix anything that is off, then Preview or Publish.`)
+  cols.forEach((x) => { x.classList.remove("ed-landed"); void x.offsetWidth; x.classList.add("ed-landed") })
+  msg(`Done in ${Math.max(1, Math.round((Date.now() - t0) / 1000))}s. Read both, fix anything that is off, then Preview or Publish.`)
 }
 
 /* point at what is missing instead of making you guess */
 function missing(f: Fields): { name: string; text: string } | null {
   const prose = f.type === "note" || f.type === "essay"
-  if (prose && !f.title.trim()) return { name: "title", text: "Add a title first. Notes and essays need one." }
+  if (prose && !f.title.trim()) return { name: "title", text: "Add a title first. Notes need one." }
   const primary = PRIMARY[f.lang]
   if (!f[primary].trim()) return { name: primary, text: `The ${primary === "devanagari" ? "देवनागरी" : primary === "roman" ? "Roman" : "English"} box is empty. It is the original language, so it is required.` }
   return null
@@ -235,6 +343,11 @@ async function submit(draft: boolean) {
 writeBtn.addEventListener("click", () => open(null, { kind: "new" }))
 document.addEventListener("click", async (e) => {
   const t = e.target as Element
+  const soundBtn = t.closest<HTMLButtonElement>(".editor [data-sound] button")
+  if (soundBtn && ed) { setChoice(soundBtn.dataset.val!); preload(soundBtn.dataset.val!); tick(soundBtn.dataset.val!, "KeyA", true); syncSound(); return }
+  const popBtn = t.closest<HTMLButtonElement>(".editor [data-pop]")
+  if (popBtn && ed) { togglePop(popBtn); return }
+  if (ed && !t.closest(".ed-pop")) closePops()
   const segBtn = t.closest<HTMLButtonElement>(".editor .seg button")
   if (segBtn && ed) { segBtn.parentElement!.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === segBtn))); layout(); return }
   const draftBtn = t.closest<HTMLButtonElement>(".editor [data-draft]")
@@ -244,15 +357,22 @@ document.addEventListener("click", async (e) => {
     const a = act.dataset.act
     if (a === "publish") await submit(false)
     else if (a === "draft") await submit(true)
-    else if (a === "translate") await translateRoman(act)
-    else if (a === "close") location.reload() // back to the page as visitors see it
+    else if (a === "translate") await translate(act)
+    else if (a === "signout") signOut()
+    else if (a === "discard") {
+      if (act.dataset.armed !== "1") { act.dataset.armed = "1"; msg("Press discard again to delete this writing for good. Close keeps it."); window.setTimeout(() => { act.dataset.armed = "" }, 6000); return }
+      try { localStorage.removeItem(AUTOSAVE) } catch { /* ignore */ }
+      write(blank()); act.dataset.armed = ""; act.hidden = true; msg("Discarded.")
+    }
+    else if (a === "fullscreen") void toggleFullscreen()
+    else if (a === "close") { if (document.fullscreenElement) void document.exitFullscreen().catch(() => {}); location.reload() } // back to the page as visitors see it
     else if (a === "preview") {
       const box = ed.querySelector<HTMLElement>(".ed-preview")!, form = ed.querySelector<HTMLElement>(".ed-form")!
       const showing = box.hidden
       if (showing) box.replaceChildren(preview(read()))
       box.hidden = !showing
       form.hidden = showing
-      act.textContent = showing ? "Edit" : "Preview"
+      act.setAttribute("aria-pressed", String(showing)); act.ariaLabel = showing ? "Back to writing" : "Preview"; act.dataset.tip = showing ? "Edit" : "Preview"
     }
     return
   }
@@ -273,27 +393,136 @@ document.addEventListener("click", async (e) => {
 })
 document.addEventListener("input", (e) => { if (ed?.isConnected) { layout(); if ((e.target as Element).tagName === "TEXTAREA") grow(e.target as HTMLTextAreaElement) } })
 
-// typing sounds: the picker lives in the editor; keys play only while typing inside it
-const typingSel = () => ed?.querySelector<HTMLSelectElement>("select[data-typing]") ?? null
-document.addEventListener("focusin", (e) => {
-  const sel = typingSel()
-  if (!sel || !ed?.contains(e.target as Node)) return
-  if (!sel.dataset.ready) { sel.dataset.ready = "1"; sel.value = getChoice() }
-  preload(sel.value)
-})
-document.addEventListener("change", (e) => {
-  const t = e.target as HTMLSelectElement
-  if (!t.matches?.("select[data-typing]")) return
-  setChoice(t.value); preload(t.value); tick(t.value, true) // preview the sound you just picked
-})
+// typing sounds: the choice lives in the sound button's panel; keys play only while typing inside the editor
+function syncSound() {
+  const now = getChoice()
+  ed?.querySelectorAll<HTMLButtonElement>("[data-sound] button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.val === now)))
+}
+document.addEventListener("focusin", (e) => { if (ed?.contains(e.target as Node)) preload() })
+
+/* the round buttons' panels: one open at a time, sliding out to the right of the button */
+function closePops(except?: HTMLElement) {
+  ed?.querySelectorAll<HTMLElement>(".ed-pop").forEach((p) => {
+    if (p === except || p.hidden) return
+    p.classList.remove("open"); p.previousElementSibling?.setAttribute("aria-expanded", "false"); closeGoo(p)
+    window.setTimeout(() => { if (!p.classList.contains("open")) p.hidden = true }, 900)
+  })
+}
+/* The gooey blob. Inside the panel's own box, a circle sits where the button is and a pill stretches out of it; those two are drawn in one
+   layer that is blurred and then snapped back to hard edges (see #ed-gooey), so where they overlap they fuse into one liquid shape with a
+   smooth neck. The button's icon and the chips are drawn above that layer, unfiltered, so they stay sharp. */
+const PAD = 16
+function gooFilter() {
+  if (document.getElementById("ed-gooey")) return
+  const d = document.createElement("div")
+  d.innerHTML = '<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><filter id="ed-gooey"><feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur"/><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" result="goo"/><feBlend in="SourceGraphic" in2="goo"/></filter></defs></svg>'
+  document.body.append(d.firstElementChild!)
+}
+function openGoo(btn: HTMLElement, pop: HTMLElement, br: DOMRect, flip: boolean, full: number) {
+  gooFilter()
+  pop.querySelectorAll(".ed-goo, .ed-goo-icon").forEach((n) => n.remove())
+  const span = br.width + full, side = flip ? "right" : "left"
+  pop.style.cssText += `;left:${(flip ? br.right - span : br.left) - PAD}px;top:${br.top - PAD}px;width:${span + PAD * 2}px;height:${br.height + PAD * 2}px;--pad:${PAD}px;--bw:${br.width}px`
+  const layer = document.createElement("div"); layer.className = "ed-goo"
+  const a = document.createElement("i"); a.style.cssText = `${side}:${PAD}px;top:${PAD}px;width:${br.width}px;height:${br.height}px`
+  const pill = document.createElement("i"); pill.className = "b"
+  // starts narrow and thin, so as it stretches out of the circle the neck pinches and then fills
+  pill.style.cssText = `${side}:${PAD}px;top:${PAD + 7}px;width:${br.width}px;height:${br.height - 14}px`
+  layer.append(a, pill)
+  const icon = document.createElement("span"); icon.className = "ed-goo-icon"
+  icon.style.cssText = `${side}:${PAD}px;top:${PAD}px;width:${br.width}px;height:${br.height}px`
+  const svg = btn.querySelector("svg"); if (svg) icon.append(svg.cloneNode(true))
+  pop.prepend(layer, icon)
+  void layer.offsetWidth
+  pill.style.width = `${span}px`; pill.style.top = `${PAD}px`; pill.style.height = `${br.height}px`
+}
+function closeGoo(pop: HTMLElement) {
+  const pill = pop.querySelector<HTMLElement>(".ed-goo .b"); if (!pill) return
+  const w = pop.style.getPropertyValue("--bw"), h = parseFloat(pill.style.height)
+  pill.style.transitionDelay = ".18s" // the words go first, then the shape folds back into the circle
+  pill.style.width = w; pill.style.top = `${PAD + 7}px`; pill.style.height = `${h - 14}px`
+}
+function togglePop(btn: HTMLButtonElement) {
+  const pop = btn.nextElementSibling as HTMLElement
+  if (pop.classList.contains("open")) { closePops(); return }
+  closePops(pop)
+  pop.hidden = false; pop.classList.remove("flip")
+  // The middle column scrolls and clips, so the panel is placed with fixed coordinates from its button: to the right of the rail,
+  // outside the page width; with no room there (narrow windows) it opens to the left instead.
+  const wide = innerWidth >= 1024, br = btn.getBoundingClientRect()
+  if (wide) {
+    const full = (pop.firstElementChild?.classList.contains("ed-goo") ? pop.querySelector<HTMLElement>(".ed-pop-in")! : (pop.firstElementChild as HTMLElement)).offsetWidth
+    const flip = br.right + full > innerWidth - 8
+    pop.classList.toggle("flip", flip); btn.dataset.side = flip ? "left" : "right"
+    pop.style.cssText = ""
+    openGoo(btn, pop, br, flip, full)
+    pop.style.setProperty("--full", `${full}px`)
+  } else { pop.style.cssText = ""; pop.querySelectorAll(".ed-goo, .ed-goo-icon").forEach((n) => n.remove()); delete btn.dataset.side }
+  void pop.offsetWidth; pop.classList.add("open"); btn.setAttribute("aria-expanded", "true")
+}
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && ed?.isConnected) closePops() })
+document.addEventListener("scroll", () => { if (ed?.isConnected) closePops() }, true)
 document.addEventListener("keydown", (e) => {
   const t = e.target as HTMLElement
   if (!ed?.isConnected || !ed.contains(t) || !t.matches("textarea, input[type=text]")) return
   if (e.repeat && e.key !== "Backspace") return
   if (e.ctrlKey || e.metaKey || e.altKey) return
-  if (e.key.length === 1 || e.key === "Backspace" || e.key === "Enter") tick()
+  if (e.key.length === 1 || e.key === "Backspace" || e.key === "Enter") tick(getChoice(), e.code)
 })
 
 refreshAdmin()
 document.addEventListener("astro:after-swap", refreshAdmin)
 document.addEventListener("astro:page-load", refreshAdmin)
+
+// in writing mode, the logo is the only way out besides Close: do a full reload so the wallpaper and side columns return
+document.addEventListener("click", (e) => {
+  const a = (e.target as Element).closest<HTMLAnchorElement>(".header a")
+  if (a && root.hasAttribute("data-writing")) { e.preventDefault(); location.assign(a.href) }
+})
+
+/* sign out: forget the token in this browser and reload as an ordinary visitor (unsaved writing stays in this browser until you clear it) */
+function signOut() {
+  try { localStorage.removeItem(TOKEN) } catch { /* ignore */ }
+  location.assign("/elsewhere/")
+}
+document.addEventListener("click", (e) => { if ((e.target as Element).closest("#sign-out")) signOut() })
+
+/* paste a shayari in Devanagari into an empty editor and the Roman and English fill themselves */
+document.addEventListener("paste", (e) => {
+  const t = e.target as HTMLElement
+  if (!ed?.isConnected || !t.matches?.('textarea[name="devanagari"]')) return
+  window.setTimeout(() => {
+    const f = read()
+    if (f.type !== "shayari" || f.lang !== "hi" || !f.devanagari.trim() || f.roman.trim() || f.english.trim()) return
+    void translate(ed!.querySelector<HTMLButtonElement>('[data-act="translate"]')!)
+  }, 60)
+})
+
+/* a hover label for the round buttons: it fades in and slides out to the left of the button, and goes away when the pointer leaves.
+   One shared element, placed with fixed coordinates, because the column the rail sits in clips anything outside the page width. */
+let tip: HTMLElement | null = null
+/* "light" = dark label (pictures 1 to 4 and the light page), "dark" = silver label (Night Sky, Your Sky, the dark page), "day" = white on the Sky Atlas's daytime blue */
+function labelTone(): string {
+  const w = document.getElementById("wallpaper")
+  if (w && w.hasAttribute("data-on")) {
+    if (w.dataset.live === "atlas" && w.dataset.sky === "day") return "day"
+    return w.dataset.tone === "light" ? "light" : "dark"
+  }
+  const m = getComputedStyle(document.body).backgroundColor.match(/\d+(\.\d+)?/g)?.map(Number) ?? [255, 255, 255]
+  return 0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2] > 140 ? "light" : "dark"
+}
+function showTip(btn: HTMLElement) {
+  if (btn.getAttribute("aria-expanded") === "true" || (btn as HTMLButtonElement).disabled) return
+  const text = btn.dataset.tip; if (!text || innerWidth < 1024) return
+  if (!tip) { tip = document.createElement("div"); tip.className = "ed-tip"; tip.setAttribute("aria-hidden", "true"); document.body.append(tip) }
+  tip.textContent = text
+  tip.dataset.tone = labelTone()
+  const r = btn.getBoundingClientRect()
+  tip.style.top = `${r.top + r.height / 2}px`; tip.style.right = `${innerWidth - r.left + 10}px`; tip.style.left = "auto"
+  void tip.offsetWidth; tip.classList.add("on")
+}
+function hideTip() { tip?.classList.remove("on") }
+document.addEventListener("pointerover", (e) => { const b = (e.target as Element).closest?.<HTMLElement>(".ed-b[data-tip]"); if (b && ed?.contains(b)) showTip(b) })
+document.addEventListener("pointerout", (e) => { if ((e.target as Element).closest?.(".ed-b[data-tip]")) hideTip() })
+document.addEventListener("click", (e) => { if ((e.target as Element).closest?.(".ed-b")) { tip?.classList.remove("on"); tip?.classList.add("off"); requestAnimationFrame(() => tip?.classList.remove("off")) } })
+document.addEventListener("scroll", hideTip, true)

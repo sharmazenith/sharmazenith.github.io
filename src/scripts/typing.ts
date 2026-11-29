@@ -1,72 +1,73 @@
-// Typing sounds for the admin editor only. The admin picks one in the editor; the choice is saved in this browser.
-// Sounds are decoded once into memory so a key press plays with no delay, with slight pitch and volume variation.
-
-import { KEY_URLS } from "./audio-manifest"
+import { KEY_PACKS } from "./audio-manifest"
 import { fetchAudio } from "./audio-protect"
 
-export const KEYS = KEY_URLS.map((url, i) => ({ id: String(i + 1), label: `Stick ${i + 1}`, url }))
-const STORE = "typing-sound" // "off" | "mix" | "1".."7"
+// Each pack is one audio file with a start and end time for every key (the Mechvibes layout), so a key press plays its own slice.
+export const KEYS = KEY_PACKS.map((p) => ({ id: p.id, label: p.label }))
+const STORE = "typing-sound" // "off" | a pack id
 
 export function getChoice(): string {
-  try { return localStorage.getItem(STORE) ?? "mix" } catch { return "mix" }
+  let v: string | null = null
+  try { v = localStorage.getItem(STORE) } catch { /* default */ }
+  return v === "off" || KEY_PACKS.some((p) => p.id === v) ? (v as string) : KEY_PACKS[0].id // older saved values (mix, stick 1-7) fall back to the first pack
 }
 export function setChoice(v: string) {
   try { localStorage.setItem(STORE, v) } catch { /* lasts this visit */ }
 }
 
 let ctx: AudioContext | null = null
-let bus: AudioNode | null = null // everything typed goes through one limiter, so loud key sounds never clip
-const gains = new Map<string, number>() // per sound: the gain that brings its peak to the same level
 const buffers = new Map<string, AudioBuffer>()
 const loading = new Map<string, Promise<void>>()
+const packGain = new Map<string, number>() // one gain per pack: its loudest key lands at the ceiling, every other key keeps its natural, softer level
 
 function context(): AudioContext | null {
   if (!ctx) {
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
     if (!Ctor) return null
     ctx = new Ctor()
-    const lim = ctx.createDynamicsCompressor()
-    lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08
-    lim.connect(ctx.destination)
-    bus = lim
   }
   if (ctx.state === "suspended") void ctx.resume()
   return ctx
 }
 
-// Typing has to be heard over the background music, which is normalised to about -14 LUFS. Key clicks are short and quiet in
-// the files, so each is scaled so its peak sits well below full scale, so typing is a soft background texture; the limiter above catches anything that overshoots.
-function levelOf(buf: AudioBuffer): number {
+// No per-key normalising and no compressor: a soft press stays soft and a hard one stays hard, as recorded. Only the whole pack is scaled once.
+function gainOf(buf: AudioBuffer): number {
   let peak = 0
   for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > peak) peak = v } }
-  return peak > 0 ? Math.min(6, 0.3 / peak) : 1
+  return peak > 0 ? Math.min(1, 0.3 / peak) : 1
 }
 
 function load(id: string) {
   const c = context()
-  const k = KEYS.find((x) => x.id === id)
+  const k = KEY_PACKS.find((x) => x.id === id)
   if (!c || !k || buffers.has(id) || loading.has(id)) return
-  loading.set(id, fetchAudio(k.url).then((b) => c.decodeAudioData(b)).then((d) => { buffers.set(id, d); gains.set(id, levelOf(d)) }).catch(() => { loading.delete(id) }))
+  loading.set(id, fetchAudio(k.url).then((b) => c.decodeAudioData(b)).then((d) => { buffers.set(id, d) }).catch(() => { loading.delete(id) }))
 }
 
 export function preload(choice = getChoice()) {
-  if (choice === "off") return
-  for (const k of KEYS) if (choice === "mix" || choice === k.id) load(k.id)
+  if (choice !== "off") load(choice)
 }
 
-export function tick(choice = getChoice(), strong = false) {
+/* play the slice for one key (event.code); a key the pack has no sound for plays the pack's letter sound instead */
+export function tick(choice = getChoice(), code = "KeyA", strong = false) {
   if (choice === "off") return
   const c = context()
   if (!c || c.state !== "running") return
-  const id = choice === "mix" ? KEYS[Math.floor(Math.random() * KEYS.length)].id : choice
-  const buf = buffers.get(id)
-  if (!buf) { load(id); return }
+  const pack = KEY_PACKS.find((p) => p.id === choice)
+  const buf = buffers.get(choice)
+  if (!pack || !buf) { load(choice); return }
+  const [t0, t1] = pack.defs[code] ?? pack.defs.KeyA ?? Object.values(pack.defs)[0]
+  const from = t0 / 1000, len = Math.max(0.03, (t1 - t0) / 1000)
+  if (!packGain.has(choice)) packGain.set(choice, gainOf(buf))
   const src = c.createBufferSource()
   src.buffer = buf
-  src.playbackRate.value = 0.94 + Math.random() * 0.12
+  src.playbackRate.value = 0.97 + Math.random() * 0.06
   const g = c.createGain()
-  g.gain.value = (gains.get(id) ?? 1) * ((strong ? 1.15 : 1) + Math.random() * 0.08) 
+  const level = (packGain.get(choice) ?? 1) * ((strong ? 1.1 : 1) + Math.random() * 0.06)
+  const now = c.currentTime
+  g.gain.setValueAtTime(level, now)
+  g.gain.setValueAtTime(level, now + Math.max(0, len / src.playbackRate.value - 0.008))
+  g.gain.linearRampToValueAtTime(0, now + len / src.playbackRate.value) // no click where the slice ends
   src.connect(g)
-  g.connect(bus ?? c.destination)
-  src.start()
+  g.connect(c.destination)
+  src.start(now, from, len)
 }
