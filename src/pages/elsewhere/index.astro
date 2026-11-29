@@ -1,12 +1,12 @@
 ---
 import Shell from "../../layouts/Shell.astro"
-import Piece from "../../components/Piece.astro"
+import Room from "../../components/Room.astro"
+import Index from "../../components/Index.astro"
 import { SITE, SECTION } from "../../config"
 import { getPieces } from "../../lib/content"
 
-const pieces = await getPieces()
-const [latest, older] = pieces
+const all = await getPieces()
 ---
 <Shell section="elsewhere" view="list" filter="all" title={`${SECTION.label} · ${SITE.name}`}>
-  {latest && <Piece entry={latest} next={older} />}
+  <Room><Index filter="all" all={all} list={all} /></Room>
 </Shell>

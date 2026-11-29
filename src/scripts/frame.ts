@@ -7,6 +7,7 @@ import "./wallpaper"
 import "./footer"
 import "./nowplaying"
 import "./admin"
+import { navigate } from "astro:transitions/client"
 
 const root = document.documentElement
 const reduced = matchMedia("(prefers-reduced-motion: reduce)")
@@ -104,24 +105,64 @@ function markSelected() {
   })
 }
 
-/* script switcher: one choice, remembered, applied to every piece. All variants share one grid cell, so nothing moves. */
+/* script switcher: one choice, remembered, applied to every piece and to the index of first lines.
+   Variants share one grid cell, so switching cross-fades in place and nothing moves. */
 const SCRIPT = "script"
 function applyScript() {
   let pref = ""
   try { pref = localStorage.getItem(SCRIPT) ?? "" } catch { /* default to first */ }
-  document.querySelectorAll<HTMLElement>(".piece").forEach((piece) => {
-    const vars = [...piece.querySelectorAll<HTMLElement>(".var")]
+  document.querySelectorAll<HTMLElement>(".piece, [data-scripted]").forEach((box) => {
+    const vars = [...box.querySelectorAll<HTMLElement>(".var")]
     if (vars.length === 0) return
-    const pick = vars.find((v) => v.dataset.script === pref) ?? vars.find((v) => v.dataset.script === "roman") ?? vars[0] // Roman is the default
-    vars.forEach((v) => v.classList.toggle("on", v === pick))
-    piece.querySelectorAll<HTMLButtonElement>(".switcher button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.script === pick.dataset.script)))
+    const keys = [...new Set(vars.map((v) => v.dataset.script))]
+    const key = keys.includes(pref) ? pref : keys.includes("roman") ? "roman" : keys[0] // Roman is the default
+    vars.forEach((v) => {
+      const on = v.dataset.script === key
+      v.classList.toggle("on", on)
+      if (on) v.removeAttribute("aria-hidden"); else v.setAttribute("aria-hidden", "true")
+    })
+    box.querySelectorAll<HTMLButtonElement>(".switcher button[data-script]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.script === key)))
   })
 }
+
+/* English translation: an on/off toggle, separate from the script choice, remembered. The state lives on .piece, never on <html>. */
+const TRANSLATION = "translation"
+const trOn = () => { try { return localStorage.getItem(TRANSLATION) === "on" } catch { return false } }
+function applyTranslation() {
+  const on = trOn()
+  document.querySelectorAll<HTMLElement>(".piece").forEach((piece) => {
+    piece.classList.toggle("show-tr", on)
+    piece.querySelectorAll<HTMLButtonElement>("button[data-translate]").forEach((b) => b.setAttribute("aria-pressed", String(on)))
+  })
+}
+function toggleTranslation() {
+  try { localStorage.setItem(TRANSLATION, trOn() ? "off" : "on") } catch { /* lasts this visit */ }
+  applyTranslation()
+}
 document.addEventListener("click", (e) => {
-  const b = (e.target as Element).closest<HTMLButtonElement>(".switcher button")
-  if (!b) return
-  try { localStorage.setItem(SCRIPT, b.dataset.script!) } catch { /* lasts this visit */ }
-  applyScript()
+  const t = e.target as Element
+  const b = t.closest<HTMLButtonElement>(".switcher button[data-script]")
+  if (b) {
+    try { localStorage.setItem(SCRIPT, b.dataset.script!) } catch { /* lasts this visit */ }
+    applyScript()
+    return
+  }
+  if (t.closest(".switcher button[data-translate]")) toggleTranslation()
+})
+
+/* keys on a piece page: left and right for prev and next, T for English, Esc back to the index */
+document.addEventListener("keydown", (e) => {
+  if (root.dataset.section !== "elsewhere" || !document.querySelector(".piece")) return
+  if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
+  const t = e.target as HTMLElement | null
+  if (t && (t.closest("input, textarea, select") || t.isContentEditable)) return
+  if (!(document.getElementById("write-menu") as HTMLElement | null)?.hidden) return
+  if (document.querySelector("form.editor")) return // the admin editor is open
+  const go = (rel: "prev" | "next") => { const a = document.querySelector<HTMLAnchorElement>(`a[rel=${rel}]`); if (a) { e.preventDefault(); void navigate(a.href) } }
+  if (e.key === "ArrowLeft") go("prev")
+  else if (e.key === "ArrowRight") go("next")
+  else if (e.key === "t" || e.key === "T") { if (document.querySelector("button[data-translate]")) { e.preventDefault(); toggleTranslation() } }
+  else if (e.key === "Escape") { e.preventDefault(); void navigate("/elsewhere/") }
 })
 
 /* home index: scroll the middle to a section, and highlight the one in view */
@@ -167,6 +208,7 @@ function refresh() {
   applyFilter()
   markSelected()
   applyScript()
+  applyTranslation()
   watchSections()
 }
 function update(animate: boolean) {
@@ -179,6 +221,7 @@ document.addEventListener("astro:after-swap", () => {
   const mid = document.getElementById("middle")
   if (mid) mid.scrollTop = 0
   applyScript() // before first paint, so a remembered script never flashes the wrong one
+  applyTranslation()
   refresh() // the index highlight, filters and selected row are right in the very first frame of the new page, not filled in after it
 })
 document.addEventListener("astro:page-load", () => placeBar(true)) // only the nav underline slides after the swap

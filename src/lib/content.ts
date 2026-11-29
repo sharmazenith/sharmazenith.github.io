@@ -54,3 +54,22 @@ export function labelOf(e: Piece): string {
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 export const fmtDay = (d: Date) => `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`
+
+/* ---------- the index of first lines ---------- */
+const trimEnd = (s: string) => s.replace(/[\s,;:]+$/, "")
+/* a stanza is a run of lines; a blank line ends it */
+export const stanzasOf = (text: string) => text.replace(/\r/g, "").trim().split(/\n\s*\n/).map((st) => st.split("\n").map((l) => l.trim()).filter(Boolean).join("\n")).filter(Boolean)
+const plain = (md: string) => md.replace(/^---[\s\S]*?---/, "").replace(/^import .*$/gm, "").replace(/<[^>]+>/g, "").replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/^#{1,6}\s+/gm, "").replace(/[*_`>]/g, "")
+/* the first sentence of a note or essay */
+export function firstSentence(body?: string): string {
+  const para = plain(body ?? "").trim().split(/\n\s*\n/).find((p) => p.trim()) ?? ""
+  const flat = para.replace(/\s+/g, " ").trim()
+  return trimEnd((flat.match(/^.+?[.!?](?=\s|$)/)?.[0] ?? flat))
+}
+/* the first line of each script of a shayari or quote (Devanagari and Roman, or English when that is all there is) */
+export function firstLinesOf(e: Piece): { key: Variant["key"]; lang: string; text: string }[] {
+  const vs = variantsOf(e)
+  const scripts = vs.filter((v) => v.key !== "english")
+  return (scripts.length ? scripts : vs).map((v) => ({ key: v.key, lang: v.lang, text: trimEnd(toLines(v.text).find((l) => !l.gap)?.text ?? "") })).filter((v) => v.text)
+}
+export const fmtMonth = (d: Date) => `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`

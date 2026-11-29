@@ -1,5 +1,6 @@
 ---
 import Shell from "../../../layouts/Shell.astro"
+import Room from "../../../components/Room.astro"
 import Piece from "../../../components/Piece.astro"
 import { SITE } from "../../../config"
 import { getPieces, labelOf, segOf } from "../../../lib/content"
@@ -15,5 +16,5 @@ export async function getStaticPaths() {
 const { entry, prev, next } = Astro.props
 ---
 <Shell section="elsewhere" view="piece" filter={segOf(entry.data.type)} title={`${labelOf(entry)} · ${SITE.name}`} description={entry.data.excerpt}>
-  <Piece entry={entry} prev={prev} next={next} />
+  <Room><Piece entry={entry} prev={prev} next={next} /></Room>
 </Shell>

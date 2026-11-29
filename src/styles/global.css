@@ -336,8 +336,6 @@ dl { margin: 0; }
   html[data-section="elsewhere"] .panel { padding: 0; }
 
   /* elsewhere: the list is its own screen; a piece is the reading screen */
-  html[data-section="elsewhere"][data-view="list"] .rail { display: block; border-bottom: 0; padding: var(--content-top) var(--gutter) 40px; }
-  html[data-section="elsewhere"][data-view="list"] .middle { display: none; }
   html[data-section="elsewhere"] .rail-home, html[data-section="home"] .rail-writing { display: none; }
   .filters { flex-direction: row; overflow-x: auto; scrollbar-width: none; gap: 0 4px; padding-bottom: 0; margin-right: calc(var(--gutter) * -1); padding-right: var(--gutter); }
   .filters::-webkit-scrollbar { display: none; }
@@ -389,55 +387,113 @@ dl { margin: 0; }
 
 
 /* =====================================================================================
-   Elsewhere keeps the Home shell: same header, same three columns, same left-rail alignment. Only the left list
-   (Intro, Work... becomes All, Shayari...) and the middle change, so going Home to Elsewhere never feels like a new page.
-   What is below is only the reading type for pieces. Colours are the site's own tokens.
+   Elsewhere: a calm, single centred reading room. The persisted left rail and right panel stay in the DOM (Home uses
+   them, the rail carries the admin hooks, the panel the write menu) and are hidden here with CSS only.
    ===================================================================================== */
 html[data-section="elsewhere"] { --read-bg: var(--bg); --read-fg: var(--fg); --read-muted: var(--muted); --read-line: var(--line); }
 html[data-section="elsewhere"][data-theme="dark"] { --read-fg: var(--soft); }
-
-/* script switcher: a segmented control, centred above the poem */
+html[data-section="elsewhere"] .cols { --faint: color-mix(in srgb, var(--muted) 62%, transparent); grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); max-width: none; padding-inline: 0; }
+html[data-section="elsewhere"] .middle { grid-column: 1; grid-row: 1; }
+html[data-section="elsewhere"][data-view] .middle { display: block; }
+html[data-section="elsewhere"] .pane { padding: clamp(96px, 17vh, 190px) 24px clamp(100px, 16vh, 180px); }
+html[data-section="elsewhere"] .room { margin-inline: auto; max-width: 640px; }
+html[data-section="elsewhere"] .room:has(.index) { max-width: 600px; }
 html[data-section="elsewhere"] .piece { margin-top: 0; }
-html[data-section="elsewhere"] .switcher { position: static; display: flex; gap: 4px; width: max-content; max-width: 100%; margin: 0 -12px 0 0; padding: 0; background: none; border: 0; z-index: auto; }
-html[data-section="elsewhere"] .switcher button { position: relative; flex: none; min-height: 36px; height: 36px; padding: 0 12px; border: 0; display: inline-flex; align-items: center; font: 400 15px/20px var(--font); letter-spacing: 0; text-transform: none; color: var(--read-muted); background: none; opacity: .72; transition: color .2s, opacity .2s; }
-html[data-section="elsewhere"] .switcher button[lang="hi"] { font: 400 15px/20px var(--font); }
-html[data-section="elsewhere"] .switcher button:hover { color: var(--read-fg); opacity: 1; }
-html[data-section="elsewhere"] .switcher button[aria-pressed="true"] { color: var(--read-fg); opacity: 1; background: none; }
-@media (max-width: 767px) { html[data-section="elsewhere"] .stack[data-pair] { grid-template-columns: minmax(0, 1fr); row-gap: 28px; } html[data-section="elsewhere"] .tr { grid-column: 1; grid-row: 2; padding: 0; } }
+html[data-section="elsewhere"] :focus-visible { outline: 1px solid var(--read-fg); outline-offset: 5px; }
+/* the writer's own "Write" button: the rail is hidden, so it floats under the header, for the admin only */
+html[data-section="elsewhere"] .rail-writing, html[data-section="elsewhere"] .rail { display: contents; }
+html[data-section="elsewhere"] :is(.rail-home, .filters, .plist-rail, .rail-empty) { display: none; }
+html[data-section="elsewhere"] .write-entry:not([hidden]) { position: fixed; top: calc(var(--header) + 16px); right: 24px; z-index: 5; color: var(--read-muted); font: var(--type-small); text-transform: uppercase; letter-spacing: var(--track-small); }
+html[data-section="elsewhere"] .write-entry:hover { color: var(--read-fg); }
+html[data-section="elsewhere"] .panel { display: none; }
+
+/* header photo: far right, visible on Elsewhere only; opacity (not display) so the header never shifts */
+.hdr-me { display: inline-flex; align-items: center; margin-left: 10px; transition: opacity .25s var(--ease); }
+.hdr-me img { display: block; width: 30px; height: 30px; border-radius: 50%; box-shadow: 0 0 0 1px var(--line); filter: saturate(.85); }
+html:not([data-section="elsewhere"]) .hdr-me { opacity: 0; pointer-events: none; }
+
+/* the index of first lines */
+.ix-title { font: 500 28px/1.2 var(--font); letter-spacing: -.01em; color: var(--read-fg); text-box: none; }
+.ix-line { margin-top: 10px; font: 400 17px/1.55 var(--font); letter-spacing: 0; color: var(--read-muted); }
+.ix-filters { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 44px; font: 400 15px/1.4 var(--font); letter-spacing: 0; text-transform: none; }
+.ix-filters a { color: var(--read-muted); transition: color .2s var(--ease); }
+.ix-filters a:hover { color: var(--read-fg); }
+.ix-filters a[aria-current="page"] { color: var(--read-fg); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
+.ix-filters span[aria-disabled] { color: var(--faint); }
+.ix-label { margin-top: 72px; font: 400 11.5px/1 var(--font); letter-spacing: .09em; text-transform: uppercase; color: var(--read-muted); }
+.ix-empty { margin-top: 56px; font: 400 17px/1.55 var(--font); color: var(--read-muted); }
+.first-lines { margin-top: 18px; }
+.first-lines a { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 32px; padding: 14px 0; color: var(--read-fg); transition: opacity .25s ease; }
+.first-lines:hover a:not(:hover) { opacity: .38; }
+.fl-line { display: grid; font: 400 18.5px/1.5 var(--font); letter-spacing: 0; text-wrap: pretty; }
+.fl-line .var { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity .45s ease, visibility 0s linear .45s; }
+.fl-line .var.on { opacity: 1; visibility: visible; transition: opacity .45s ease, visibility 0s; }
+.fl-line .var[lang="hi"] { font-family: var(--font-read-dev); }
+.fl-line > span:not(.var) { grid-area: 1 / 1; }
+.fl-meta { display: flex; gap: 10px; font: 400 13px/1.4 var(--font); letter-spacing: 0; white-space: nowrap; color: var(--read-muted); }
+.fl-date { color: var(--faint); }
+@media (max-width: 720px) { .first-lines a { grid-template-columns: 1fr; gap: 4px; } }
+
+/* a piece */
+html[data-section="elsewhere"] .back { display: inline-flex; margin: 0 0 clamp(40px, 7vh, 72px); font: 400 11.5px/1 var(--font); letter-spacing: .09em; text-transform: uppercase; color: var(--read-muted); }
+html[data-section="elsewhere"] .back:hover { color: var(--read-fg); }
+html[data-section="elsewhere"] .ptitle { margin: 0; font: 500 30px/1.25 var(--font); letter-spacing: 0; text-align: center; color: var(--read-fg); text-box: none; text-wrap: balance; }
+html[data-section="elsewhere"] .rmeta { margin: 12px 0 0; padding: 0; border: 0; text-align: center; font: 400 11.5px/1.4 var(--font); letter-spacing: .09em; text-transform: uppercase; color: var(--read-muted); }
+/* controls: देवनागरी  Roman  ·  English, plain text */
+html[data-section="elsewhere"] .switcher { position: static; display: flex; justify-content: center; align-items: center; gap: 6px; width: auto; margin: 26px 0 0; padding: 0; background: none; border: 0; z-index: auto; }
+html[data-section="elsewhere"] .switcher button { position: static; flex: none; min-height: 36px; height: 36px; padding: 0 8px; border: 0; display: inline-flex; align-items: center; font: 400 14px/20px var(--font); letter-spacing: 0; text-transform: none; color: var(--faint); background: none; text-decoration: none; transition: color .2s; }
+html[data-section="elsewhere"] .switcher button:hover { color: var(--read-fg); }
+html[data-section="elsewhere"] .switcher button[aria-pressed="true"] { color: var(--read-fg); background: none; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
+html[data-section="elsewhere"] .sw-dot { color: var(--faint); font: 400 14px/1 var(--font); }
 @media (pointer: coarse) { html[data-section="elsewhere"] .switcher button { min-height: 44px; height: 44px; } }
 
-/* the poem: a warm serif, compact: tight lines inside a stanza, a modest gap between stanzas.
-   The middle column is a little wider here, and when a translation exists it reads beside the poem. */
-.pane { padding-inline: 28px 24px; }
-/* a slimmer left list (labels sit close to their counts) gives the reading column the width; the right panel stays put */
-/* every page shares this shell, so Home and Elsewhere have the same reading width */
-@media (min-width: 1024px) { .cols { grid-template-columns: 184px minmax(0, 1fr) var(--side); } .rail { padding-right: 24px; } }
-html[data-section="elsewhere"] .stack { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 28px; }
-html[data-section="elsewhere"] .stack[data-pair] { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); }
-html[data-section="elsewhere"] .stack .var { grid-column: 1; grid-row: 1; }
-html[data-section="elsewhere"] .tr { grid-column: 2; grid-row: 1; padding-left: 4px; }
-html[data-section="elsewhere"] .tr p.st { margin: 0 0 1.3em; font-family: var(--font); font-weight: 400; font-size: 15px; line-height: 1.75; color: var(--read-muted); white-space: pre-line; text-wrap: pretty; }
-html[data-section="elsewhere"] .tr p.st:last-child { margin-bottom: 0; }
-html[data-section="elsewhere"] .var { --vs: 16px; --vlh: 1.75; opacity: 0; transition: opacity .15s linear, visibility 0s linear .15s; }
-html[data-section="elsewhere"] .var[data-script="devanagari"] { --vs: 16.5px; --vlh: 1.75; }
-html[data-section="elsewhere"] .var.on { opacity: 1; transition: opacity .15s linear, visibility 0s; }
-html[data-section="elsewhere"] .var p.st { margin: 0 0 1.3em; font-family: var(--font); font-weight: 400; font-size: var(--vs); line-height: var(--vlh); letter-spacing: 0; color: var(--read-fg); white-space: pre-line; text-align: left; text-wrap: pretty; hyphens: none; }
-html[data-section="elsewhere"] .var[data-script="devanagari"] p.st { font-family: var(--font-read-dev); }
-html[data-section="elsewhere"] .var[lang="ur"] p.st, html[data-section="elsewhere"] .var[dir="rtl"] p.st { text-align: right; }
-html[data-section="elsewhere"] .var p.st:last-child { margin-bottom: 0; }
-html[data-section="elsewhere"] .ptitle { margin: 0 0 40px; font: 400 clamp(26px, 1.2vw + 20px, 28px)/1.3 var(--font-read); letter-spacing: 0; color: var(--read-fg); text-box: none; }
-html[data-section="elsewhere"] .body-text { max-width: none; font-family: var(--font); font-weight: 400; font-size: clamp(17px, .5vw + 13px, 19px); line-height: 1.7; letter-spacing: 0; color: var(--read-fg); text-wrap: pretty; }
-html[data-section="elsewhere"] .body-text :where(p, ul, ol, blockquote) { font: inherit; margin: 0 0 1.75em; color: inherit; }
-html[data-section="elsewhere"] .body-text h2, html[data-section="elsewhere"] .body-text h3 { font: 400 1.2em/1.3 var(--font-read); color: var(--read-fg); }
-html[data-section="elsewhere"] .body-text:lang(hi) { font-family: var(--font-read-dev); font-size: clamp(21px, 1.6vw + 14px, 24px); line-height: 1.9; }
-html[data-section="elsewhere"] .attr, html[data-section="elsewhere"] .rmeta, html[data-section="elsewhere"] .pager { color: var(--read-muted); }
-html[data-section="elsewhere"] .phead { display: flex; align-items: center; justify-content: flex-end; gap: 20px; margin: 0 0 28px; }
-html[data-section="elsewhere"] .rmeta { margin: 0; padding: 0; border: 0; line-height: 20px; }
+/* the verse: each sher is a block; the scripts share one grid cell so switching cross-fades with no reflow */
+html[data-section="elsewhere"] .stack { display: block; margin-top: clamp(56px, 9vh, 88px); }
+html[data-section="elsewhere"] .sher { margin-bottom: 2em; text-align: center; }
+html[data-section="elsewhere"] .cell { display: grid; }
+html[data-section="elsewhere"] .cell > .var { grid-area: 1 / 1; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .45s ease, visibility 0s linear .45s; }
+html[data-section="elsewhere"] .cell > .var.on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .45s ease, visibility 0s; }
+html[data-section="elsewhere"] .var p.st, html[data-section="elsewhere"] p.st { margin: 0; font-family: var(--font); font-weight: 400; font-size: 20px; line-height: 1.75; letter-spacing: 0; color: var(--read-fg); white-space: pre-line; text-align: center; text-wrap: balance; hyphens: none; }
+html[data-section="elsewhere"] p.st[data-script="devanagari"] { font-family: var(--font-read-dev); font-size: 20.5px; line-height: 1.85; }
+html[data-section="elsewhere"] [data-type="quotes"] p.st { font-size: 23px; }
+/* English opens under each sher */
+html[data-section="elsewhere"] .tr { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .45s ease, opacity .35s ease; }
+html[data-section="elsewhere"] .tr > div { overflow: hidden; }
+html[data-section="elsewhere"] .tr p { padding-top: 10px; font: 400 15.5px/1.6 var(--font); letter-spacing: 0; color: var(--read-muted); text-align: center; text-wrap: balance; white-space: pre-line; }
+html[data-section="elsewhere"] .piece.show-tr .tr { grid-template-rows: 1fr; opacity: 1; }
+html[data-section="elsewhere"] .attr { margin-top: 0; text-align: center; color: var(--read-muted); }
+/* notes and essays: left-aligned prose in a 600px column */
+html[data-section="elsewhere"] .body-text { max-width: 600px; margin: clamp(40px, 7vh, 64px) auto 0; font-family: var(--font); font-weight: 400; font-size: 18px; line-height: 1.7; letter-spacing: 0; color: var(--read-fg); text-wrap: pretty; text-align: left; }
+html[data-section="elsewhere"] .body-text :where(p, ul, ol, blockquote) { font: inherit; margin: 0 0 1.1em; color: inherit; }
+html[data-section="elsewhere"] .body-text h2, html[data-section="elsewhere"] .body-text h3 { font: 500 1.15em/1.3 var(--font); color: var(--read-fg); }
+html[data-section="elsewhere"] .body-text a { color: var(--read-fg); text-decoration: underline; text-underline-offset: 4px; }
+/* the end of a piece */
+html[data-section="elsewhere"] .end { width: 24px; height: 1px; margin: clamp(48px, 8vh, 80px) auto 0; background: var(--faint); opacity: .7; }
+html[data-section="elsewhere"] .admin-bar { justify-content: center; margin-top: 16px; }
+html[data-section="elsewhere"] .admin-bar button { min-height: 28px; font: 400 12px/1 var(--font); letter-spacing: 0; text-transform: none; color: var(--faint); }
+html[data-section="elsewhere"] .admin-bar button:hover { color: var(--read-fg); }
+html[data-section="elsewhere"] .admin-msg { color: var(--read-muted); font-size: 12px; }
+html[data-section="elsewhere"] .pager { display: flex; justify-content: space-between; gap: 24px; margin-top: 40px; font: 400 14px/1.4 var(--font); letter-spacing: 0; text-transform: none; color: var(--read-muted); }
 html[data-section="elsewhere"] .pager a:hover { color: var(--read-fg); }
-@media (prefers-reduced-motion: reduce) { html[data-section="elsewhere"] .var { transition: none; } }
+html[data-section="elsewhere"] .pager [data-dir="next"] { text-align: right; }
 
+/* motion: only the room fades; the title glides from the index into the piece */
+@keyframes roomOut { to { opacity: 0; } }
+@keyframes roomIn { from { opacity: 0; transform: translateY(6px); } }
+::view-transition-group(elsewhere-room) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  html[data-section="elsewhere"] .cell > .var, html[data-section="elsewhere"] .tr, .fl-line .var { transition: none; }
+  ::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) { animation: none !important; }
+}
 
-@keyframes np-scroll { 0%, 18% { transform: translateX(0); } 82%, 100% { transform: translateX(var(--shift)); } }
+/* phone: the room fills the width; the header carries the photo */
+@media (max-width: 767px) {
+  html[data-section="elsewhere"] .pane { padding: 40px 20px 96px; }
+  html[data-section="elsewhere"] .cols { display: block; }
+  html[data-section="elsewhere"] .middle { overflow: visible; }
+  html[data-section="elsewhere"] .pager a, html[data-section="elsewhere"] .pager span { min-height: 44px; }
+  .hdr-me { margin-left: 6px; }
+}
 
 /* ---------- header pickers (music, wallpaper) ---------- */
 .hdr-tools { display: flex; align-items: center; align-self: stretch; gap: 20px; margin-left: 20px; }
@@ -499,5 +555,6 @@ html[data-section="elsewhere"]:has(#wallpaper[data-on][data-wp="4"]) .cols { --f
 html[data-section="elsewhere"]:has(#wallpaper[data-on]) .shell { background: var(--bg); }
 html[data-section="elsewhere"]:has(#wallpaper[data-on]) :is(.rail, .panel) { border: 0; }
 html[data-section="elsewhere"]:has(#wallpaper[data-on]) :is(.filters, .links, .links a, .rmeta, .plist-rail a, .card) { border-color: transparent; }
-@media (max-width: 400px) { .header-in { padding-inline: 12px; } .nav { margin-left: 6px; } .nav a { padding: 0 4px; } }
+@media (max-width: 400px) { .header-in { padding-inline: 12px; } .nav { margin-left: 6px; } .nav a { padding: 0 3px; } .theme { min-width: 30px; } .ic { min-width: 28px; } .hdr-me { margin-left: 4px; } .hdr-me img { width: 28px; height: 28px; } }
 @media (max-width: 767px) { .wallpaper { bottom: 0; } html[data-section="elsewhere"]:has(#wallpaper[data-on]) .footer { position: relative; z-index: 1; background: var(--bg); } }
+@media (max-width: 370px) { :root { --logo-h: 13px; } .header-in { padding-inline: 10px; } .nav { margin-left: 4px; } .nav a { padding: 0 2px; min-width: 34px; } .theme { min-width: 26px; } .ic { min-width: 24px; } .hdr-me { margin-left: 2px; } }
