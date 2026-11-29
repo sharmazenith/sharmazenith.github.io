@@ -20,6 +20,7 @@
   --mid-x: 48px;
   --pad: 24px; /* breathing room between a side column's text and its divider line */
   --logo-h: 20px;
+  --nav-x: 175px; /* logo width + the gap before the nav: where the HOME tab starts, measured from the logo's left edge */
   --label-col: 112px; /* the one label column shared by Work, School and Tools */
 }
 [data-theme="dark"] {
@@ -570,7 +571,7 @@ html[data-section="elsewhere"]:has(#wallpaper[data-on]) :is(.filters, .links, .l
 /* Home: the left list is slimmer and the middle runs closer to both sides, so the reading column is wider.
    The list text (left) and the profile card (right) stay exactly where they were. */
 @media (min-width: 1024px) {
-  html[data-section="home"] .cols { grid-template-columns: 184px minmax(0, 1fr) var(--side); }
+  html[data-section="home"] .cols { grid-template-columns: var(--nav-x) minmax(0, 1fr) var(--side); }
   html[data-section="home"] .rail { padding-right: 8px; }
-  html[data-section="home"] .pane { padding-inline: 28px 24px; }
+  html[data-section="home"] .pane { padding-inline: 0 24px; } /* the content's left edge is the HOME tab's left edge in the header */
 }
