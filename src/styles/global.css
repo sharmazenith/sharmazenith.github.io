@@ -20,6 +20,8 @@
   --mid-x: 48px;
   --pad: 24px; /* breathing room between a side column's text and its divider line */
   --logo-h: 20px;
+  --nav-x: 175px; /* logo width + the gap before the nav: where the HOME tab starts, measured from the logo's left edge */
+  --label-col: 112px; /* the one label column shared by Work, School and Tools */
 }
 [data-theme="dark"] {
   --bg: var(--dark-base);
@@ -119,8 +121,8 @@ html[data-section="elsewhere"] .rail-writing { display: block; }
 .plist-rail:empty { display: none; }
 
 /* ---------- right panel: an ID card, then now playing ---------- */
-/* the one curve on the site: a clean 64px circle with nothing behind it. The photo is zoomed a touch inside a circular clip, so any baked in white corner or edge never shows. */
-.avatar { display: block; width: 64px; height: 64px; margin-bottom: 20px; object-fit: cover; border-radius: 50%; scale: 1.06; clip-path: circle(47.2%); }
+/* the whole portrait, uncropped, at its own proportions */
+.avatar { display: block; width: 144px; height: auto; margin-bottom: 22px; }
 .name { font: var(--type-body); color: var(--fg); }
 .tag span { display: block; } /* one sentence per line */
 .tag { margin-top: 8px; font: var(--type-body); color: var(--soft); text-wrap: pretty; }
@@ -167,13 +169,17 @@ html[data-section="elsewhere"] .rail-writing { display: block; }
 .sec { display: flex; align-items: center; gap: 16px; margin: 48px 0 8px; color: var(--fg); }
 .sec::after { content: ""; flex: 1; height: 1px; background: var(--line); transition: background-color .3s var(--ease); }
 .sec:first-child { margin-top: 0; }
+/* a closed "Before that" toggle already carries 20px of its own, so the next heading gives back 20px: the visible gap stays 48px */
+.fold[data-open="false"] + .sec { margin-top: 28px; }
+.fold + .sec { transition: margin-top .45s var(--ease); }
 .sec.bare { margin: 0; padding: 20px 0; }
 .sec.bare::after { display: none; }
 .sec-btn { display: flex; align-items: center; gap: 8px; }
 .lead { font: var(--type-body); color: var(--soft); max-width: 68ch; margin-top: 24px; text-align: left; hyphens: none; text-wrap: pretty; }
 .pane > .lead:first-child { margin-top: 0; }
 .lead + .lead { margin-top: 1em; }
-.row { display: grid; grid-template-columns: 112px minmax(0, 1fr) fit-content(35%); align-items: baseline; gap: 24px; padding: 24px 0; border-bottom: 1px solid var(--line); transition: border-color .3s var(--ease); }
+.sec + .lead { margin-top: 38.5px; } /* label to first line: the same visible gap as the rows under Work, Built and Tools (8px + 24px) */
+.row { display: grid; grid-template-columns: var(--label-col) minmax(0, 1fr) fit-content(35%); align-items: baseline; gap: 24px; padding: 24px 0; border-bottom: 1px solid var(--line); transition: border-color .3s var(--ease); }
 .row .when { color: var(--muted); font-variant-numeric: tabular-nums; }
 .row .ttl { font: var(--type-title); letter-spacing: var(--track-title); color: var(--fg); }
 .row .note { color: var(--muted); margin-top: 2px; }
@@ -199,7 +205,7 @@ html[data-section="elsewhere"] .rail-writing { display: block; }
 .plist a.proj:hover .name { transform: translateX(4px); }
 .plist:hover .proj:not(:hover) .name, .plist:hover .proj:not(:hover) .arr { color: var(--muted); }
 
-.kv { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 24px; padding: 24px 0; border-bottom: 1px solid var(--line); }
+.kv { display: grid; grid-template-columns: var(--label-col) minmax(0, 1fr); gap: 24px; padding: 24px 0; border-bottom: 1px solid var(--line); }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; color: var(--soft); }
 dl { margin: 0; }
@@ -284,6 +290,7 @@ dl { margin: 0; }
 /* ---------- tablet: the rail becomes a compact selector above the middle; the panel stays, at 300px ---------- */
 @media (min-width: 768px) and (max-width: 1023px) {
   :root { --mid-x: 32px; --content-top: 40px; }
+  .pane { padding-left: 0; } /* the text starts on the same line as the section tabs and the logo */
   .cols { grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: auto minmax(0, 1fr); }
   .rail { grid-column: 1; grid-row: 1; margin-left: 0; border-right: 0; border-bottom: 1px solid var(--line); padding: 14px var(--pad) 12px 0; overflow: visible; }
   .middle { grid-column: 1; grid-row: 2; }
@@ -301,14 +308,14 @@ dl { margin: 0; }
 
 /* narrow desktop: three columns leave the title only ~130px, so the organisation drops under it */
 @media (min-width: 768px) and (max-width: 1199px) {
-  .row { grid-template-columns: 112px minmax(0, 1fr); }
+  .row { grid-template-columns: var(--label-col) minmax(0, 1fr); gap: 4px 24px; }
   .row .where { grid-column: 2; text-align: left; }
 }
 
 /* ---------- phone: one column, designed for the thumb ---------- */
 @media (max-width: 767px) {
   :root {
-    --header: calc(64px + env(safe-area-inset-top)); --logo-h: 16px; --gutter: 20px; --content-top: 28px; --mid-x: 20px;
+    --header: calc(64px + env(safe-area-inset-top)); --logo-h: 16px; --gutter: 16px; --content-top: 28px; --mid-x: 16px;
   }
   body { height: auto; overflow: visible; }
   .shell { display: flex; flex-direction: column; height: auto; min-height: 100dvh; }
@@ -316,10 +323,10 @@ dl { margin: 0; }
   .header-in { padding-inline: var(--gutter); }
   .logo { min-height: 44px; }
   .sec-btn { min-height: 44px; }
-  .write-btn { display: inline-flex; align-items: center; min-height: 44px; }
+  .fold[data-open="false"] + .sec { margin-top: 14px; } /* the 44px toggle already adds 14px of visible space below its label */
+  .write-btn { display: inline-flex; align-items: center; min-height: 44px; border-bottom: 0; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 4px; } /* 44px tap area, underline tight to the text */
   .pager a, .pager span { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
   .footer a, .footer button { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
-  .header-in { padding-inline: 16px; }
   .nav { margin-left: 12px; gap: 0; }
   .nav a { justify-content: center; min-width: 40px; min-height: 44px; padding: 0 7px; }
   .theme { justify-content: center; min-width: 36px; min-height: 44px; margin-right: 0; }
@@ -330,14 +337,12 @@ dl { margin: 0; }
   /* home: a compact ID card on top, the résumé under it, no index */
   .rail { display: none; margin-left: 0; border-right: 0; }
   .panel { order: -1; padding: var(--content-top) var(--gutter) 0; border-left: 0; }
-  .avatar { width: 56px; height: 56px; margin-bottom: 14px; }
+  .avatar { width: 104px; height: auto; margin-bottom: 14px; }
   .links, .latest { display: none; }
   html[data-section="elsewhere"] .card { display: none; }
   html[data-section="elsewhere"] .panel { padding: 0; }
 
   /* elsewhere: the list is its own screen; a piece is the reading screen */
-  html[data-section="elsewhere"][data-view="list"] .rail { display: block; border-bottom: 0; padding: var(--content-top) var(--gutter) 40px; }
-  html[data-section="elsewhere"][data-view="list"] .middle { display: none; }
   html[data-section="elsewhere"] .rail-home, html[data-section="home"] .rail-writing { display: none; }
   .filters { flex-direction: row; overflow-x: auto; scrollbar-width: none; gap: 0 4px; padding-bottom: 0; margin-right: calc(var(--gutter) * -1); padding-right: var(--gutter); }
   .filters::-webkit-scrollbar { display: none; }
@@ -379,7 +384,7 @@ dl { margin: 0; }
   .row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .row .where { text-align: left; }
   .row .when:empty { display: none; }
-  .kv { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .kv { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 16px 0; }
 }
 
 
@@ -389,55 +394,98 @@ dl { margin: 0; }
 
 
 /* =====================================================================================
-   Elsewhere keeps the Home shell: same header, same three columns, same left-rail alignment. Only the left list
-   (Intro, Work... becomes All, Shayari...) and the middle change, so going Home to Elsewhere never feels like a new page.
-   What is below is only the reading type for pieces. Colours are the site's own tokens.
+   Elsewhere: the Home shell (list on the left, reading column in the middle, photo card on the right), a compact left-aligned reading column.
    ===================================================================================== */
 html[data-section="elsewhere"] { --read-bg: var(--bg); --read-fg: var(--fg); --read-muted: var(--muted); --read-line: var(--line); }
 html[data-section="elsewhere"][data-theme="dark"] { --read-fg: var(--soft); }
-
-/* script switcher: a segmented control, centred above the poem */
+html[data-section="elsewhere"] .cols { --faint: color-mix(in srgb, var(--muted) 62%, transparent); }
+html[data-section="elsewhere"] .room { max-width: none; }
 html[data-section="elsewhere"] .piece { margin-top: 0; }
-html[data-section="elsewhere"] .switcher { position: static; display: flex; gap: 4px; width: max-content; max-width: 100%; margin: 0 -12px 0 0; padding: 0; background: none; border: 0; z-index: auto; }
-html[data-section="elsewhere"] .switcher button { position: relative; flex: none; min-height: 36px; height: 36px; padding: 0 12px; border: 0; display: inline-flex; align-items: center; font: 400 15px/20px var(--font); letter-spacing: 0; text-transform: none; color: var(--read-muted); background: none; opacity: .72; transition: color .2s, opacity .2s; }
-html[data-section="elsewhere"] .switcher button[lang="hi"] { font: 400 15px/20px var(--font); }
-html[data-section="elsewhere"] .switcher button:hover { color: var(--read-fg); opacity: 1; }
-html[data-section="elsewhere"] .switcher button[aria-pressed="true"] { color: var(--read-fg); opacity: 1; background: none; }
-@media (max-width: 767px) { html[data-section="elsewhere"] .stack[data-pair] { grid-template-columns: minmax(0, 1fr); row-gap: 28px; } html[data-section="elsewhere"] .tr { grid-column: 1; grid-row: 2; padding: 0; } }
+html[data-section="elsewhere"] :focus-visible { outline: 1px solid var(--read-fg); outline-offset: 5px; }
+html[data-section="elsewhere"] .write-entry:not([hidden]) { display: block; margin-bottom: 18px; color: var(--muted); font: var(--type-small); text-transform: uppercase; letter-spacing: var(--track-small); }
+html[data-section="elsewhere"] .write-entry:hover { color: var(--fg); }
+
+.header-in { position: relative; }
+
+/* the index of first lines */
+.ix-filters { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 0; font: 400 15px/1.4 var(--font); letter-spacing: 0; text-transform: none; }
+.ix-filters a { color: var(--read-muted); transition: color .2s var(--ease); }
+.ix-filters a:hover { color: var(--read-fg); }
+.ix-filters a[aria-current="page"] { color: var(--read-fg); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
+.ix-filters span[aria-disabled] { color: var(--faint); }
+.ix-label { margin-top: 40px; font: 400 11.5px/1 var(--font); letter-spacing: .09em; text-transform: uppercase; color: var(--read-muted); }
+.ix-empty { margin-top: 56px; font: 400 17px/1.55 var(--font); color: var(--read-muted); }
+.first-lines { margin-top: 18px; }
+.first-lines a { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 24px; padding: 9px 0; color: var(--read-fg); transition: opacity .25s ease; }
+.first-lines:hover a:not(:hover) { opacity: .38; }
+.fl-line { display: grid; font: 400 18.5px/1.5 var(--font); letter-spacing: 0; text-wrap: pretty; }
+.fl-line .var { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity .45s ease, visibility 0s linear .45s; }
+.fl-line .var.on { opacity: 1; visibility: visible; transition: opacity .45s ease, visibility 0s; }
+.fl-line .var[lang="hi"] { font-family: var(--font-read-dev); }
+.fl-line > span:not(.var) { grid-area: 1 / 1; }
+.fl-meta { display: flex; gap: 10px; font: 400 13px/1.4 var(--font); letter-spacing: 0; white-space: nowrap; color: var(--read-muted); }
+.fl-date { color: var(--faint); }
+@media (max-width: 720px) { .first-lines a { grid-template-columns: 1fr; gap: 4px; } }
+
+/* a piece */
+html[data-section="elsewhere"] .back { display: inline-flex; margin: 0 0 28px; font: 400 11.5px/1 var(--font); letter-spacing: .09em; text-transform: uppercase; color: var(--read-muted); }
+html[data-section="elsewhere"] .back:hover { color: var(--read-fg); }
+html[data-section="elsewhere"] .ptitle { margin: 0; font: 500 30px/1.25 var(--font); letter-spacing: 0; text-align: left; color: var(--read-fg); text-box: none; text-wrap: balance; }
+html[data-section="elsewhere"] .rmeta { margin: 10px 0 0; padding: 0; border: 0; text-align: left; font: 400 11.5px/1.4 var(--font); letter-spacing: .09em; text-transform: uppercase; color: var(--read-muted); }
+/* controls: देवनागरी  Roman  ·  English, plain text */
+html[data-section="elsewhere"] .switcher { position: static; display: flex; justify-content: flex-start; align-items: center; gap: 4px; width: auto; margin: 18px 0 0 -8px; padding: 0; background: none; border: 0; z-index: auto; }
+html[data-section="elsewhere"] .switcher button { position: static; flex: none; min-height: 36px; height: 36px; padding: 0 8px; border: 0; display: inline-flex; align-items: center; font: 400 14px/20px var(--font); letter-spacing: 0; text-transform: none; color: var(--faint); background: none; text-decoration: none; transition: color .2s; }
+html[data-section="elsewhere"] .switcher button:hover { color: var(--read-fg); }
+html[data-section="elsewhere"] .switcher button[aria-pressed="true"] { color: var(--read-fg); background: none; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
+html[data-section="elsewhere"] .sw-dot { color: var(--faint); font: 400 14px/1 var(--font); }
 @media (pointer: coarse) { html[data-section="elsewhere"] .switcher button { min-height: 44px; height: 44px; } }
 
-/* the poem: a warm serif, compact: tight lines inside a stanza, a modest gap between stanzas.
-   The middle column is a little wider here, and when a translation exists it reads beside the poem. */
-.pane { padding-inline: 28px 24px; }
-/* a slimmer left list (labels sit close to their counts) gives the reading column the width; the right panel stays put */
-/* every page shares this shell, so Home and Elsewhere have the same reading width */
-@media (min-width: 1024px) { .cols { grid-template-columns: 184px minmax(0, 1fr) var(--side); } .rail { padding-right: 24px; } }
-html[data-section="elsewhere"] .stack { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 28px; }
-html[data-section="elsewhere"] .stack[data-pair] { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); }
-html[data-section="elsewhere"] .stack .var { grid-column: 1; grid-row: 1; }
-html[data-section="elsewhere"] .tr { grid-column: 2; grid-row: 1; padding-left: 4px; }
-html[data-section="elsewhere"] .tr p.st { margin: 0 0 1.3em; font-family: var(--font); font-weight: 400; font-size: 15px; line-height: 1.75; color: var(--read-muted); white-space: pre-line; text-wrap: pretty; }
-html[data-section="elsewhere"] .tr p.st:last-child { margin-bottom: 0; }
-html[data-section="elsewhere"] .var { --vs: 16px; --vlh: 1.75; opacity: 0; transition: opacity .15s linear, visibility 0s linear .15s; }
-html[data-section="elsewhere"] .var[data-script="devanagari"] { --vs: 16.5px; --vlh: 1.75; }
-html[data-section="elsewhere"] .var.on { opacity: 1; transition: opacity .15s linear, visibility 0s; }
-html[data-section="elsewhere"] .var p.st { margin: 0 0 1.3em; font-family: var(--font); font-weight: 400; font-size: var(--vs); line-height: var(--vlh); letter-spacing: 0; color: var(--read-fg); white-space: pre-line; text-align: left; text-wrap: pretty; hyphens: none; }
-html[data-section="elsewhere"] .var[data-script="devanagari"] p.st { font-family: var(--font-read-dev); }
-html[data-section="elsewhere"] .var[lang="ur"] p.st, html[data-section="elsewhere"] .var[dir="rtl"] p.st { text-align: right; }
-html[data-section="elsewhere"] .var p.st:last-child { margin-bottom: 0; }
-html[data-section="elsewhere"] .ptitle { margin: 0 0 40px; font: 400 clamp(26px, 1.2vw + 20px, 28px)/1.3 var(--font-read); letter-spacing: 0; color: var(--read-fg); text-box: none; }
-html[data-section="elsewhere"] .body-text { max-width: none; font-family: var(--font); font-weight: 400; font-size: clamp(17px, .5vw + 13px, 19px); line-height: 1.7; letter-spacing: 0; color: var(--read-fg); text-wrap: pretty; }
-html[data-section="elsewhere"] .body-text :where(p, ul, ol, blockquote) { font: inherit; margin: 0 0 1.75em; color: inherit; }
-html[data-section="elsewhere"] .body-text h2, html[data-section="elsewhere"] .body-text h3 { font: 400 1.2em/1.3 var(--font-read); color: var(--read-fg); }
-html[data-section="elsewhere"] .body-text:lang(hi) { font-family: var(--font-read-dev); font-size: clamp(21px, 1.6vw + 14px, 24px); line-height: 1.9; }
-html[data-section="elsewhere"] .attr, html[data-section="elsewhere"] .rmeta, html[data-section="elsewhere"] .pager { color: var(--read-muted); }
-html[data-section="elsewhere"] .phead { display: flex; align-items: center; justify-content: flex-end; gap: 20px; margin: 0 0 28px; }
-html[data-section="elsewhere"] .rmeta { margin: 0; padding: 0; border: 0; line-height: 20px; }
+/* the verse: each sher is a block; the scripts share one grid cell so switching cross-fades with no reflow */
+html[data-section="elsewhere"] .stack { display: block; margin-top: 28px; }
+html[data-section="elsewhere"] .sher { margin-bottom: 1.15em; text-align: left; }
+html[data-section="elsewhere"] .cell { display: grid; }
+html[data-section="elsewhere"] .cell > .var { grid-area: 1 / 1; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .45s ease, visibility 0s linear .45s; }
+html[data-section="elsewhere"] .cell > .var.on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .45s ease, visibility 0s; }
+html[data-section="elsewhere"] .var p.st, html[data-section="elsewhere"] p.st { margin: 0; font-family: var(--font); font-weight: 400; font-size: 19px; line-height: 1.55; letter-spacing: 0; color: var(--read-fg); white-space: pre-line; text-align: left; text-wrap: pretty; hyphens: none; }
+html[data-section="elsewhere"] p.st[data-script="devanagari"] { font-family: var(--font-read-dev); font-size: 19.5px; line-height: 1.6; }
+html[data-section="elsewhere"] [data-type="quotes"] p.st { font-size: 21px; }
+/* English opens under each sher */
+html[data-section="elsewhere"] .tr { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .45s ease, opacity .35s ease; }
+html[data-section="elsewhere"] .tr > div { overflow: hidden; }
+html[data-section="elsewhere"] .tr p { padding-top: 6px; font: 400 15px/1.5 var(--font); letter-spacing: 0; color: var(--read-muted); text-align: left; text-wrap: pretty; white-space: pre-line; }
+html[data-section="elsewhere"] .piece.show-tr .tr { grid-template-rows: 1fr; opacity: 1; }
+html[data-section="elsewhere"] .attr { margin-top: 0; text-align: left; color: var(--read-muted); }
+/* notes and essays: left-aligned prose in a 600px column */
+html[data-section="elsewhere"] .body-text { max-width: none; margin: 28px 0 0; font-family: var(--font); font-weight: 400; font-size: 18px; line-height: 1.7; letter-spacing: 0; color: var(--read-fg); text-wrap: pretty; text-align: left; }
+html[data-section="elsewhere"] .body-text :where(p, ul, ol, blockquote) { font: inherit; margin: 0 0 1.1em; color: inherit; }
+html[data-section="elsewhere"] .body-text h2, html[data-section="elsewhere"] .body-text h3 { font: 500 1.15em/1.3 var(--font); color: var(--read-fg); }
+html[data-section="elsewhere"] .body-text a { color: var(--read-fg); text-decoration: underline; text-underline-offset: 4px; }
+/* the end of a piece */
+html[data-section="elsewhere"] .end { width: 24px; height: 1px; margin: 36px 0 0; background: var(--faint); opacity: .7; }
+html[data-section="elsewhere"] .admin-bar { justify-content: flex-start; margin-top: 16px; }
+html[data-section="elsewhere"] .admin-bar button { min-height: 28px; font: 400 12px/1 var(--font); letter-spacing: 0; text-transform: none; color: var(--faint); }
+html[data-section="elsewhere"] .admin-bar button:hover { color: var(--read-fg); }
+html[data-section="elsewhere"] .admin-msg { color: var(--read-muted); font-size: 12px; }
+html[data-section="elsewhere"] .pager { display: flex; justify-content: space-between; gap: 24px; margin-top: 40px; font: 400 14px/1.4 var(--font); letter-spacing: 0; text-transform: none; color: var(--read-muted); }
 html[data-section="elsewhere"] .pager a:hover { color: var(--read-fg); }
-@media (prefers-reduced-motion: reduce) { html[data-section="elsewhere"] .var { transition: none; } }
+html[data-section="elsewhere"] .pager [data-dir="next"] { text-align: right; }
 
+/* motion: only the room fades; the title glides from the index into the piece */
+@keyframes roomOut { to { opacity: 0; } }
+@keyframes roomIn { from { opacity: 0; transform: translateY(3px); } }
+::view-transition-group(elsewhere-room) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  html[data-section="elsewhere"] .cell > .var, html[data-section="elsewhere"] .tr, .fl-line .var { transition: none; }
+  ::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) { animation: none !important; }
+}
 
-@keyframes np-scroll { 0%, 18% { transform: translateX(0); } 82%, 100% { transform: translateX(var(--shift)); } }
+/* phone: the rail is only the filter row, the photo card is left out of the reading screen */
+@media (max-width: 767px) {
+  html[data-section="elsewhere"] .rail { display: block; padding: var(--content-top) var(--gutter) 0; margin: 0; }
+  html[data-section="elsewhere"] :is(.plist-rail, .rail-empty, .panel) { display: none; }
+  html[data-section="elsewhere"] .pane { padding: 20px var(--gutter) 96px; }
+  html[data-section="elsewhere"] .pager a, html[data-section="elsewhere"] .pager span { min-height: 44px; }
+}
 
 /* ---------- header pickers (music, wallpaper) ---------- */
 .hdr-tools { display: flex; align-items: center; align-self: stretch; gap: 20px; margin-left: 20px; }
@@ -475,7 +523,7 @@ html:not([data-section="elsewhere"]) #pick-wall, html:not([data-section="elsewhe
 html:has(#pick-music[data-playing]) #music-off, html:has(#wallpaper[data-on]) #wall-off { display: grid; }
 .pick-c svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: square; stroke-linejoin: miter; }
 @media (pointer: coarse) { .pick-c { width: 36px; height: 36px; } }
-@media (max-width: 767px) { .hdr-tools { margin-left: 0; gap: 0; } .ic { min-width: 32px; justify-content: center; } }
+@media (max-width: 767px) { .hdr-tools { margin-left: 0; gap: 0; margin-right: -8px; } .ic { min-width: 32px; justify-content: center; } }
 
 /* ---------- wallpaper layer (Elsewhere only) ---------- */
 .wallpaper { position: fixed; left: 0; right: 0; top: var(--header); bottom: var(--footer); z-index: 0; overflow: hidden; opacity: 0; transition: opacity .3s var(--ease); pointer-events: none; }
@@ -495,9 +543,92 @@ html[data-section="elsewhere"]:has(#wallpaper[data-on][data-wp="0"]) .cols { --f
 html[data-section="elsewhere"]:has(#wallpaper[data-on][data-wp="1"]) .cols { --fg: #322E29; --soft: #413A35; --muted: #514943; --line: transparent; --read-fg: #413A35; --read-muted: #514943; --read-line: transparent; --scrim: rgba(255, 255, 255, .55); } /* misty-mountains */
 html[data-section="elsewhere"]:has(#wallpaper[data-on][data-wp="2"]) .cols { --fg: #3C3631; --soft: #4A433D; --muted: #5B524B; --line: transparent; --read-fg: #4A433D; --read-muted: #5B524B; --read-line: transparent; --scrim: rgba(255, 255, 255, .55); } /* snowed-in */
 html[data-section="elsewhere"]:has(#wallpaper[data-on][data-wp="3"]) .cols { --fg: #151311; --soft: #292521; --muted: #3B3530; --line: transparent; --read-fg: #292521; --read-muted: #3B3530; --read-line: transparent; --scrim: rgba(255, 255, 255, .55); } /* white-snow */
-html[data-section="elsewhere"]:has(#wallpaper[data-on][data-wp="4"]) .cols { --fg: #D9D0BF; --soft: #C9BFAB; --muted: #B1A58C; --line: transparent; --read-fg: #C9BFAB; --read-muted: #B1A58C; --read-line: transparent; --scrim: rgba(12, 13, 22, .55); } /* night-sky */
+html[data-section="elsewhere"]:has(#wallpaper[data-on]:is([data-wp="4"], [data-wp="5"], [data-wp="6"])) .cols { --fg: #D9D0BF; --soft: #C9BFAB; --muted: #B1A58C; --line: transparent; --read-fg: #C9BFAB; --read-muted: #B1A58C; --read-line: transparent; --scrim: rgba(12, 13, 22, .55); } /* night-sky */
 html[data-section="elsewhere"]:has(#wallpaper[data-on]) .shell { background: var(--bg); }
 html[data-section="elsewhere"]:has(#wallpaper[data-on]) :is(.rail, .panel) { border: 0; }
 html[data-section="elsewhere"]:has(#wallpaper[data-on]) :is(.filters, .links, .links a, .rmeta, .plist-rail a, .card) { border-color: transparent; }
-@media (max-width: 400px) { .header-in { padding-inline: 12px; } .nav { margin-left: 6px; } .nav a { padding: 0 4px; } }
+@media (max-width: 400px) { .nav { margin-left: 6px; } .nav a { padding: 0 3px; } .theme { min-width: 30px; } .ic { min-width: 28px; } .hdr-tools { margin-right: -6px; } .header-in { --me: 28px; --me-gap: 8px; } }
 @media (max-width: 767px) { .wallpaper { bottom: 0; } html[data-section="elsewhere"]:has(#wallpaper[data-on]) .footer { position: relative; z-index: 1; background: var(--bg); } }
+@media (max-width: 370px) { :root { --logo-h: 13px; } .nav { margin-left: 4px; } .nav a { padding: 0 2px; min-width: 34px; } .theme { min-width: 26px; } .ic { min-width: 24px; } .hdr-tools { margin-right: -4px; } .header-in { --me-gap: 6px; } }
+
+/* Home: the left list is slimmer and the middle runs closer to both sides, so the reading column is wider.
+   The list text (left) and the profile card (right) stay exactly where they were. */
+@media (min-width: 1024px) {
+  html:is([data-section="home"], [data-section="elsewhere"]) .cols { grid-template-columns: var(--nav-x) minmax(0, 1fr) var(--side); }
+  html:is([data-section="home"], [data-section="elsewhere"]) .rail { padding-right: 8px; }
+  html:is([data-section="home"], [data-section="elsewhere"]) .pane { padding-inline: 0 24px; } /* the content's left edge is the HOME tab's left edge in the header */
+}
+
+/* right column (tablet and desktop): everything in it is right-aligned, with a larger photo */
+@media (min-width: 768px) {
+  .panel { text-align: right; }
+  .avatar { margin: 0 0 22px auto; }
+  .write { display: flex; justify-content: flex-end; }
+  .menu, .toast { left: auto; right: 0; text-align: left; }
+  .links a { justify-content: flex-end; gap: 12px; }
+  .links a .arr { order: 2; }
+  .np-link { flex-direction: row-reverse; justify-content: flex-start; }
+  .np-label { justify-content: flex-end; }
+}
+
+html[data-section="elsewhere"] .ix-filters { display: none; } /* the left list carries the filters */
+@media (max-width: 767px) { html[data-section="elsewhere"] :is(p.st, .var p.st) { font-size: 17.5px; line-height: 1.5; } html[data-section="elsewhere"] .tr p { font-size: 14.5px; } }
+/* Elsewhere left column: just the five filters, counts right beside each label, no second list (the middle column lists the pieces) */
+@media (min-width: 768px) {
+  html[data-section="elsewhere"] .filters { border-bottom: 0; padding-bottom: 0; }
+  html[data-section="elsewhere"] .filters a { display: flex; align-items: baseline; gap: 10px; padding: 9px 0; }
+  html[data-section="elsewhere"] .filters a:first-child { padding-top: 0; }
+  html[data-section="elsewhere"] .filters a span { float: none; opacity: .7; }
+  html[data-section="elsewhere"] .plist-rail, html[data-section="elsewhere"] .rail-empty { display: none; }
+  html[data-section="elsewhere"] .ix-label { margin-top: 0; }
+  html[data-section="elsewhere"] .first-lines { margin-top: 10px; }
+}
+
+/* the photograph, as an instant print taped to the page: charcoal frame, deep bottom border, a slight tilt, a handwritten caption.
+   The photo itself is untouched. The panel is persisted, so it looks the same on every page. */
+.polaroid { position: relative; display: block; width: 180px; margin: 10px 10px 38px auto; padding: 10px 10px 46px; background-color: #1d1d1f;
+  background-image: radial-gradient(rgba(255,255,255,.022) 1px, transparent 1.4px), radial-gradient(rgba(0,0,0,.18) 1px, transparent 1.4px); background-size: 4px 4px, 7px 7px; background-position: 0 0, 2px 3px;
+  transform: rotate(-2.5deg); box-shadow: 0 1px 1px rgba(0,0,0,.25), 0 8px 18px -6px rgba(0,0,0,.45); }
+.polaroid .avatar { width: 160px; height: auto; margin: 0; }
+@media (max-width: 767px) {
+  .polaroid { width: 132px; padding: 8px 8px 34px; margin: 6px 0 22px 8px; }
+  .polaroid .avatar { width: 116px; }
+}
+.polaroid .avatar { aspect-ratio: 1000 / 1360; } /* a shorter crop: only the bottom of the portrait is trimmed, the top of the head stays */
+.polaroid figcaption { position: absolute; left: 0; right: 0; bottom: 0; height: 46px; display: flex; align-items: center; justify-content: center; padding-top: 2px; font: 400 23px/1 "Reenie Beanie", "Caveat", cursive; letter-spacing: .03em; color: #b4afa0; opacity: .9; transform: translate(-8px, 0) rotate(-3deg); filter: url(#ink); text-shadow: 0 0 .6px rgba(180,175,160,.5); text-align: center; }
+@media (max-width: 767px) { .polaroid figcaption { height: 34px; font-size: 20px; } }
+/* tape: one translucent strip of masking tape across the top middle, with fibre texture, uneven torn ends and a soft shadow */
+.polaroid::before { content: ""; position: absolute; top: -13px; left: 50%; width: 76px; height: 26px; margin-left: -38px; transform: rotate(-3deg); pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='160'%20height='56'%3E%3Cdefs%3E%3Cfilter%20id='n'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='.9%20.06'%20numOctaves='3'%20seed='7'%20result='f'/%3E%3CfeColorMatrix%20in='f'%20type='matrix'%20values='0%200%200%200%20.45%20%200%200%200%200%20.36%20%200%200%200%200%20.2%20%200%200%200%201.1%20-.35'/%3E%3C/filter%3E%3Cfilter%20id='g'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='.5'%20numOctaves='2'%20seed='3'/%3E%3CfeColorMatrix%20type='matrix'%20values='0%200%200%200%201%20%200%200%200%200%20.98%20%200%200%200%200%20.9%20%200%200%200%20.9%20-.35'/%3E%3C/filter%3E%3ClinearGradient%20id='l'%20x1='0'%20x2='1'%3E%3Cstop%20offset='0'%20stop-color='%23e3d5aa'%20stop-opacity='.78'/%3E%3Cstop%20offset='.45'%20stop-color='%23d8c791'%20stop-opacity='.7'/%3E%3Cstop%20offset='1'%20stop-color='%23e0d1a2'%20stop-opacity='.76'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width='160'%20height='56'%20fill='url(%23l)'/%3E%3Crect%20width='160'%20height='56'%20filter='url(%23n)'%20opacity='.55'/%3E%3Crect%20width='160'%20height='56'%20filter='url(%23g)'%20opacity='.5'/%3E%3Crect%20y='0'%20width='160'%20height='3'%20fill='%23fff'%20opacity='.12'/%3E%3Crect%20y='53'%20width='160'%20height='3'%20fill='%23000'%20opacity='.06'/%3E%3C/svg%3E") center / 100% 100%;
+  clip-path: polygon(0 6%, 2% 0, 4% 9%, 6% 1%, 8% 12%, 10% 3%, 100% 0, 98% 14%, 100% 28%, 97% 42%, 100% 58%, 98% 72%, 100% 86%, 97% 100%, 12% 100%, 9% 90%, 7% 100%, 4% 91%, 2% 99%, 0 88%, 2% 70%, 0 52%, 3% 34%, 0 20%);
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,.22)); }
+@media (max-width: 767px) { .polaroid::before { width: 58px; height: 20px; margin-left: -29px; top: -10px; } }
+
+/* ---------- live glow: Spotify-green light from the top-right corner, shown for a few seconds when a song starts ---------- */
+.live-glow { position: fixed; inset: 0; z-index: 19; pointer-events: none; overflow: hidden; } /* under the header (20), over the page */
+.live-glow i { position: absolute; opacity: 0; will-change: opacity, transform; }
+.live-glow i:first-child { top: -30vmax; right: -24vmax; width: 80vmax; height: 80vmax; transform-origin: 100% 0;
+  background: radial-gradient(closest-side, rgba(30,215,96,.34), rgba(30,215,96,.17) 38%, rgba(30,215,96,.06) 68%, transparent); }
+.live-glow i:last-child { top: -10vh; right: -12vw; width: 62vmax; height: 130vh; transform-origin: 100% 0;
+  background: linear-gradient(200deg, rgba(40,230,110,.2), rgba(30,215,96,.08) 45%, transparent 78%); filter: blur(46px);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 55%); mask-image: linear-gradient(90deg, transparent, #000 55%); }
+[data-theme="dark"] .live-glow i:first-child { background: radial-gradient(closest-side, rgba(30,215,96,.30), rgba(30,215,96,.14) 38%, rgba(30,215,96,.05) 68%, transparent); }
+
+/* ---------- live skies: Star Field (made up) and Your Sky (the real stars overhead, named on hover) ---------- */
+.wallpaper[data-live]::before, .wallpaper[data-live]::after { display: none; }
+.wallpaper[data-live] { background: radial-gradient(120% 80% at 50% -10%, rgba(48,58,92,.45), transparent 55%), linear-gradient(165deg, #080a12, #04050a); }
+.wallpaper canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sky-label { position: fixed; left: 0; top: 0; z-index: 18; pointer-events: none; display: flex; flex-direction: column; gap: 3px; white-space: nowrap; opacity: 0; transition: opacity .25s var(--ease); text-shadow: 0 1px 10px rgba(0,0,0,.55); }
+.sky-label[data-flip="1"] { align-items: flex-end; text-align: right; margin-left: -180px; width: 180px; }
+.sky-label.on { opacity: 1; }
+.sky-label[hidden] { display: none; }
+.sky-label b { font: 500 15px/1.2 var(--font); letter-spacing: .01em; color: rgba(255,255,255,.96); }
+.sky-label i { font: 400 10.5px/1.2 var(--font); font-style: normal; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.55); }
+html:not([data-section="elsewhere"]) .sky-label { display: none; }
+@media (prefers-reduced-motion: reduce) { .sky-label { transition: none; } }
+.sky-label[data-link="1"] i::after { content: " ↗"; letter-spacing: 0; }
+/* Sky Atlas by day: the sky is light blue, so the page ink turns dark navy; the hover label follows */
+html[data-section="elsewhere"]:has(#wallpaper[data-on][data-live="atlas"][data-day]) .cols { --fg: #0C1830; --soft: #16264A; --muted: #2B4068; --line: transparent; --read-fg: #16264A; --read-muted: #2B4068; --read-line: transparent; }
+.sky-label[data-day="1"] b { color: #0C1830; text-shadow: 0 1px 8px rgba(255,255,255,.5); }
+.sky-label[data-day="1"] i { color: rgba(12,24,48,.7); }
+.sky-label[data-day="1"] { text-shadow: 0 1px 8px rgba(255,255,255,.5); }

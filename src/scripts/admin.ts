@@ -101,8 +101,9 @@ function preview(f: Fields): HTMLElement {
   const art = el("article", "piece")
   art.dataset.type = SEG[f.type]
   const prose = f.type === "note" || f.type === "essay"
+  if (f.title) art.append(el("h1", "ptitle", f.title))
+  { const [y0, m0, d0] = f.date.split("-").map(Number); const M0 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]; art.append(el("p", "rmeta", `${{ shayari: "Shayari", note: "Notes", essay: "Essays", quote: "Quotes" }[f.type]} · ${d0} ${M0[(m0 || 1) - 1]} ${y0}`)) }
   if (prose) {
-    if (f.title) art.append(el("h1", "ptitle", f.title))
     const body = el("div", "body-text"); body.lang = f.lang
     for (const para of f[PRIMARY[f.lang]].split(/\n{2,}/)) body.append(el("p", undefined, para.trim()))
     art.append(body)
@@ -115,31 +116,27 @@ function preview(f: Fields): HTMLElement {
     const en = vs.length > 1 ? vs.find((v) => v.key === "english") : undefined
     const scr = en ? vs.filter((v) => v !== en) : vs
     const start = (scr.find((v) => v.key === "roman") ?? scr[0])?.key
-    if (scr.length > 1) {
-      const sw = el("div", "switcher"); sw.setAttribute("role", "group"); sw.setAttribute("aria-label", "script")
-      scr.forEach((v) => { const b = el("button", undefined, v.label) as HTMLButtonElement; b.type = "button"; b.dataset.script = v.key; if (v.key === "devanagari") b.lang = "hi"; b.setAttribute("aria-pressed", String(v.key === start)); sw.append(b) })
+    const stz = (t: string) => t.replace(/\r/g, "").trim().split(/\n\s*\n/).map((st) => st.split("\n").map((l) => l.trim()).filter(Boolean).join("\n")).filter(Boolean)
+    if (scr.length > 1 || en) {
+      const sw = el("div", "switcher"); sw.setAttribute("role", "group"); sw.setAttribute("aria-label", "script and translation")
+      if (scr.length > 1) scr.forEach((v) => { const b = el("button", undefined, v.label) as HTMLButtonElement; b.type = "button"; b.dataset.script = v.key; if (v.key === "devanagari") b.lang = "hi"; b.setAttribute("aria-pressed", String(v.key === start)); sw.append(b) })
+      if (en) { if (scr.length > 1) { const d = el("span", "sw-dot", "·"); d.setAttribute("aria-hidden", "true"); sw.append(d) } const b = el("button", undefined, "English") as HTMLButtonElement; b.type = "button"; b.dataset.translate = ""; b.setAttribute("aria-pressed", "false"); sw.append(b) }
       art.append(sw)
     }
-    const stack = el("div", "stack"); if (en) stack.dataset.pair = ""
-    scr.forEach((v) => {
-      const d = el("div", `var${v.key === start ? " on" : ""}`); d.dataset.script = v.key; d.lang = v.lang
-      for (const st of v.text.replace(/\r/g, "").trim().split(/\n\s*\n/)) {
-        const lines = st.split("\n").map((l) => l.trim()).filter(Boolean).join("\n")
-        if (lines) d.append(el("p", "st", lines))
-      }
-      stack.append(d)
-    })
-    if (en) {
-      const t = el("div", "tr"); t.lang = "en"
-      for (const st of en.text.replace(/\r/g, "").trim().split(/\n\s*\n/)) { const lines = st.split("\n").map((l) => l.trim()).filter(Boolean).join("\n"); if (lines) t.append(el("p", "st", lines)) }
-      stack.append(t)
+    const byKey = Object.fromEntries(scr.map((v) => [v.key, stz(v.text)]))
+    const tr = en ? stz(en.text) : []
+    const n = Math.max(tr.length, ...scr.map((v) => byKey[v.key].length))
+    const stack = el("div", "stack")
+    for (let i = 0; i < n; i++) {
+      const sher = el("div", "sher"), cell = el("div", "cell")
+      scr.forEach((v) => { const t = byKey[v.key][i]; if (!t) return; const p = el("p", `st var${v.key === start ? " on" : ""}`, t); p.dataset.script = v.key; p.lang = v.lang; if (v.key !== start) p.setAttribute("aria-hidden", "true"); cell.append(p) })
+      sher.append(cell)
+      if (en && tr[i]) { const t = el("div", "tr"), inner = el("div"); const p = el("p", undefined, tr[i]); p.lang = "en"; inner.append(p); t.append(inner); sher.append(t) }
+      stack.append(sher)
     }
     art.append(stack)
     if (f.type === "quote" && f.attribution) art.append(el("p", "attr", f.attribution))
   }
-  const [y, m, d] = f.date.split("-").map(Number)
-  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-  art.append(el("p", "rmeta", `${d} ${MONTHS[(m || 1) - 1]} ${y} · ${f.type}`))
   return art
 }
 

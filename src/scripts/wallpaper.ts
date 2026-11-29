@@ -1,6 +1,7 @@
 // Wallpapers for the Elsewhere section. The header's wallpaper button opens a row of numbered circles. A chosen wallpaper is
 // remembered and stays until the visitor picks another or turns it off. The layer is persisted, so it never flashes between pages.
 import { popover } from "./picker"
+import "./starsky"
 
 const KEY = "wallpaper" // index, or absent = none
 // tone is the wallpaper's own brightness, which decides whether the text on top of it is dark or light
@@ -10,6 +11,8 @@ const WALLS = [
   { name: "Snowed In", file: "snowed-in.jpg", tone: "light" },
   { name: "White Snow", file: "white-snow.jpg", tone: "light" },
   { name: "Night Sky", file: "night-sky.jpg", tone: "dark" },
+  { name: "Your Sky", file: "", tone: "dark", live: "real" }, // the real stars overhead for the visitor, with names on hover
+  { name: "Sky Atlas", file: "", tone: "dark", live: "atlas" }, // Your Sky as a small planetarium: drag to turn it, click a star to open it in Stellarium Web
 ] as const
 
 const layer = document.getElementById("wallpaper") as HTMLElement | null
@@ -33,8 +36,11 @@ function apply(i: number) {
   paint()
   if (!layer) return
   const mine = ++token
+  layer.removeAttribute("data-live")
+  dispatchEvent(new Event("sky:off"))
   if (i < 0) { layer.removeAttribute("data-on"); layer.removeAttribute("data-tone"); layer.removeAttribute("data-wp"); return }
   const w = WALLS[i]
+  if ("live" in w) { layer.dataset.live = w.live; layer.dataset.tone = w.tone; layer.dataset.wp = String(i); layer.dataset.on = ""; dispatchEvent(new CustomEvent("sky:on", { detail: w.live })); return }
   const img = new Image()
   img.onload = () => {
     if (mine !== token) return
