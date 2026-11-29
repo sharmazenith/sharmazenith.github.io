@@ -417,8 +417,8 @@ html[data-section="elsewhere"] .panel { display: none; }
 .header-in { position: relative; --me: 30px; --me-gap: 20px; }
 /* the photo sits at the right edge, out of the flow: hidden, the icons are flush right; shown, the icons slide left by exactly its width */
 .hdr-me { position: absolute; top: 50%; right: var(--gutter); display: inline-flex; align-items: center; margin: 0; transform: translateY(-50%); transition: opacity .25s var(--ease); }
-.hdr-tools { transition: transform .25s var(--ease); }
-html[data-section="elsewhere"] .hdr-tools { transform: translateX(calc(-1 * (var(--me) + var(--me-gap)))); }
+.theme, .hdr-tools { transition: transform .25s var(--ease), color .2s var(--ease); }
+html[data-section="elsewhere"] :is(.theme, .hdr-tools) { transform: translateX(calc(-1 * (var(--me) + var(--me-gap)))); } /* the theme button moves with the tools, so the three icons keep their spacing */
 .hdr-me img { display: block; width: var(--me); height: var(--me); border-radius: 50%; box-shadow: 0 0 0 1px var(--line); filter: saturate(.85); }
 html:not([data-section="elsewhere"]) .hdr-me { opacity: 0; pointer-events: none; }
 
@@ -500,7 +500,7 @@ html[data-section="elsewhere"] .pager [data-dir="next"] { text-align: right; }
   html[data-section="elsewhere"] .cols { display: block; }
   html[data-section="elsewhere"] .middle { overflow: visible; }
   html[data-section="elsewhere"] .pager a, html[data-section="elsewhere"] .pager span { min-height: 44px; }
-  .header-in { --me-gap: 2px; }
+  .header-in { --me-gap: 10px; }
 }
 
 /* ---------- header pickers (music, wallpaper) ---------- */
@@ -563,9 +563,9 @@ html[data-section="elsewhere"]:has(#wallpaper[data-on][data-wp="4"]) .cols { --f
 html[data-section="elsewhere"]:has(#wallpaper[data-on]) .shell { background: var(--bg); }
 html[data-section="elsewhere"]:has(#wallpaper[data-on]) :is(.rail, .panel) { border: 0; }
 html[data-section="elsewhere"]:has(#wallpaper[data-on]) :is(.filters, .links, .links a, .rmeta, .plist-rail a, .card) { border-color: transparent; }
-@media (max-width: 400px) { .nav { margin-left: 6px; } .nav a { padding: 0 3px; } .theme { min-width: 30px; } .ic { min-width: 28px; } .hdr-tools { margin-right: -6px; } .header-in { --me: 28px; --me-gap: 2px; } }
+@media (max-width: 400px) { .nav { margin-left: 6px; } .nav a { padding: 0 3px; } .theme { min-width: 30px; } .ic { min-width: 28px; } .hdr-tools { margin-right: -6px; } .header-in { --me: 28px; --me-gap: 8px; } }
 @media (max-width: 767px) { .wallpaper { bottom: 0; } html[data-section="elsewhere"]:has(#wallpaper[data-on]) .footer { position: relative; z-index: 1; background: var(--bg); } }
-@media (max-width: 370px) { :root { --logo-h: 13px; } .nav { margin-left: 4px; } .nav a { padding: 0 2px; min-width: 34px; } .theme { min-width: 26px; } .ic { min-width: 24px; } .hdr-tools { margin-right: -4px; } .header-in { --me-gap: 0px; } }
+@media (max-width: 370px) { :root { --logo-h: 13px; } .nav { margin-left: 4px; } .nav a { padding: 0 2px; min-width: 34px; } .theme { min-width: 26px; } .ic { min-width: 24px; } .hdr-tools { margin-right: -4px; } .header-in { --me-gap: 6px; } }
 
 /* Home: the left list is slimmer and the middle runs closer to both sides, so the reading column is wider.
    The list text (left) and the profile card (right) stay exactly where they were. */
