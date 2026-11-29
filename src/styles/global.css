@@ -575,3 +575,16 @@ html[data-section="elsewhere"]:has(#wallpaper[data-on]) :is(.filters, .links, .l
   html[data-section="home"] .rail { padding-right: 8px; }
   html[data-section="home"] .pane { padding-inline: 0 24px; } /* the content's left edge is the HOME tab's left edge in the header */
 }
+
+/* right column (tablet and desktop): everything in it is right-aligned, with a larger photo */
+@media (min-width: 768px) {
+  .panel { text-align: right; }
+  .avatar { width: 88px; height: 88px; margin: 0 0 22px auto; }
+  .write { display: flex; justify-content: flex-end; }
+  .menu, .toast { left: auto; right: 0; text-align: left; }
+  .links a { justify-content: flex-end; gap: 12px; }
+  .links a .arr { order: 2; }
+  .np-link { flex-direction: row-reverse; justify-content: flex-start; }
+  .np-label { justify-content: flex-end; }
+}
+
