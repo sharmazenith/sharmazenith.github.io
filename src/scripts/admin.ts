@@ -34,15 +34,15 @@ export function refreshAdmin() {
   document.querySelectorAll<HTMLElement>(".admin-bar").forEach((e) => (e.hidden = !on))
 }
 
-async function call(method: string, path: string, body?: unknown): Promise<{ status: number; data: any }> {
+async function call(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<{ status: number; data: any }> {
   const t = token()
   if (!t) return { status: 401, data: { error: "unauthorized" } }
   try {
-    const res = await fetch(api + path, { method, headers: { authorization: `Bearer ${t}`, ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined })
+    const res = await fetch(api + path, { method, headers: { authorization: `Bearer ${t}`, ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined, signal })
     const data = await res.json().catch(() => ({}))
     if (res.status === 401) { try { localStorage.removeItem(TOKEN) } catch { /* ignore */ } refreshAdmin() }
     return { status: res.status, data }
-  } catch { return { status: 0, data: { error: "Couldn't reach the publishing service. Nothing was changed." } } }
+  } catch (e) { if ((e as Error)?.name === "AbortError") return { status: -1, data: {} }; return { status: 0, data: { error: "Couldn't reach the publishing service. Nothing was changed." } } }
 }
 function explain(r: { status: number; data: any }): string {
   if (r.status === 401) return "You're signed out. Open /admin/login to sign in again."
@@ -179,16 +179,30 @@ async function translateRoman(btn: HTMLButtonElement) {
   if (!roman) { msg("Write something in the Roman box first."); return }
   const filled = input("devanagari").value.trim() || input("english").value.trim()
   if (filled && btn.dataset.armed !== "1") { btn.dataset.armed = "1"; btn.textContent = "Replace the other two?"; msg("This overwrites the Devanagari and English boxes. Press again to confirm."); return }
-  btn.dataset.armed = ""; btn.textContent = "Fill Devanagari and English"
-  btn.disabled = true; msg("Translating…")
-  const r = await call("POST", "/translate", { roman })
-  btn.disabled = false
+  btn.dataset.armed = ""
+  // working state: the two target boxes go quiet with a thin moving line, the button counts the seconds, and you can cancel
+  const label = "Fill Devanagari and English", rows = ["devanagari", "english"].map((n) => input(n).closest<HTMLElement>(".ed-row")!)
+  const stop = new AbortController(), t0 = Date.now()
+  const cancel = document.createElement("button"); cancel.type = "button"; cancel.className = "ed-cancel"; cancel.textContent = "Cancel"
+  cancel.addEventListener("click", () => stop.abort())
+  btn.after(cancel)
+  ed!.classList.add("ed-busy"); rows.forEach((r) => r.classList.add("ed-working"))
+  input("roman").readOnly = true; btn.disabled = true
+  const tick1 = () => { btn.textContent = `Translating · ${Math.floor((Date.now() - t0) / 1000)}s` }
+  tick1(); const timer = setInterval(tick1, 1000)
+  msg("Writing Devanagari and English from your Roman.")
+  const r = await call("POST", "/translate", { roman }, stop.signal)
+  clearInterval(timer); cancel.remove()
+  ed!.classList.remove("ed-busy"); rows.forEach((x) => x.classList.remove("ed-working"))
+  input("roman").readOnly = false; btn.disabled = false; btn.textContent = label
+  if (r.status === -1) { msg("Cancelled. Nothing was changed."); return }
   if (r.status !== 200) { msg(explain(r)); return }
   input("devanagari").value = r.data.devanagari
   input("english").value = r.data.english
   layout()
+  rows.forEach((x) => { x.classList.remove("ed-landed"); void x.offsetWidth; x.classList.add("ed-landed") })
   input("devanagari").focus()
-  msg("Filled in. Read both, fix anything that is off, then press Preview or Publish.")
+  msg(`Filled in, ${Math.max(1, Math.round((Date.now() - t0) / 1000))}s. Read both, fix anything that is off, then Preview or Publish.`)
 }
 
 /* point at what is missing instead of making you guess */

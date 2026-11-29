@@ -275,6 +275,17 @@ dl { margin: 0; }
 .ed-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 10px; }
 .ed-tools button { min-height: 44px; padding: 0 18px; border: 1px solid var(--fg); color: var(--fg); font: var(--type-small); text-transform: uppercase; letter-spacing: var(--track-small); transition: opacity .2s var(--ease); }
 .ed-tools button:disabled { opacity: .4; border-color: var(--line); cursor: default; }
+/* while translating: the two target boxes go quiet under a thin moving line; the finished text fades in */
+.ed-working { position: relative; pointer-events: none; }
+.ed-working textarea { opacity: .38; transition: opacity .3s var(--ease); }
+.ed-working::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--fg), transparent) 0 0 / 40% 100% no-repeat; animation: ed-sweep 1.4s var(--ease) infinite; }
+@keyframes ed-sweep { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+.ed-landed textarea { animation: ed-land .6s var(--ease); }
+@keyframes ed-land { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.ed-busy .ed-actions button { opacity: .4; pointer-events: none; }
+.ed-cancel { color: var(--muted); font: var(--type-small); text-transform: uppercase; letter-spacing: var(--track-small); padding: 0 4px; min-height: 44px; transition: color .2s var(--ease); }
+.ed-cancel:hover { color: var(--fg); }
+@media (prefers-reduced-motion: reduce) { .ed-working::after { animation: none; background-position: 50% 0; } .ed-landed textarea { animation: none; } }
 .ed-sub { color: var(--muted); } .ed-sub[hidden] { display: none; }
 .editor textarea::placeholder, .editor input::placeholder { color: var(--muted); font-size: 16px; line-height: 24px; }
 .ed-flow { margin-top: 20px; color: var(--muted); }
@@ -447,7 +458,7 @@ html[data-section="elsewhere"] .cell { display: grid; }
 html[data-section="elsewhere"] .cell > .var { grid-area: 1 / 1; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .45s ease, visibility 0s linear .45s; }
 html[data-section="elsewhere"] .cell > .var.on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .45s ease, visibility 0s; }
 html[data-section="elsewhere"] .var p.st, html[data-section="elsewhere"] p.st { margin: 0; font-family: var(--font); font-weight: 400; font-size: 19px; line-height: 1.55; letter-spacing: 0; color: var(--read-fg); white-space: pre-line; text-align: left; text-wrap: pretty; hyphens: none; }
-html[data-section="elsewhere"] p.st[data-script="devanagari"] { font-family: var(--font-read-dev); font-size: 19.5px; line-height: 1.6; }
+html[data-section="elsewhere"] p.st[data-script="devanagari"] { font-family: var(--font-read-dev); font-size: 18px; line-height: 1.7; font-weight: 400; }
 html[data-section="elsewhere"] [data-type="quotes"] p.st { font-size: 21px; }
 /* English opens under each sher */
 html[data-section="elsewhere"] .tr { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .45s ease, opacity .35s ease; }

@@ -35,11 +35,11 @@ function context(): AudioContext | null {
 }
 
 // Typing has to be heard over the background music, which is normalised to about -14 LUFS. Key clicks are short and quiet in
-// the files, so each is scaled so its peak sits near full scale; the limiter above catches anything that overshoots.
+// the files, so each is scaled so its peak sits well below full scale, so typing is a soft background texture; the limiter above catches anything that overshoots.
 function levelOf(buf: AudioBuffer): number {
   let peak = 0
   for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > peak) peak = v } }
-  return peak > 0 ? Math.min(12, 0.95 / peak) : 1
+  return peak > 0 ? Math.min(6, 0.3 / peak) : 1
 }
 
 function load(id: string) {
@@ -65,7 +65,7 @@ export function tick(choice = getChoice(), strong = false) {
   src.buffer = buf
   src.playbackRate.value = 0.94 + Math.random() * 0.12
   const g = c.createGain()
-  g.gain.value = (gains.get(id) ?? 1) * ((strong ? 1.15 : 1) + Math.random() * 0.12) * 1.25
+  g.gain.value = (gains.get(id) ?? 1) * ((strong ? 1.15 : 1) + Math.random() * 0.08) 
   src.connect(g)
   g.connect(bus ?? c.destination)
   src.start()
