@@ -11,7 +11,7 @@ const { endpoint } = Astro.props
 const latest = (await getPieces())[0]
 ---
 <div class="card">
-  <Image class="avatar" src={profile} width={72} height={72} densities={[1, 2]} alt="Zenith Sharma" loading="eager" />
+  <Image class="avatar" src={profile} width={88} height={88} densities={[1, 2, 3]} quality={95} alt="Zenith Sharma" loading="eager" />
   <div class="name">Zenith Sharma</div>
   <p class="tag">{sidebar.tagline.map((l) => <span>{l}</span>)}</p>
   {sidebar.contactLabel && <span class="write">
