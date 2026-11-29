@@ -6,3 +6,7 @@ dist
 # local Worker secrets
 worker/.dev.vars
 .env
+
+# source audio: never served. scripts/protect-audio.mjs turns it into encrypted public/a/*.dat
+audio-src/
+.audio-key

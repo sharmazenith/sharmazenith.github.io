@@ -1,3 +1,4 @@
+import { getChoice, setChoice, preload, tick } from "./typing"
 // Admin only: write, edit, unpublish. Nothing here is visible to visitors; it all hangs off a signed token
 // that only exists in this browser after signing in at /admin/login. The Worker re-checks every call.
 
@@ -111,21 +112,28 @@ function preview(f: Fields): HTMLElement {
       f.roman.trim() && { key: "roman", label: "Roman", lang: `${f.lang === "ur" ? "ur" : "hi"}-Latn`, text: f.roman },
       f.english.trim() && { key: "english", label: "English", lang: "en", text: f.english },
     ].filter(Boolean) as { key: string; label: string; lang: string; text: string }[]
-    if (vs.length > 1) {
+    const en = vs.length > 1 ? vs.find((v) => v.key === "english") : undefined
+    const scr = en ? vs.filter((v) => v !== en) : vs
+    const start = (scr.find((v) => v.key === "roman") ?? scr[0])?.key
+    if (scr.length > 1) {
       const sw = el("div", "switcher"); sw.setAttribute("role", "group"); sw.setAttribute("aria-label", "script")
-      vs.forEach((v, i) => { const b = el("button", undefined, v.label) as HTMLButtonElement; b.type = "button"; b.dataset.script = v.key; b.setAttribute("aria-pressed", String(i === 0)); sw.append(b) })
+      scr.forEach((v) => { const b = el("button", undefined, v.label) as HTMLButtonElement; b.type = "button"; b.dataset.script = v.key; if (v.key === "devanagari") b.lang = "hi"; b.setAttribute("aria-pressed", String(v.key === start)); sw.append(b) })
       art.append(sw)
     }
-    const stack = el("div", "stack")
-    vs.forEach((v, i) => {
-      const d = el("div", `var${i === 0 ? " on" : ""}`); d.dataset.script = v.key; d.lang = v.lang
-      let gap = false
-      for (const raw of v.text.replace(/\r/g, "").trim().split("\n")) {
-        if (!raw.trim()) { if (!gap) d.append(el("p", "gap")); gap = true; continue }
-        gap = false; d.append(el("p", undefined, raw.trim()))
+    const stack = el("div", "stack"); if (en) stack.dataset.pair = ""
+    scr.forEach((v) => {
+      const d = el("div", `var${v.key === start ? " on" : ""}`); d.dataset.script = v.key; d.lang = v.lang
+      for (const st of v.text.replace(/\r/g, "").trim().split(/\n\s*\n/)) {
+        const lines = st.split("\n").map((l) => l.trim()).filter(Boolean).join("\n")
+        if (lines) d.append(el("p", "st", lines))
       }
       stack.append(d)
     })
+    if (en) {
+      const t = el("div", "tr"); t.lang = "en"
+      for (const st of en.text.replace(/\r/g, "").trim().split(/\n\s*\n/)) { const lines = st.split("\n").map((l) => l.trim()).filter(Boolean).join("\n"); if (lines) t.append(el("p", "st", lines)) }
+      stack.append(t)
+    }
     art.append(stack)
     if (f.type === "quote" && f.attribution) art.append(el("p", "attr", f.attribution))
   }
@@ -253,6 +261,27 @@ document.addEventListener("click", async (e) => {
   }
 })
 document.addEventListener("input", (e) => { if (ed?.isConnected) { layout(); if ((e.target as Element).tagName === "TEXTAREA") grow(e.target as HTMLTextAreaElement) } })
+
+// typing sounds: the picker lives in the editor; keys play only while typing inside it
+const typingSel = () => ed?.querySelector<HTMLSelectElement>("select[data-typing]") ?? null
+document.addEventListener("focusin", (e) => {
+  const sel = typingSel()
+  if (!sel || !ed?.contains(e.target as Node)) return
+  if (!sel.dataset.ready) { sel.dataset.ready = "1"; sel.value = getChoice() }
+  preload(sel.value)
+})
+document.addEventListener("change", (e) => {
+  const t = e.target as HTMLSelectElement
+  if (!t.matches?.("select[data-typing]")) return
+  setChoice(t.value); preload(t.value); tick(t.value, true) // preview the sound you just picked
+})
+document.addEventListener("keydown", (e) => {
+  const t = e.target as HTMLElement
+  if (!ed?.isConnected || !ed.contains(t) || !t.matches("textarea, input[type=text]")) return
+  if (e.repeat && e.key !== "Backspace") return
+  if (e.ctrlKey || e.metaKey || e.altKey) return
+  if (e.key.length === 1 || e.key === "Backspace" || e.key === "Enter") tick()
+})
 
 refreshAdmin()
 document.addEventListener("astro:after-swap", refreshAdmin)

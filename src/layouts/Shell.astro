@@ -1,7 +1,7 @@
 ---
 // The one shared frame. Header, left rail, right panel and footer are persisted by Astro's client router:
 // the same DOM nodes survive every navigation and are never re-rendered. Only #pane (the middle) changes.
-import { ClientRouter, fade } from "astro:transitions"
+import { ClientRouter } from "astro:transitions"
 import "../styles/typography.css"
 import "../styles/global.css"
 import Logo from "../components/Logo.astro"
@@ -58,17 +58,27 @@ const pageTitle = title ?? SITE.name
           <span class="bar" id="nav-bar" aria-hidden="true"></span>
         </nav>
         <button class="theme" id="theme" type="button" aria-label="switch theme">
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <polygon class="half" points="15.5,0.5 15.5,15.5 0.5,15.5" />
-            <rect x="0.5" y="0.5" width="15" height="15" />
-          </svg>
+          <!-- Lucide flashlight (light theme) and flashlight-off (dark theme), ISC -->
+          <svg class="th-light" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 13v1m5-12a1 1 0 0 1 1 1v4a3 3 0 0 1-.6 1.8l-.6.8A4 4 0 0 0 16 12v8a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-8a4 4 0 0 0-.8-2.4l-.6-.8A3 3 0 0 1 6 7V3a1 1 0 0 1 1-1zM6 6h12" /></svg>
+          <svg class="th-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.652 6H18m-6 7v1m4 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-8a4 4 0 0 0-.8-2.4l-.6-.8A3 3 0 0 1 6 7V6M2 2l20 20M7.649 2H17a1 1 0 0 1 1 1v4a3 3 0 0 1-.6 1.8l-.6.8a4 4 0 0 0-.55 1.007" /></svg>
         </button>
+        <div class="hdr-tools">
+          <button class="ic" id="pick-music" type="button" aria-expanded="false" aria-controls="pick-music-panel" aria-label="Choose music" title="Music">
+            <!-- idle: music note (Phosphor, MIT). Playing: audio waveform with a sweeping playhead (Lucide via AnimateIcons by Avijit Dey, MIT), ported to CSS -->
+            <svg class="ic-note" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" stroke="none" d="m210.3 56.34l-80-24A8 8 0 0 0 120 40v108.26A48 48 0 1 0 136 184V98.75l69.7 20.91A8 8 0 0 0 216 112V64a8 8 0 0 0-5.7-7.66M88 216a32 32 0 1 1 32-32a32 32 0 0 1-32 32m112-114.75l-64-19.2v-31.3L200 70Z"/></svg>
+            <svg class="ic-wave" viewBox="0 0 24 24" aria-hidden="true"><path class="w-track" d="M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2" /><path class="w-head" pathLength="1" d="M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2" /></svg>
+          </button>
+          <button class="ic" id="pick-wall" type="button" aria-expanded="false" aria-controls="pick-wall-panel" aria-label="Choose wallpaper" title="Wallpaper">
+            <!-- Lucide picture-in-picture-2 (ISC) -->
+            <svg class="ic-pip" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 9V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h4" /><rect width="10" height="7" x="12" y="13" rx="2" /></svg>
+          </button>
+        </div>
       </div></header>
 
       <div class="cols">
         <aside class="rail" id="rail" aria-label="index" data-api={ADMIN_API} transition:persist="left-rail"><Rail filter={filter} /></aside>
         <main class="middle" id="middle">
-          <div class="pane" id="pane" transition:animate={fade({ duration: "150ms" })}>
+          <div class="pane" id="pane" transition:animate="none">
             <slot />
           </div>
         </main>
@@ -84,13 +94,32 @@ const pageTitle = title ?? SITE.name
           <i class="dot"></i><span id="time"></span>
         </div>
         <nav class="elsewhere" aria-label="elsewhere">
-          <a href={SITE.github} rel="noopener">GitHub</a>
           {SITE.linkedin && <a href={SITE.linkedin} rel="noopener">LinkedIn</a>}
           {SITE.email && <a href={`mailto:${SITE.email}`}>email</a>}
           <button id="sound" type="button" aria-pressed="true">Sound on</button>
         </nav>
         </div>
       </footer>
+      <div id="wallpaper" class="wallpaper" transition:persist="wallpaper" aria-hidden="true"></div>
+      <div class="pick" id="pick-music-panel" role="dialog" aria-label="Music tracks" transition:persist="pick-music-panel" hidden>
+        <div class="pick-in">
+          <ol class="pick-list" id="tracks-list"></ol>
+          <button type="button" id="trk-loop" class="pick-c pick-shuffle" aria-pressed="true" aria-label="Shuffle" title="Shuffle">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 4h3c3 0 4 8 8 8h3M1 12h3c1.2 0 2-.9 2.7-2M9.3 6C10 4.9 10.8 4 12 4h3M13 2l2 2-2 2M13 10l2 2-2 2" /></svg>
+          </button>
+          <button type="button" id="music-off" class="pick-c pick-off" aria-pressed="false" aria-label="Turn music off" title="Music off">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" /></svg>
+          </button>
+        </div>
+      </div>
+      <div class="pick" id="pick-wall-panel" role="dialog" aria-label="Wallpapers" transition:persist="pick-wall-panel" hidden>
+        <div class="pick-in">
+          <ol class="pick-list" id="wall-list"></ol>
+          <button type="button" id="wall-off" class="pick-c pick-off" aria-pressed="false" aria-label="No wallpaper" title="No wallpaper">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" /></svg>
+          </button>
+        </div>
+      </div>
     </div>
 
     <script>

@@ -2,6 +2,8 @@
 // this module runs once per session. Anything that depends on the current page is refreshed in update().
 
 import "./sound"
+import "./music"
+import "./wallpaper"
 import "./footer"
 import "./nowplaying"
 import "./admin"
@@ -110,7 +112,7 @@ function applyScript() {
   document.querySelectorAll<HTMLElement>(".piece").forEach((piece) => {
     const vars = [...piece.querySelectorAll<HTMLElement>(".var")]
     if (vars.length === 0) return
-    const pick = vars.find((v) => v.dataset.script === pref) ?? vars[0]
+    const pick = vars.find((v) => v.dataset.script === pref) ?? vars.find((v) => v.dataset.script === "roman") ?? vars[0] // Roman is the default
     vars.forEach((v) => v.classList.toggle("on", v === pick))
     piece.querySelectorAll<HTMLButtonElement>(".switcher button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.script === pick.dataset.script)))
   })
@@ -155,18 +157,21 @@ function watchSections() {
   ;(scroller ?? window).addEventListener("scroll", onScroll, { passive: true })
 }
 
-/* everything that depends on the current page */
-function update(animate: boolean) {
+/* everything that depends on the current page, except the nav underline's slide */
+function refresh() {
   document.querySelectorAll<HTMLAnchorElement>("#nav a[data-section]").forEach((a) => {
     if (a.dataset.section === root.dataset.section) a.setAttribute("aria-current", "page")
     else a.removeAttribute("aria-current")
   })
   label()
-  placeBar(animate)
   applyFilter()
   markSelected()
   applyScript()
   watchSections()
+}
+function update(animate: boolean) {
+  refresh()
+  placeBar(animate)
 }
 
 /* only the middle scrolls, so only the middle is sent back to the top. The window never scrolls on desktop. */
@@ -174,8 +179,9 @@ document.addEventListener("astro:after-swap", () => {
   const mid = document.getElementById("middle")
   if (mid) mid.scrollTop = 0
   applyScript() // before first paint, so a remembered script never flashes the wrong one
+  refresh() // the index highlight, filters and selected row are right in the very first frame of the new page, not filled in after it
 })
-document.addEventListener("astro:page-load", () => update(true))
+document.addEventListener("astro:page-load", () => placeBar(true)) // only the nav underline slides after the swap
 
 update(false)
 addEventListener("resize", () => placeBar(false))

@@ -309,11 +309,7 @@ const DEFAULT_MODEL = "gemini-3.8-flash"
 const TRANSLATE_SYSTEM = `You help a poet publish romanized Hindi and Urdu writing (shayari, notes, quotes).
 Given romanized text, return two things:
 1. "devanagari": the same text spelled in Devanagari, the way a native Hindi writer would spell it (correct matras, nukta only where the word needs it, anusvara and chandrabindu used properly). Do not change, fix or reword the words. Urdu words stay as spoken.
-2. "english": an honest translation. Rules:
-   - Raw and unfiltered. Keep the bluntness, bitterness, longing, anger and any rude or dark words exactly as strong as the original. Never soften, sanitise, moralise or add reassurance.
-   - Simple, plain, everyday words. Short sentences. No flowery or "poetic" wording that is not in the original, no explanations, no footnotes.
-   - Keep it about as long as the original. Do not pad.
-   - Stay faithful to meaning and the speaker's point of view. If a word has no clean English equivalent, use the closest plain word.
+2. "english": translate the shayari into natural, evocative English poetry that captures the emotional ache, quiet longing, and literary grace of Urdu and Hindi verse without sounding archaic or overly literal. Keep the imagery vivid and understated, letting each line breathe naturally. Do not use any dashes anywhere in the translation (no em-dashes, en-dashes, or stylistic hyphens); use commas, periods, or line breaks for pacing instead. Avoid stiff word-for-word phrasing and keep the tone human, intimate, and resonant. Stay true to the meaning and the speaker's point of view.
 Keep the line breaks and the blank lines between couplets exactly as in the input: same number of lines in both outputs.
 Reply with JSON only, in this exact shape and nothing else: {"devanagari": "...", "english": "..."}`
 
@@ -344,5 +340,7 @@ async function translate(input, env, h) {
   let out
   try { out = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) } catch { out = null }
   if (!out || typeof out.devanagari !== "string" || typeof out.english !== "string") return json({ error: "The translator's answer was not usable (it may have declined). Try again or edit by hand." }, 502, h)
-  return json({ devanagari: clean(out.devanagari), english: clean(out.english) }, 200, h)
+  // belt and braces: the voice forbids dashes, so any that slip through become a comma
+  const noDash = (t) => t.replace(/\s*[\u2012-\u2015]\s*/g, ", ").replace(/\s-\s/g, ", ").replace(/(\w)-(\w)/g, "$1 $2")
+  return json({ devanagari: clean(out.devanagari), english: clean(noDash(out.english)) }, 200, h)
 }
