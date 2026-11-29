@@ -716,7 +716,8 @@ html[data-writing] .ed-preview { padding-bottom: 24px; }
 html[data-writing] .ed-working textarea { opacity: .38; transition: opacity .2s linear; }
 html[data-writing] .ed-cancel { margin-left: 8px; color: var(--muted); text-decoration: underline; text-underline-offset: 4px; }
 html[data-writing] .ed-cancel:hover { color: var(--fg); }
-.pen { font-style: italic; }
+/* the typeface has one weight and no italic, and the site turns font synthesis off, so italics would silently do nothing. Allow just the slant, for italics only. */
+.pen, .body-text em, .piece em { font-style: italic; font-synthesis: style; }
 /* Devanagari must not be letter-spaced, it breaks the conjuncts and the headline bar */
 html[data-writing] .ed-l[lang="hi"] { letter-spacing: 0; font: 400 13px/1.4 "Noto Sans Devanagari", var(--font); text-transform: none; }
 

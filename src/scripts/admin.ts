@@ -170,6 +170,28 @@ const PEN = /(\bz+i+st\b|(?:\u095B|\u091C\u093C?)[\u093F\u0940]\u0938\u094D\u092
 function pen(p: HTMLElement, text: string) {
   text.split(PEN).forEach((part, i) => { if (i % 2) { const m = document.createElement("em"); m.className = "pen"; m.textContent = part; p.append(m) } else if (part) p.append(part) })
 }
+/* The same markdown the published page understands, for Preview: # headings, - and 1. lists, > quotes, **bold**, and *italic* or _italic_.
+   Built from DOM nodes (never innerHTML), so nothing typed can inject markup. */
+function inlineMd(text: string, into: HTMLElement) {
+  text.split(/(\*\*[^*\n]+\*\*|\*[^*\n]+\*|(?<![\w])_[^_\n]+_(?![\w]))/).forEach((part, i) => {
+    if (i % 2 === 0) { if (part) into.append(part); return }
+    const strong = part.startsWith("**"), n = document.createElement(strong ? "strong" : "em")
+    n.textContent = part.slice(strong ? 2 : 1, strong ? -2 : -1); into.append(n)
+  })
+}
+function markdown(src: string, into: HTMLElement) {
+  for (const raw of src.replace(/\r/g, "").split(/\n{2,}/)) {
+    const block = raw.trim(); if (!block) continue
+    const lines = block.split("\n"), h = block.match(/^(#{1,3})\s+(.*)$/)
+    if (h && lines.length === 1) { const e = document.createElement(`h${h[1].length}`); inlineMd(h[2], e); into.append(e) }
+    else if (lines.every((l) => /^\s*[-*+]\s+/.test(l)) || lines.every((l) => /^\s*\d+[.)]\s+/.test(l))) {
+      const e = document.createElement(/^\s*\d/.test(lines[0]) ? "ol" : "ul")
+      for (const l of lines) { const li = document.createElement("li"); inlineMd(l.replace(/^\s*([-*+]|\d+[.)])\s+/, ""), li); e.append(li) }
+      into.append(e)
+    } else if (lines.every((l) => /^\s*>/.test(l))) { const e = document.createElement("blockquote"); inlineMd(lines.map((l) => l.replace(/^\s*>\s?/, "")).join(" "), e); into.append(e) }
+    else { const e = document.createElement("p"); inlineMd(lines.map((l) => l.trim()).join(" "), e); into.append(e) }
+  }
+}
 function preview(f: Fields): HTMLElement {
   const el = (tag: string, cls?: string, text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e }
   const art = el("article", "piece")
@@ -179,7 +201,7 @@ function preview(f: Fields): HTMLElement {
   { const [y0, m0, d0] = f.date.split("-").map(Number); const M0 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]; art.append(el("p", "rmeta", `${{ shayari: "Shayari", note: "Notes", essay: "Essays", quote: "Quotes" }[f.type]} · ${d0} ${M0[(m0 || 1) - 1]} ${y0}`)) }
   if (prose) {
     const body = el("div", "body-text"); body.lang = f.lang
-    for (const para of f[PRIMARY[f.lang]].split(/\n{2,}/)) body.append(el("p", undefined, para.trim()))
+    markdown(f[PRIMARY[f.lang]], body)
     art.append(body)
   } else {
     const vs = [
