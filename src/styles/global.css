@@ -413,9 +413,7 @@ html[data-section="elsewhere"] .panel { display: none; }
 html:not([data-section="elsewhere"]) .hdr-me { opacity: 0; pointer-events: none; }
 
 /* the index of first lines */
-.ix-title { font: 500 28px/1.2 var(--font); letter-spacing: -.01em; color: var(--read-fg); text-box: none; }
-.ix-line { margin-top: 10px; font: 400 17px/1.55 var(--font); letter-spacing: 0; color: var(--read-muted); }
-.ix-filters { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 44px; font: 400 15px/1.4 var(--font); letter-spacing: 0; text-transform: none; }
+.ix-filters { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 0; font: 400 15px/1.4 var(--font); letter-spacing: 0; text-transform: none; }
 .ix-filters a { color: var(--read-muted); transition: color .2s var(--ease); }
 .ix-filters a:hover { color: var(--read-fg); }
 .ix-filters a[aria-current="page"] { color: var(--read-fg); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
@@ -558,3 +556,11 @@ html[data-section="elsewhere"]:has(#wallpaper[data-on]) :is(.filters, .links, .l
 @media (max-width: 400px) { .header-in { padding-inline: 12px; } .nav { margin-left: 6px; } .nav a { padding: 0 3px; } .theme { min-width: 30px; } .ic { min-width: 28px; } .hdr-me { margin-left: 2px; } .hdr-me img { width: 28px; height: 28px; } }
 @media (max-width: 767px) { .wallpaper { bottom: 0; } html[data-section="elsewhere"]:has(#wallpaper[data-on]) .footer { position: relative; z-index: 1; background: var(--bg); } }
 @media (max-width: 370px) { :root { --logo-h: 13px; } .header-in { padding-inline: 10px; } .nav { margin-left: 4px; } .nav a { padding: 0 2px; min-width: 34px; } .theme { min-width: 26px; } .ic { min-width: 24px; } .hdr-me { margin-left: 0; } }
+
+/* Home: the left list is slimmer and the middle runs closer to both sides, so the reading column is wider.
+   The list text (left) and the profile card (right) stay exactly where they were. */
+@media (min-width: 1024px) {
+  html[data-section="home"] .cols { grid-template-columns: 184px minmax(0, 1fr) var(--side); }
+  html[data-section="home"] .rail { padding-right: 8px; }
+  html[data-section="home"] .pane { padding-inline: 28px 24px; }
+}

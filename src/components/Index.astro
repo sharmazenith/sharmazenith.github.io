@@ -1,19 +1,15 @@
 ---
 // The index of first lines: Elsewhere's front door and each category page.
 import { SECTION } from "../config"
-import { sidebar } from "../lib/home"
 import { TYPES, segOf, hrefOf, firstLinesOf, firstSentence, fmtMonth, type Piece, type Seg } from "../lib/content"
 
 interface Props { filter: "all" | Seg; all: Piece[]; list: Piece[]; empty?: string }
 const { filter, all, list, empty } = Astro.props
 const title = (e: Piece) => (e.data.type === "quote" ? e.data.attribution : e.data.title)
 const prose = (e: Piece) => e.data.type === "note" || e.data.type === "essay"
-const heading = SECTION.label.charAt(0) + SECTION.label.slice(1).toLowerCase()
 const count = (k: string) => all.filter((p) => p.data.type === k).length
 ---
 <section class="index">
-  <h1 class="ix-title">{heading}</h1>
-  <p class="ix-line">{sidebar.tagline.join(" ")}</p>
   <nav class="ix-filters" aria-label="filter writing">
     <a href={`/${SECTION.slug}/`} aria-current={filter === "all" ? "page" : undefined}>All</a>
     {TYPES.map((t) => count(t.key) === 0
