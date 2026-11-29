@@ -275,6 +275,17 @@ dl { margin: 0; }
 .ed-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 10px; }
 .ed-tools button { min-height: 44px; padding: 0 18px; border: 1px solid var(--fg); color: var(--fg); font: var(--type-small); text-transform: uppercase; letter-spacing: var(--track-small); transition: opacity .2s var(--ease); }
 .ed-tools button:disabled { opacity: .4; border-color: var(--line); cursor: default; }
+/* while translating: the two target boxes go quiet under a thin moving line; the finished text fades in */
+.ed-working { position: relative; pointer-events: none; }
+.ed-working textarea { opacity: .38; transition: opacity .3s var(--ease); }
+.ed-working::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--fg), transparent) 0 0 / 40% 100% no-repeat; animation: ed-sweep 1.4s var(--ease) infinite; }
+@keyframes ed-sweep { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+.ed-landed textarea { animation: ed-land .6s var(--ease); }
+@keyframes ed-land { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.ed-busy .ed-actions button { opacity: .4; pointer-events: none; }
+.ed-cancel { color: var(--muted); font: var(--type-small); text-transform: uppercase; letter-spacing: var(--track-small); padding: 0 4px; min-height: 44px; transition: color .2s var(--ease); }
+.ed-cancel:hover { color: var(--fg); }
+@media (prefers-reduced-motion: reduce) { .ed-working::after { animation: none; background-position: 50% 0; } .ed-landed textarea { animation: none; } }
 .ed-sub { color: var(--muted); } .ed-sub[hidden] { display: none; }
 .editor textarea::placeholder, .editor input::placeholder { color: var(--muted); font-size: 16px; line-height: 24px; }
 .ed-flow { margin-top: 20px; color: var(--muted); }
