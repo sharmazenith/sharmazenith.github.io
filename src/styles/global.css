@@ -20,6 +20,7 @@
   --mid-x: 48px;
   --pad: 24px; /* breathing room between a side column's text and its divider line */
   --logo-h: 20px;
+  --label-col: 112px; /* the one label column shared by Work, School and Tools */
 }
 [data-theme="dark"] {
   --bg: var(--dark-base);
@@ -167,13 +168,17 @@ html[data-section="elsewhere"] .rail-writing { display: block; }
 .sec { display: flex; align-items: center; gap: 16px; margin: 48px 0 8px; color: var(--fg); }
 .sec::after { content: ""; flex: 1; height: 1px; background: var(--line); transition: background-color .3s var(--ease); }
 .sec:first-child { margin-top: 0; }
+/* a closed "Before that" toggle already carries 20px of its own, so the next heading gives back 20px: the visible gap stays 48px */
+.fold[data-open="false"] + .sec { margin-top: 28px; }
+.fold + .sec { transition: margin-top .45s var(--ease); }
 .sec.bare { margin: 0; padding: 20px 0; }
 .sec.bare::after { display: none; }
 .sec-btn { display: flex; align-items: center; gap: 8px; }
 .lead { font: var(--type-body); color: var(--soft); max-width: 68ch; margin-top: 24px; text-align: left; hyphens: none; text-wrap: pretty; }
 .pane > .lead:first-child { margin-top: 0; }
 .lead + .lead { margin-top: 1em; }
-.row { display: grid; grid-template-columns: 112px minmax(0, 1fr) fit-content(35%); align-items: baseline; gap: 24px; padding: 24px 0; border-bottom: 1px solid var(--line); transition: border-color .3s var(--ease); }
+.sec + .lead { margin-top: 38.5px; } /* label to first line: the same visible gap as the rows under Work, Built and Tools (8px + 24px) */
+.row { display: grid; grid-template-columns: var(--label-col) minmax(0, 1fr) fit-content(35%); align-items: baseline; gap: 24px; padding: 24px 0; border-bottom: 1px solid var(--line); transition: border-color .3s var(--ease); }
 .row .when { color: var(--muted); font-variant-numeric: tabular-nums; }
 .row .ttl { font: var(--type-title); letter-spacing: var(--track-title); color: var(--fg); }
 .row .note { color: var(--muted); margin-top: 2px; }
@@ -199,7 +204,7 @@ html[data-section="elsewhere"] .rail-writing { display: block; }
 .plist a.proj:hover .name { transform: translateX(4px); }
 .plist:hover .proj:not(:hover) .name, .plist:hover .proj:not(:hover) .arr { color: var(--muted); }
 
-.kv { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 24px; padding: 24px 0; border-bottom: 1px solid var(--line); }
+.kv { display: grid; grid-template-columns: var(--label-col) minmax(0, 1fr); gap: 24px; padding: 24px 0; border-bottom: 1px solid var(--line); }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; color: var(--soft); }
 dl { margin: 0; }
@@ -284,6 +289,7 @@ dl { margin: 0; }
 /* ---------- tablet: the rail becomes a compact selector above the middle; the panel stays, at 300px ---------- */
 @media (min-width: 768px) and (max-width: 1023px) {
   :root { --mid-x: 32px; --content-top: 40px; }
+  .pane { padding-left: 0; } /* the text starts on the same line as the section tabs and the logo */
   .cols { grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: auto minmax(0, 1fr); }
   .rail { grid-column: 1; grid-row: 1; margin-left: 0; border-right: 0; border-bottom: 1px solid var(--line); padding: 14px var(--pad) 12px 0; overflow: visible; }
   .middle { grid-column: 1; grid-row: 2; }
@@ -301,14 +307,14 @@ dl { margin: 0; }
 
 /* narrow desktop: three columns leave the title only ~130px, so the organisation drops under it */
 @media (min-width: 768px) and (max-width: 1199px) {
-  .row { grid-template-columns: 112px minmax(0, 1fr); }
+  .row { grid-template-columns: var(--label-col) minmax(0, 1fr); gap: 4px 24px; }
   .row .where { grid-column: 2; text-align: left; }
 }
 
 /* ---------- phone: one column, designed for the thumb ---------- */
 @media (max-width: 767px) {
   :root {
-    --header: calc(64px + env(safe-area-inset-top)); --logo-h: 16px; --gutter: 20px; --content-top: 28px; --mid-x: 20px;
+    --header: calc(64px + env(safe-area-inset-top)); --logo-h: 16px; --gutter: 16px; --content-top: 28px; --mid-x: 16px;
   }
   body { height: auto; overflow: visible; }
   .shell { display: flex; flex-direction: column; height: auto; min-height: 100dvh; }
@@ -316,10 +322,10 @@ dl { margin: 0; }
   .header-in { padding-inline: var(--gutter); }
   .logo { min-height: 44px; }
   .sec-btn { min-height: 44px; }
-  .write-btn { display: inline-flex; align-items: center; min-height: 44px; }
+  .fold[data-open="false"] + .sec { margin-top: 14px; } /* the 44px toggle already adds 14px of visible space below its label */
+  .write-btn { display: inline-flex; align-items: center; min-height: 44px; border-bottom: 0; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 4px; } /* 44px tap area, underline tight to the text */
   .pager a, .pager span { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
   .footer a, .footer button { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
-  .header-in { padding-inline: 16px; }
   .nav { margin-left: 12px; gap: 0; }
   .nav a { justify-content: center; min-width: 40px; min-height: 44px; padding: 0 7px; }
   .theme { justify-content: center; min-width: 36px; min-height: 44px; margin-right: 0; }
@@ -377,7 +383,7 @@ dl { margin: 0; }
   .row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .row .where { text-align: left; }
   .row .when:empty { display: none; }
-  .kv { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .kv { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 16px 0; }
 }
 
 
@@ -408,8 +414,12 @@ html[data-section="elsewhere"] .write-entry:hover { color: var(--read-fg); }
 html[data-section="elsewhere"] .panel { display: none; }
 
 /* header photo: far right, visible on Elsewhere only; opacity (not display) so the header never shifts */
-.hdr-me { display: inline-flex; align-items: center; margin-left: 20px; transition: opacity .25s var(--ease); }
-.hdr-me img { display: block; width: 30px; height: 30px; border-radius: 50%; box-shadow: 0 0 0 1px var(--line); filter: saturate(.85); }
+.header-in { position: relative; --me: 30px; --me-gap: 20px; }
+/* the photo sits at the right edge, out of the flow: hidden, the icons are flush right; shown, the icons slide left by exactly its width */
+.hdr-me { position: absolute; top: 50%; right: var(--gutter); display: inline-flex; align-items: center; margin: 0; transform: translateY(-50%); transition: opacity .25s var(--ease); }
+.hdr-tools { transition: transform .25s var(--ease); }
+html[data-section="elsewhere"] .hdr-tools { transform: translateX(calc(-1 * (var(--me) + var(--me-gap)))); }
+.hdr-me img { display: block; width: var(--me); height: var(--me); border-radius: 50%; box-shadow: 0 0 0 1px var(--line); filter: saturate(.85); }
 html:not([data-section="elsewhere"]) .hdr-me { opacity: 0; pointer-events: none; }
 
 /* the index of first lines */
@@ -490,7 +500,7 @@ html[data-section="elsewhere"] .pager [data-dir="next"] { text-align: right; }
   html[data-section="elsewhere"] .cols { display: block; }
   html[data-section="elsewhere"] .middle { overflow: visible; }
   html[data-section="elsewhere"] .pager a, html[data-section="elsewhere"] .pager span { min-height: 44px; }
-  .hdr-me { margin-left: 2px; }
+  .header-in { --me-gap: 2px; }
 }
 
 /* ---------- header pickers (music, wallpaper) ---------- */
@@ -529,7 +539,7 @@ html:not([data-section="elsewhere"]) #pick-wall, html:not([data-section="elsewhe
 html:has(#pick-music[data-playing]) #music-off, html:has(#wallpaper[data-on]) #wall-off { display: grid; }
 .pick-c svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: square; stroke-linejoin: miter; }
 @media (pointer: coarse) { .pick-c { width: 36px; height: 36px; } }
-@media (max-width: 767px) { .hdr-tools { margin-left: 0; gap: 0; } .ic { min-width: 32px; justify-content: center; } }
+@media (max-width: 767px) { .hdr-tools { margin-left: 0; gap: 0; margin-right: -8px; } .ic { min-width: 32px; justify-content: center; } }
 
 /* ---------- wallpaper layer (Elsewhere only) ---------- */
 .wallpaper { position: fixed; left: 0; right: 0; top: var(--header); bottom: var(--footer); z-index: 0; overflow: hidden; opacity: 0; transition: opacity .3s var(--ease); pointer-events: none; }
@@ -553,9 +563,9 @@ html[data-section="elsewhere"]:has(#wallpaper[data-on][data-wp="4"]) .cols { --f
 html[data-section="elsewhere"]:has(#wallpaper[data-on]) .shell { background: var(--bg); }
 html[data-section="elsewhere"]:has(#wallpaper[data-on]) :is(.rail, .panel) { border: 0; }
 html[data-section="elsewhere"]:has(#wallpaper[data-on]) :is(.filters, .links, .links a, .rmeta, .plist-rail a, .card) { border-color: transparent; }
-@media (max-width: 400px) { .header-in { padding-inline: 12px; } .nav { margin-left: 6px; } .nav a { padding: 0 3px; } .theme { min-width: 30px; } .ic { min-width: 28px; } .hdr-me { margin-left: 2px; } .hdr-me img { width: 28px; height: 28px; } }
+@media (max-width: 400px) { .nav { margin-left: 6px; } .nav a { padding: 0 3px; } .theme { min-width: 30px; } .ic { min-width: 28px; } .hdr-tools { margin-right: -6px; } .header-in { --me: 28px; --me-gap: 2px; } }
 @media (max-width: 767px) { .wallpaper { bottom: 0; } html[data-section="elsewhere"]:has(#wallpaper[data-on]) .footer { position: relative; z-index: 1; background: var(--bg); } }
-@media (max-width: 370px) { :root { --logo-h: 13px; } .header-in { padding-inline: 10px; } .nav { margin-left: 4px; } .nav a { padding: 0 2px; min-width: 34px; } .theme { min-width: 26px; } .ic { min-width: 24px; } .hdr-me { margin-left: 0; } }
+@media (max-width: 370px) { :root { --logo-h: 13px; } .nav { margin-left: 4px; } .nav a { padding: 0 2px; min-width: 34px; } .theme { min-width: 26px; } .ic { min-width: 24px; } .hdr-tools { margin-right: -4px; } .header-in { --me-gap: 0px; } }
 
 /* Home: the left list is slimmer and the middle runs closer to both sides, so the reading column is wider.
    The list text (left) and the profile card (right) stay exactly where they were. */
