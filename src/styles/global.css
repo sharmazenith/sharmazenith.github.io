@@ -408,9 +408,10 @@ html[data-section="elsewhere"] .switcher button[aria-pressed="true"] { color: va
 
 /* the poem: a warm serif, compact: tight lines inside a stanza, a modest gap between stanzas.
    The middle column is a little wider here, and when a translation exists it reads beside the poem. */
-html[data-section="elsewhere"] .pane { padding-inline: 28px 24px; }
+.pane { padding-inline: 28px 24px; }
 /* a slimmer left list (labels sit close to their counts) gives the reading column the width; the right panel stays put */
-@media (min-width: 1024px) { html[data-section="elsewhere"] .cols { grid-template-columns: 184px minmax(0, 1fr) var(--side); } html[data-section="elsewhere"] .rail { padding-right: 24px; } }
+/* every page shares this shell, so Home and Elsewhere have the same reading width */
+@media (min-width: 1024px) { .cols { grid-template-columns: 184px minmax(0, 1fr) var(--side); } .rail { padding-right: 24px; } }
 html[data-section="elsewhere"] .stack { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 28px; }
 html[data-section="elsewhere"] .stack[data-pair] { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); }
 html[data-section="elsewhere"] .stack .var { grid-column: 1; grid-row: 1; }
