@@ -109,6 +109,8 @@ function markSelected() {
    The two columns are sized to their longest lines, and one shared font size is worked out so that both longest lines fit on one line:
    no line ever wraps into two. The line height is a single value on both sides, so the lines sit level. If that would need a size below
    a readable minimum for the width we have, the piece keeps the stacked layout instead. */
+import "./justify"
+import "./card"
 const MIN_SIZE = 11
 function fitColumns() {
   document.querySelectorAll<HTMLElement>(".piece").forEach((piece) => {

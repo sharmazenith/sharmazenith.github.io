@@ -55,6 +55,13 @@ export function labelOf(e: Piece): string {
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 export const fmtDay = (d: Date) => `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`
 
+/* the word list of a shayari: lines of "Devanagari | Roman | English" (a word may also be just "Roman | English") */
+export interface Word { dev: string; rom: string; en: string }
+export function wordsOf(e: Piece): Word[] {
+  return (e.data.words ?? "").replace(/\r/g, "").split("\n").map((l) => l.split("|").map((x) => x.trim())).filter((p) => p.length >= 2 && p.some(Boolean))
+    .map((p) => (p.length >= 3 ? { dev: p[0], rom: p[1], en: p.slice(2).join(" | ") } : { dev: "", rom: p[0], en: p[1] }))
+}
+
 /* ---------- the index of first lines ---------- */
 const trimEnd = (s: string) => s.replace(/[\s,;:]+$/, "")
 /* a stanza is a run of lines; a blank line ends it */

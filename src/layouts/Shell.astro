@@ -9,6 +9,8 @@ import Rail from "../components/Rail.astro"
 import Panel from "../components/Panel.astro"
 import fontUrl from "../assets/fonts/neue-montreal-500.woff2?url"
 import devaUrl from "../assets/fonts/tiro-devanagari-hindi-400.woff2?url"
+import verseUrl from "../assets/fonts/merriweather-300-italic.woff2?url"
+import titleUrl from "../assets/fonts/merriweather-900.woff2?url"
 import { SITE, SECTION, CITY, NOW_PLAYING_ENDPOINT, ADMIN_API } from "../config"
 
 interface Props {
@@ -33,6 +35,8 @@ const pageTitle = title ?? SITE.name
     <meta name="color-scheme" content="light dark" />
     <link rel="preload" href={fontUrl} as="font" type="font/woff2" crossorigin />
     {section === "elsewhere" && <link rel="preload" href={devaUrl} as="font" type="font/woff2" crossorigin />}
+    {section === "elsewhere" && <link rel="preload" href={verseUrl} as="font" type="font/woff2" crossorigin />}
+    {section === "elsewhere" && <link rel="preload" href={titleUrl} as="font" type="font/woff2" crossorigin />}
     <meta name="theme-color" content="#89AEE8" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script is:inline>

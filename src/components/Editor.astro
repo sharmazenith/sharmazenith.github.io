@@ -14,6 +14,13 @@
         <label class="ed-col" data-var="english"><span class="ed-l">English</span><textarea name="english" lang="en" rows="6"></textarea></label>
       </div>
       <label class="ed-attr" data-quote hidden><span class="ed-l">Said by</span><input name="attribution" type="text" autocomplete="off" /></label>
+      <section class="ed-words" data-words hidden aria-label="Words in this shayari">
+        <span class="ed-l">Words</span>
+        <div class="ed-w-list" data-words-list></div>
+        <button type="button" class="ed-w-add" data-words-add>Add a word</button>
+        <input type="hidden" name="words" />
+        <input type="hidden" name="photo" />
+      </section>
     </div>
     <div class="ed-preview" hidden></div>
     <div class="ed-stats">
@@ -63,6 +70,16 @@
           <div class="ed-cal-g" data-cal-grid></div>
           <button type="button" class="ed-cal-t" data-cal="today">Today</button>
         </div>
+      </div></div>
+    </div>
+    <div class="ed-slot">
+      <button type="button" class="ed-b" data-pop="photo" aria-expanded="false" aria-label="Postcard photo" data-tip="Photo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg></button>
+      <div class="ed-pop" hidden><div class="ed-pop-in">
+        <div class="seg" role="group" aria-label="postcard photo">
+          <button type="button" data-photo="pick">Choose a photo</button><button type="button" data-photo="clear" hidden>Remove</button>
+        </div>
+        <span class="ed-date-l" data-photo-label>The usual one</span>
+        <input type="file" accept="image/*" data-photo-file hidden />
       </div></div>
     </div>
     <button type="button" class="ed-b" data-act="fullscreen" aria-pressed="false" aria-label="Full screen" data-tip="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>

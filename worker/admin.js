@@ -22,6 +22,8 @@
 // browser request is also checked against SITE_ORIGIN.
 
 const DIR = "src/content/elsewhere"
+const PHOTO_DIR = "src/assets/postcards" // each piece may have its own postcard picture, saved here as <slug>.jpg
+const PHOTO_MAX = 3_500_000 // base64 characters (about 2.6 MB of picture; the editor sends about 300 KB)
 const TYPES = ["shayari", "note", "essay", "quote"]
 const LANGS = ["hi", "ur", "en"]
 const PRIMARY = { hi: "devanagari", ur: "roman", en: "english" } // the text the original language requires
@@ -67,13 +69,16 @@ const json = (body, status, headers) => new Response(JSON.stringify(body), { sta
 const clean = (s) => String(s ?? "").replace(/\r\n?/g, "\n").replace(/<[^>]*>/g, "").replace(/[<>]/g, "").replace(/\u0000/g, "").trim()
 const validDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d + "T00:00:00Z"))
 
+/* returns the cleaned fields and, when a new picture came with them, its data URL */
 export function validate(input) {
   const errors = []
   const f = {
     type: input?.type, lang: input?.lang, date: String(input?.date ?? ""), draft: input?.draft === true,
     title: clean(input?.title), attribution: clean(input?.attribution),
     devanagari: clean(input?.devanagari), roman: clean(input?.roman), english: clean(input?.english),
+    words: clean(input?.words), photo: String(input?.photo ?? "").trim(),
   }
+  const photoData = typeof input?.photoData === "string" ? input.photoData : ""
   if (!TYPES.includes(f.type)) errors.push("type must be shayari, note, essay or quote")
   if (!LANGS.includes(f.lang)) errors.push("language must be hi, ur or en")
   if (!validDate(f.date)) errors.push("date must be YYYY-MM-DD")
@@ -82,7 +87,14 @@ export function validate(input) {
   if (LANGS.includes(f.lang) && !f[PRIMARY[f.lang]]) errors.push(`the ${PRIMARY[f.lang]} text is required for this language`)
   if ((f.type === "note" || f.type === "essay") && !f.title) errors.push("a title is required for notes and essays")
   if (f.type !== "quote") f.attribution = ""
-  return { errors, f }
+  // the words: lines of "Devanagari | Roman | English", for a shayari only
+  if (f.type !== "shayari") f.words = ""
+  f.words = f.words.split("\n").map((l) => l.split("|").map((x) => x.trim()).join(" | ")).filter((l) => l.replace(/[|\s]/g, "")).slice(0, 60).join("\n")
+  if (f.words.length > 6000) errors.push("words are too long")
+  // the picture: a name already on file, or a fresh JPEG (data URL) that the Worker saves under the piece's own name
+  if (f.photo && !/^[a-z0-9][a-z0-9-]*\.(jpg|jpeg|png|webp)$/.test(f.photo)) errors.push("photo name is not valid")
+  if (photoData && !(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(photoData) && photoData.length <= PHOTO_MAX)) errors.push("the photo must be a JPEG under about 2.5 MB")
+  return { errors, f, photoData }
 }
 
 /* ---------- the file: frontmatter plus body, in the shape the content collection expects ---------- */
@@ -93,6 +105,8 @@ export function toMdx(f) {
   if (f.title) out += `title: ${JSON.stringify(f.title)}\n`
   out += `type: ${f.type}\ndate: ${f.date}\nlang: ${f.lang}\n`
   if (f.attribution) out += `attribution: ${JSON.stringify(f.attribution)}\n`
+  if (f.photo) out += `photo: ${f.photo}\n`
+  if (f.words) out += block("words", f.words)
   if (f.draft) out += "draft: true\n"
   let body = ""
   // a note or essay written in one language stays a plain body; with more than one version (Devanagari, Roman, English) it is stored like a shayari
@@ -109,7 +123,7 @@ export function toMdx(f) {
 export function fromMdx(text) {
   const m = text.replace(/\r/g, "").match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/)
   if (!m) return null
-  const f = { type: "", lang: "en", date: "", draft: false, title: "", attribution: "", devanagari: "", roman: "", english: "" }
+  const f = { type: "", lang: "en", date: "", draft: false, title: "", attribution: "", devanagari: "", roman: "", english: "", words: "", photo: "" }
   const lines = m[1].split("\n")
   for (let i = 0; i < lines.length; i++) {
     const kv = lines[i].match(/^(\w+):\s*(.*)$/)
@@ -165,6 +179,14 @@ async function writeFile(env, name, text, message, sha) {
   if (res.ok) return { ok: true, sha: (await res.json()).content?.sha }
   const detail = await res.text()
   return { ok: false, stale: res.status === 409 || (res.status === 422 && /sha/i.test(detail)) }
+}
+/* saves a postcard picture (a data URL) as src/assets/postcards/<name>, replacing the one there if there is one */
+async function putPhoto(env, name, dataUrl, message) {
+  const path = `/repos/${env.GITHUB_REPO}/contents/${PHOTO_DIR}/${name}`
+  const cur = await gh(env, `${path}?ref=${encodeURIComponent(env.GITHUB_BRANCH)}`)
+  const sha = cur.ok ? (await cur.json()).sha : undefined
+  const res = await gh(env, path, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ message, content: dataUrl.split(",")[1], branch: env.GITHUB_BRANCH, ...(sha ? { sha } : {}) }) })
+  return res.ok
 }
 const messageFor = (verb, f) => `elsewhere: ${verb} ${f.type}${f.title ? ` "${f.title.replace(/"/g, "'")}"` : ""}`
 
@@ -276,25 +298,33 @@ async function getPiece(url, env, h) {
   return json({ slug, sha: file.sha, fields: f }, 200, h)
 }
 async function publish(input, env, h) {
-  const { errors, f } = validate(input)
+  const { errors, f, photoData } = validate(input)
   if (errors.length) return json({ error: "invalid", errors }, 422, h)
   const taken = new Set((await listFiles(env)).map((x) => slugOf(x.name)))
   const slug = slugify(f, taken)
+  if (photoData) { // the picture goes in first, so a piece never points at a file that is not there
+    if (!(await putPhoto(env, `${slug}.jpg`, photoData, messageFor("add photo for", f)))) return json({ error: "Could not save the photo. Nothing was published." }, 502, h)
+    f.photo = `${slug}.jpg`
+  }
   const res = await writeFile(env, `${slug}.mdx`, toMdx(f), messageFor(f.draft ? "save draft" : "add", f))
   if (!res.ok) return json({ error: res.stale ? "stale" : "Could not commit. Nothing was published." }, res.stale ? 409 : 502, h)
-  return json({ slug, type: f.type, draft: f.draft, sha: res.sha }, 200, h)
+  return json({ slug, type: f.type, draft: f.draft, sha: res.sha, photo: f.photo }, 200, h)
 }
 async function edit(input, env, h) {
   const slug = String(input.slug || "").replace(/[^a-z0-9-]/g, "")
-  const { errors, f } = validate(input.fields ?? input)
+  const { errors, f, photoData } = validate(input.fields ?? input)
   if (!slug || !input.sha) return json({ error: "slug and sha are required" }, 400, h)
   if (errors.length) return json({ error: "invalid", errors }, 422, h)
   const current = await readFile(env, slug)
   if (!current) return json({ error: "not found" }, 404, h)
   if (current.sha !== input.sha) return json({ error: "stale" }, 409, h) // never overwrite
+  if (photoData) {
+    if (!(await putPhoto(env, `${slug}.jpg`, photoData, messageFor("edit photo of", f)))) return json({ error: "Could not save the photo. Nothing was changed." }, 502, h)
+    f.photo = `${slug}.jpg`
+  }
   const res = await writeFile(env, current.name, toMdx(f), messageFor(f.draft ? "save draft of" : "edit", f), input.sha)
   if (!res.ok) return json({ error: res.stale ? "stale" : "Could not commit. Nothing was changed." }, res.stale ? 409 : 502, h)
-  return json({ slug, type: f.type, draft: f.draft, sha: res.sha }, 200, h)
+  return json({ slug, type: f.type, draft: f.draft, sha: res.sha, photo: f.photo }, 200, h)
 }
 async function unpublish(input, env, h) {
   const slug = String(input.slug || "").replace(/[^a-z0-9-]/g, "")
