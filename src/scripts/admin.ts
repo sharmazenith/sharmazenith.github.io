@@ -77,6 +77,7 @@ function write(f: Fields) {
 }
 /* a shayari shows all three boxes; a note or a quote shows one box, in the language chosen. The type also decides the attribution line and the title hint. */
 function layout() {
+  syncDate()
   const f = read()
   const verse = f.type === "shayari"
   ed!.dataset.kind = verse ? "verse" : "single"
@@ -92,6 +93,46 @@ function layout() {
   input(PRIMARY[f.lang]).placeholder = verse ? (f.lang === "hi" ? "Paste your shayari here" : "") : f.type === "quote" ? "The quote" : "Start writing"
   for (const k of BOXES) if (!verse || k !== PRIMARY[f.lang]) input(k).placeholder = verse && f.lang === "hi" ? "Fills in on its own" : ""
 }
+/* The date: a small calm month card instead of the browser's own picker. The real value lives in a hidden field (YYYY-MM-DD), so saving and
+   loading work as before; this only draws it and changes it. */
+let calView: { y: number; m: number } | null = null
+const pad2 = (n: number) => String(n).padStart(2, "0")
+const isoOf = (y: number, m: number, d: number) => `${y}-${pad2(m + 1)}-${pad2(d)}`
+function syncDate() {
+  if (!ed) return
+  const v = input("date").value, [y, m, d] = v.split("-").map(Number)
+  const label = ed.querySelector<HTMLElement>("[data-date-label]"); if (!label) return
+  const has = !!y && !!m && !!d
+  label.textContent = has ? new Date(y, m - 1, d).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" }) : "Pick a date"
+  if (!calView) calView = has ? { y, m: m - 1 } : { y: new Date().getFullYear(), m: new Date().getMonth() }
+  drawCal()
+}
+function drawCal() {
+  if (!ed || !calView) return
+  const grid = ed.querySelector<HTMLElement>("[data-cal-grid]"); if (!grid) return
+  const { y, m } = calView, now = new Date(), sel = input("date").value
+  ed.querySelector<HTMLElement>("[data-cal-month]")!.textContent = new Date(y, m, 1).toLocaleDateString("en", { month: "long", year: "numeric" })
+  const first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate(), cells: HTMLElement[] = []
+  for (let i = 0; i < first; i++) cells.push(document.createElement("i"))
+  for (let d = 1; d <= days; d++) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = String(d); b.dataset.day = isoOf(y, m, d)
+    if (b.dataset.day === sel) b.setAttribute("aria-pressed", "true")
+    if (y === now.getFullYear() && m === now.getMonth() && d === now.getDate()) b.dataset.today = ""
+    cells.push(b)
+  }
+  grid.replaceChildren(...cells)
+}
+function initDate() {
+  calView = null; syncDate()
+  ed!.querySelector(".ed-cal")?.addEventListener("click", (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>("button"); if (!b || !calView) return
+    if (b.dataset.day) { input("date").value = b.dataset.day; input("date").dispatchEvent(new Event("input", { bubbles: true })); syncDate(); window.setTimeout(closePops, 220); return }
+    const go = b.dataset.cal
+    if (go === "prev" || go === "next") { const n = new Date(calView.y, calView.m + (go === "next" ? 1 : -1), 1); calView = { y: n.getFullYear(), m: n.getMonth() }; drawCal() }
+    else if (go === "today") { const t = new Date(); calView = { y: t.getFullYear(), m: t.getMonth() }; input("date").value = isoOf(t.getFullYear(), t.getMonth(), t.getDate()); input("date").dispatchEvent(new Event("input", { bubbles: true })); syncDate(); window.setTimeout(closePops, 220) }
+  })
+}
+
 /* full screen: the browser's own bars step away and only the page remains. Escape leaves it, as always. */
 async function toggleFullscreen() {
   try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen() } catch { /* the browser said no (some phones) */ }
@@ -248,6 +289,7 @@ function open(prefill: Fields | null, m: typeof mode) {
   write(start ?? blank())
   syncSound()
   initStats()
+  initDate()
   if (!document.fullscreenEnabled) node.querySelector<HTMLElement>('[data-act="fullscreen"]')!.hidden = true
   if (m.kind === "edit") msg("Editing. Publish saves over the current version.")
   else if (start && start !== prefill) msg("Restored your unsaved writing.")
@@ -271,7 +313,8 @@ function open(prefill: Fields | null, m: typeof mode) {
   dock.addEventListener("pointerleave", () => { if (!dock.querySelector('[aria-expanded="true"]')) node.classList.remove("peek") })
   dock.addEventListener("focusin", () => { if (!node.classList.contains("quiet") || dock.matches(":focus-within") && document.activeElement?.matches(":focus-visible")) node.classList.add("peek") })
   let calm = 0
-  node.addEventListener("input", () => {
+  node.addEventListener("input", (e) => {
+    if ((e.target as HTMLElement).matches("[name=date]")) { clearTimeout(t); t = window.setTimeout(keep, 400); return } // choosing a date is not writing
     clearTimeout(t); t = window.setTimeout(keep, 400)
     // while you are typing the counts step back; a moment after you pause they come gently forward again
     // the dock goes invisible once you start writing, even if the pointer is still resting on it, and any open panel closes;
@@ -427,7 +470,7 @@ function closePops(except?: HTMLElement) {
   ed?.querySelectorAll<HTMLElement>(".ed-pop").forEach((p) => {
     if (p === except || p.hidden) return
     p.classList.remove("open"); p.previousElementSibling?.setAttribute("aria-expanded", "false"); closeGoo(p)
-    window.setTimeout(() => { if (!p.classList.contains("open")) p.hidden = true }, 900)
+    window.setTimeout(() => { if (!p.classList.contains("open")) p.hidden = true }, 700)
   })
 }
 /* The gooey blob. Inside the panel's own box, a circle sits where the button is and a pill stretches out of it; those two are drawn in one
@@ -461,7 +504,7 @@ function openGoo(btn: HTMLElement, pop: HTMLElement, br: DOMRect, flip: boolean,
 function closeGoo(pop: HTMLElement) {
   const pill = pop.querySelector<HTMLElement>(".ed-goo .b"); if (!pill) return
   const w = pop.style.getPropertyValue("--bw"), h = parseFloat(pill.style.height)
-  pill.style.transitionDelay = ".18s" // the words go first, then the shape folds back into the circle
+  pill.style.transitionDelay = ".12s" // the words go first, then the shape folds back into the circle
   pill.style.width = w; pill.style.top = `${PAD + 7}px`; pill.style.height = `${h - 14}px`
 }
 function togglePop(btn: HTMLButtonElement) {
