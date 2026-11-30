@@ -503,7 +503,7 @@ html[data-section="elsewhere"] .piece[data-type="shayari"] .end { margin: 40px a
 @media (min-width: 768px) {
 html[data-section="elsewhere"] .piece[data-type="shayari"] .stack { display: grid; grid-template-columns: max-content; justify-content: center; }
 html[data-section="elsewhere"] .piece[data-type="shayari"] .stack .cell { justify-items: center; } /* each script keeps the width of its own longest line and sits on the one centre axis, so switching scripts changes the words and nothing else */
-html[data-section="elsewhere"] .piece[data-type="shayari"] p.st { width: max-content; white-space: pre-line; text-wrap: nowrap; text-align: justify; text-align-last: justify; font-size: var(--fit, 17px); line-height: calc(var(--fit, 17px) * 2); }
+html[data-section="elsewhere"] .piece[data-type="shayari"] p.st { width: var(--w, max-content); white-space: pre-line; text-wrap: nowrap; text-align: justify; text-align-last: justify; font-size: var(--fit, 17px); line-height: calc(var(--fit, 17px) * 2); }
 html[data-section="elsewhere"] .piece[data-type="shayari"] p.st[data-script="devanagari"] { font-size: var(--fit, 16px); line-height: calc(var(--fit, 17px) * 2); }
 html[data-section="elsewhere"] .piece[data-type="shayari"] .stack .tr { width: 0; min-width: 100%; }
 }

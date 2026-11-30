@@ -4,15 +4,17 @@
    2. Fit: if the longest line is wider than the column, the type is scaled down (never below 14px) until it fits; the gap stays proportional.
    3. If even 14px will not fit (a phone, a long line), the poem is left as plain centered text that wraps.
    Each script (Devanagari, Roman) is measured on its own, shown or not, so switching scripts needs no re-measure. */
-const MAX_GAP_EM = 2
-const SHORT_BELOW = 0.7 // a line narrower than this share of the poem width is short
+/* The short-line guard is switched off on purpose: every line is stretched to the longest line of the poem, whatever the gaps. To bring the guard back,
+   set SHORT_BELOW to 0.7 (a line narrower than that share of the poem width counts as short) and MAX_GAP_EM to 2. */
+const MAX_GAP_EM = Infinity
+const SHORT_BELOW = 0
 const MIN_GAP_EM = 0.3
 const MIN_SIZE = 14
 
 export function justify(scope: ParentNode = document) {
   scope.querySelectorAll<HTMLElement>('.piece[data-type="shayari"]').forEach((piece) => {
     const all = [...piece.querySelectorAll<HTMLElement>("p.st")]
-    if (piece.dataset.cols === "2") { all.forEach((p) => { p.removeAttribute("data-fit"); p.style.removeProperty("--fit"); p.querySelectorAll(".misra").forEach((l) => l.removeAttribute("data-short")) }); return }
+    if (piece.dataset.cols === "2") { all.forEach((p) => { p.removeAttribute("data-fit"); p.style.removeProperty("--fit"); p.style.removeProperty("--w"); p.querySelectorAll(".misra").forEach((l) => l.removeAttribute("data-short")) }); return }
     const avail = piece.getBoundingClientRect().width
     const groups = new Map<string, HTMLElement[]>()
     all.forEach((p) => { const k = p.dataset.script ?? ""; groups.set(k, [...(groups.get(k) ?? []), p]) })
@@ -26,10 +28,11 @@ export function justify(scope: ParentNode = document) {
       let size = parseFloat(getComputedStyle(ps[0]).fontSize) || base
       if (W > avail) { // too wide: scale the type down, gaps and all, so the longest line just fits
         size = Math.floor(size * (avail / W) * 100) / 100
-        if (size < MIN_SIZE) { ps.forEach((p) => { p.removeAttribute("data-fit"); p.style.removeProperty("--fit") }); lines.forEach((l) => l.removeAttribute("data-short")); return }
+        if (size < MIN_SIZE) { ps.forEach((p) => { p.removeAttribute("data-fit"); p.style.removeProperty("--fit"); p.style.removeProperty("--w") }); lines.forEach((l) => l.removeAttribute("data-short")); return }
         ps.forEach((p) => p.style.setProperty("--fit", `${size}px`))
         nat = natural(); W = Math.max(...nat, 1)
       }
+      ps.forEach((p) => p.style.setProperty("--w", `${W}px`)) // one width for every sher of this script: the longest line of the poem
       // short is decided per sher (one p.st), so a sher is either fully justified or fully centered:
       // short = a line under 70% of the poem width, or a line whose stretched gaps would pass 2em
       let k = 0

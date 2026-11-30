@@ -160,8 +160,7 @@ function drawWords(text: string) {
   list.replaceChildren(...(rows.length ? rows : [wordRow()]))
 }
 function initWords() {
-  const list = ed!.querySelector<HTMLElement>("[data-words-list]")!
-  drawWords(input("words").value)
+  const list = ed!.querySelector<HTMLElement>("[data-words-list]")! // the rows were already drawn by write(), from the piece being edited
   ed!.querySelector("[data-words-add]")!.addEventListener("click", () => { const r = wordRow(); list.append(r); r.querySelector<HTMLInputElement>(".w-dev")!.focus() })
   list.addEventListener("click", (e) => {
     const x = (e.target as Element).closest(".ed-w-x"); if (!x) return
