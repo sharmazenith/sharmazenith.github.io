@@ -6,15 +6,12 @@ import Editor from "./Editor.astro"
 
 interface Props { filter: string }
 const { filter } = Astro.props
-import { intro, work, built, tools, school } from "../lib/home"
+import { intro } from "../lib/home"
 
 const pieces = await getPieces()
 const sections = [
   intro.length > 0 && { id: "intro", label: "Intro" },
-  work.length > 0 && { id: "work", label: "Work" },
-  built.length > 0 && { id: "built", label: "Things I've built" },
-  tools.length > 0 && { id: "tools", label: "Tools I reach for" },
-  school.length > 0 && { id: "school", label: "School" },
+  pieces.length > 0 && { id: "recent", label: "Recent writing" },
 ].filter(Boolean) as { id: string; label: string }[]
 const count = (k: string) => pieces.filter((p) => p.data.type === k).length
 const here = (f: string) => (f === filter ? "page" : undefined)

@@ -28,28 +28,6 @@ themeBtn.addEventListener("click", () => {
   label()
 })
 
-/* write to me */
-const writeBtn = $("#write") as HTMLButtonElement
-const menu = $("#write-menu") as HTMLElement
-const toast = $("#toast") as HTMLElement
-let toastTimer = 0
-const setMenu = (open: boolean) => { menu.hidden = !open; writeBtn.setAttribute("aria-expanded", String(open)) }
-writeBtn.addEventListener("click", () => { toast.hidden = true; setMenu(menu.hidden === true) })
-document.addEventListener("click", (e) => { if (!menu.hidden && !(e.target as Element).closest(".write")) setMenu(false) })
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) { setMenu(false); writeBtn.focus() } })
-function say(text: string) {
-  toast.textContent = text
-  toast.hidden = false
-  clearTimeout(toastTimer)
-  toastTimer = window.setTimeout(() => { toast.hidden = true }, 2400)
-}
-document.getElementById("copy-email")?.addEventListener("click", async (e) => {
-  const email = (e.currentTarget as HTMLElement).dataset.email ?? ""
-  setMenu(false)
-  try { await navigator.clipboard.writeText(email); say("Copied") }
-  catch { say(`Couldn't copy. The email is ${email}`) }
-})
-
 /* before that: fold (delegated, because the middle is swapped) */
 document.addEventListener("click", (e) => {
   const btn = (e.target as Element).closest<HTMLButtonElement>("[data-fold]")
@@ -198,7 +176,6 @@ document.addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
   const t = e.target as HTMLElement | null
   if (t && (t.closest("input, textarea, select") || t.isContentEditable)) return
-  if (!(document.getElementById("write-menu") as HTMLElement | null)?.hidden) return
   if (document.querySelector("form.editor")) return // the admin editor is open
   const go = (rel: "prev" | "next") => { const a = document.querySelector<HTMLAnchorElement>(`a[rel=${rel}]`); if (a) { e.preventDefault(); void navigate(a.href) } }
   if (e.key === "ArrowLeft") go("prev")

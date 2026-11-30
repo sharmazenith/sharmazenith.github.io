@@ -1,7 +1,16 @@
 ---
 import Shell from "../layouts/Shell.astro"
-import Entries from "../components/Entries.astro"
-import { intro, work, built, tools, school } from "../lib/home"
+import { intro } from "../lib/home"
+import { getPieces, hrefOf, firstSentence, firstLinesOf, fmtMonth, TYPES } from "../lib/content"
+import { SECTION } from "../config"
+
+// the three newest pieces: title, month, one line from the piece, and its kind
+const recent = (await getPieces()).slice(0, 3).map((e) => {
+  const prose = e.data.type === "note" || e.data.type === "essay"
+  const lines = prose ? [] : firstLinesOf(e)
+  const line = prose ? firstSentence(e.body) : (lines.find((v) => v.key === "roman") ?? lines[0])?.text ?? ""
+  return { href: hrefOf(e), title: e.data.type === "quote" ? "" : e.data.title ?? "", line, month: fmtMonth(e.data.date), kind: TYPES.find((t) => t.key === e.data.type)?.label ?? "" }
+})
 ---
 <Shell section="home">
   {intro.length > 0 && (<>
@@ -9,28 +18,19 @@ import { intro, work, built, tools, school } from "../lib/home"
     {intro.map((p) => <p class="lead">{p}</p>)}
   </>)}
 
-  <Entries heading="Work" sid="work" id="work-before" entries={work} />
-
-  {built.length > 0 && (<>
-    <h2 class="sec" id="built"><span>Things I've built</span></h2>
-    <div class="plist">
-      {built.map((p) => {
-        const Tag = p.href ? "a" : "div"
-        return (
-          <Tag class="proj" href={p.href} rel={p.href ? "noopener" : undefined}>
-            <span class="name">{p.name}</span>
-            {p.description && <span class="desc">{p.description}</span>}
-            {p.href && <span class="arr">↗</span>}
-          </Tag>
-        )
-      })}
-    </div>
+  {recent.length > 0 && (<>
+    <h2 class="sec" id="recent"><span>Recent writing</span><a class="all" href={`/${SECTION.slug}/`}>All writing →</a></h2>
+    <ul class="recent">
+      {recent.map((r) => (
+        <li>
+          <a href={r.href}>
+            <span class="r-title">{r.title || r.line}</span>
+            <span class="r-date">{r.month}</span>
+            {r.title && r.line && <span class="r-line">{r.line}</span>}
+            {r.kind && <span class="r-tag">{r.kind}</span>}
+          </a>
+        </li>
+      ))}
+    </ul>
   </>)}
-
-  {tools.length > 0 && (<>
-    <h2 class="sec" id="tools"><span>Tools I reach for</span></h2>
-    <dl>{tools.map((t) => <div class="kv"><dt>{t.label}</dt><dd>{t.items.join(" · ")}</dd></div>)}</dl>
-  </>)}
-
-  <Entries heading="School" sid="school" id="school-before" entries={school} />
 </Shell>

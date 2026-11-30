@@ -19,7 +19,7 @@ export const SITE = {
   github: "https://github.com/sharmazenith",
   spotify: "https://open.spotify.com/user/31e5fsjkhevmaekqphvkuzhwaqwm",
   // TODO: add before publishing. Empty values are hidden everywhere they would appear.
-  linkedin: "",
-  email: "",
+  linkedin: "https://www.linkedin.com/in/sharmazenith/",
+  email: "zsharma.productivity@gmail.com",
   resumePdf: "", // e.g. "/zenith-sharma-resume.pdf" after placing the file in public/
 }
