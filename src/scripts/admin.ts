@@ -309,7 +309,7 @@ function preview(f: Fields): HTMLElement {
   art.dataset.type = SEG[f.type]
   const prose = f.type === "note" || f.type === "essay"
   if (f.title) art.append(el("h1", "ptitle", f.title))
-  { const [y0, m0, d0] = f.date.split("-").map(Number); const M0 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]; art.append(el("p", "rmeta", `${{ shayari: "Shayari", note: "Notes", essay: "Essays", quote: "Quotes" }[f.type]} · ${d0} ${M0[(m0 || 1) - 1]} ${y0}`)) }
+  { const [y0, m0, d0] = f.date.split("-").map(Number); const M0 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]; art.append(el("p", "rmeta", `${d0} ${M0[(m0 || 1) - 1]} ${y0}`)) }
   if (prose) {
     const body = el("div", "body-text"); body.lang = f.lang
     markdown(f[PRIMARY[f.lang]], body)
@@ -338,7 +338,7 @@ function preview(f: Fields): HTMLElement {
       const sher = el("div", "sher"), cell = el("div", "cell")
       scr.forEach((v) => { const t = byKey[v.key][i]; if (!t) return; const p = el("p", `st var${v.key === start ? " on" : ""}`); t.split("\n").forEach((l) => { const m = el("span", "misra"); pen(m, l); p.append(m) }); p.dataset.script = v.key; p.lang = v.lang; if (v.key !== start) p.setAttribute("aria-hidden", "true"); cell.append(p) })
       sher.append(cell)
-      if (en && tr[i]) { const t = el("div", "tr"), inner = el("div"); const p = el("p", undefined, tr[i]); p.lang = "en"; inner.append(p); t.append(inner); sher.append(t) }
+      if (en && tr[i]) { const t = el("div", "tr"), inner = el("div"); const p = el("p"); tr[i].split("\n").forEach((l) => p.append(el("span", "misra", l))); p.lang = "en"; inner.append(p); t.append(inner); sher.append(t) }
       stack.append(sher)
     }
     art.append(stack)

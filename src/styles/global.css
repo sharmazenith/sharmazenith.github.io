@@ -129,7 +129,20 @@ html[data-section="elsewhere"] .rail-writing { display: block; }
 .avatar { display: block; width: 144px; height: auto; margin-bottom: 22px; }
 .name { font: var(--type-body); color: var(--fg); }
 /* the postcard follows the piece (scripts/card.ts): the picture, the name and the words change with one soft fade */
+.card .gloss { transition: opacity .55s ease; } /* the word list changes with the script, at the pace of the poem */
 .polaroid .avatar, .card .name, .card .tag, .card .gloss, .card .write, .card .links, .card .latest { transition: opacity .28s ease; }
+/* the note on the postcard: the title over the date, handwritten */
+.polaroid figcaption.two { flex-direction: column; gap: 1px; line-height: 1; }
+.polaroid figcaption.two span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.polaroid figcaption.two span:last-child { font-size: 15px; opacity: .85; }
+.polaroid figcaption span { display: block; }
+/* the switcher, once it moves into the panel, sits under the word list, flush right */
+html[data-section="elsewhere"] .card .switcher { margin: 14px -8px 0 0; justify-content: flex-end; transition: opacity .5s ease; }
+@media (min-width: 1024px) {
+  html:not([data-writing]) .piece .ptitle, html:not([data-writing]) .piece .rmeta { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* the postcard carries the title and the date; they stay for screen readers */
+  html:not([data-writing]) .piece[data-type="shayari"] .stack { margin-top: 10px; } /* no header above the verse any more */
+  html:not([data-writing]) .piece .switcher { display: none; } /* its home is the panel (scripts/card.ts) */
+}
 .gloss { margin-top: 18px; display: grid; gap: 7px; list-style: none; padding: 0; }
 .gloss[hidden] { display: none; }
 .gloss li { font: var(--type-body); line-height: 1.35; text-wrap: pretty; }
@@ -422,9 +435,16 @@ dl { margin: 0; }
    ===================================================================================== */
 /* the reveal when you switch script or open the English: the old words soften away, then the new ones come up out of a soft focus, a sher at a time.
    Slow enough to feel unhurried, with an ease that starts gently and settles; nothing moves sideways or up and down. */
-html[data-section="elsewhere"] { --veil-in: 1.1s; --veil-out: .6s; --veil-wait: .22s; --veil-step: 60ms; --veil-blur: 5px; --veil-ease: cubic-bezier(.22, .61, .36, 1); --veil-ease-out: cubic-bezier(.4, 0, .6, 1); }
+html[data-section="elsewhere"] { --veil-in: 1.1s; --veil-out: .6s; --veil-wait: .22s; --veil-step: 60ms; --veil-blur: 5px; --veil-ease: cubic-bezier(.22, .61, .36, 1); --veil-ease-out: cubic-bezier(.4, 0, .6, 1);
+  /* switching between Devanagari and Roman is the slowest of them: the old script lets go for a full second, then the new one comes up through a deeper soft focus */
+  --swap-out: .85s; --swap-in: 1.5s; --swap-wait: .4s; --swap-step: 85ms; --swap-blur: 8px; }
 html[data-section="elsewhere"] { --read-bg: var(--bg); --read-fg: var(--fg); --read-muted: var(--muted); --read-line: var(--line); }
 html[data-section="elsewhere"][data-theme="dark"] { --read-fg: var(--soft); }
+/* the English translation is set in the theme blue (--accent). That blue is too light to read on a light page, so on light pages it is the same hue, deeper. */
+html[data-section="elsewhere"] { --read-blue: #3E68AE; }
+html[data-section="elsewhere"][data-theme="dark"] { --read-blue: var(--accent); }
+html[data-section="elsewhere"]:has(#wallpaper[data-on]:is([data-wp="0"], [data-wp="1"], [data-wp="2"], [data-wp="3"])) .cols, html[data-section="elsewhere"]:has(#wallpaper[data-on][data-live="atlas"][data-day]) .cols { --read-blue: #2B5BA6; }
+html[data-section="elsewhere"]:has(#wallpaper[data-on]:is([data-wp="4"], [data-wp="5"], [data-wp="6"])) .cols { --read-blue: var(--accent); }
 html[data-section="elsewhere"] .cols { --faint: color-mix(in srgb, var(--muted) 62%, transparent); }
 html[data-section="elsewhere"] .room { max-width: none; display: flow-root; } /* flow-root keeps a child's top margin inside the box: otherwise the room starts lower on the list than on a piece, and the old page's snapshot jumps up as the transition begins */
 html[data-section="elsewhere"] .piece { margin-top: 0; }
@@ -446,8 +466,8 @@ html[data-section="elsewhere"] .write-entry:hover { color: var(--fg); }
 .first-lines a { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 24px; padding: 9px 0; color: var(--read-fg); transition: opacity .25s ease; }
 .first-lines:hover a:not(:hover) { opacity: .38; }
 .fl-line { display: grid; font: 400 18.5px/1.5 var(--font); letter-spacing: 0; text-wrap: pretty; }
-.fl-line .var { grid-area: 1 / 1; opacity: 0; filter: blur(var(--veil-blur)); visibility: hidden; transition: opacity var(--veil-out) var(--veil-ease-out), filter var(--veil-out) var(--veil-ease-out), visibility 0s linear var(--veil-out); }
-.fl-line .var.on { opacity: 1; filter: none; visibility: visible; transition: opacity var(--veil-in) var(--veil-ease) var(--veil-wait), filter var(--veil-in) var(--veil-ease) var(--veil-wait), visibility 0s; }
+.fl-line .var { grid-area: 1 / 1; opacity: 0; filter: blur(var(--swap-blur)); visibility: hidden; transition: opacity var(--swap-out) var(--veil-ease-out), filter var(--swap-out) var(--veil-ease-out), visibility 0s linear var(--swap-out); }
+.fl-line .var.on { opacity: 1; filter: none; visibility: visible; transition: opacity var(--swap-in) var(--veil-ease) var(--swap-wait), filter var(--swap-in) var(--veil-ease) var(--swap-wait), visibility 0s; }
 .fl-line .var[lang="hi"] { font-family: var(--font-read-dev); }
 .fl-line > span:not(.var) { grid-area: 1 / 1; }
 .fl-meta { display: flex; gap: 10px; font: 400 13px/1.4 var(--font); letter-spacing: 0; white-space: nowrap; color: var(--read-muted); }
@@ -471,8 +491,8 @@ html[data-section="elsewhere"] .sw-dot { color: var(--faint); font: 400 14px/1 v
 html[data-section="elsewhere"] .stack { display: block; margin-top: 28px; }
 html[data-section="elsewhere"] .sher { margin-bottom: 1.15em; text-align: left; }
 html[data-section="elsewhere"] .cell { display: grid; }
-html[data-section="elsewhere"] .cell > .var { grid-area: 1 / 1; opacity: 0; filter: blur(var(--veil-blur)); visibility: hidden; pointer-events: none; transition: opacity var(--veil-out) var(--veil-ease-out), filter var(--veil-out) var(--veil-ease-out), visibility 0s linear var(--veil-out); }
-html[data-section="elsewhere"] .cell > .var.on { opacity: 1; filter: none; visibility: visible; pointer-events: auto; transition: opacity var(--veil-in) var(--veil-ease) calc(var(--veil-wait) + var(--i, 0) * var(--veil-step)), filter var(--veil-in) var(--veil-ease) calc(var(--veil-wait) + var(--i, 0) * var(--veil-step)), visibility 0s; }
+html[data-section="elsewhere"] .cell > .var { grid-area: 1 / 1; opacity: 0; filter: blur(var(--swap-blur)); visibility: hidden; pointer-events: none; transition: opacity var(--swap-out) var(--veil-ease-out), filter var(--swap-out) var(--veil-ease-out), visibility 0s linear var(--swap-out), width var(--veil-in) var(--veil-ease); }
+html[data-section="elsewhere"] .cell > .var.on { opacity: 1; filter: none; visibility: visible; pointer-events: auto; transition: opacity var(--swap-in) var(--veil-ease) calc(var(--swap-wait) + var(--i, 0) * var(--swap-step)), filter var(--swap-in) var(--veil-ease) calc(var(--swap-wait) + var(--i, 0) * var(--swap-step)), visibility 0s, width var(--veil-in) var(--veil-ease); }
 html[data-section="elsewhere"] .var p.st, html[data-section="elsewhere"] p.st { margin: 0; font-family: var(--font); font-weight: 400; font-size: 19px; line-height: var(--lh-verse); letter-spacing: 0; color: var(--read-fg); white-space: pre-line; text-align: left; text-wrap: pretty; hyphens: none; }
 html[data-section="elsewhere"] p.st[data-script="roman"] { font-size: 17px; line-height: var(--lh-verse); }
 html[data-section="elsewhere"] p.st[data-script="devanagari"] { font-family: var(--font-read-dev); font-size: 18px; line-height: var(--lh-dev); font-weight: 400; }
@@ -481,6 +501,8 @@ html[data-section="elsewhere"] [data-type="quotes"] p.st { font-size: 21px; }
    a heavy serif title, a black sans caps line, a light italic serif verse. Devanagari stays Noto Sans Devanagari. No hover effects on the verse.
    Before scripts run, and with scripts off, the verse is plain centered text. */
 html[data-section="elsewhere"] .piece[data-type="shayari"] :is(.ptitle, .rmeta, .attr, .tr p) { text-align: center; }
+html[data-section="elsewhere"] .piece[data-type="shayari"] :is(.stack, .end) { translate: var(--nudge, 0px) 0; }
+html[data-section="elsewhere"] .piece[data-type="shayari"] { max-width: none; } /* the poem is centred on the whole middle column, not on a narrower box that starts at its left edge */
 html[data-section="elsewhere"] .piece[data-type="shayari"] .ptitle { font: 900 24px/1.3 "Merriweather", Georgia, serif; text-wrap: balance; }
 html[data-section="elsewhere"] .piece[data-type="shayari"] .rmeta { margin-top: 14px; font: 900 11px/1.4 "Lato", var(--font); letter-spacing: .16em; }
 html[data-section="elsewhere"] .piece[data-type="shayari"] .switcher { justify-content: center; margin: 20px 0 0; }
@@ -506,6 +528,9 @@ html[data-section="elsewhere"] .piece[data-type="shayari"] .stack .cell { justif
 html[data-section="elsewhere"] .piece[data-type="shayari"] p.st { width: var(--w, max-content); white-space: pre-line; text-wrap: nowrap; text-align: justify; text-align-last: justify; font-size: var(--fit, 17px); line-height: calc(var(--fit, 17px) * 2); }
 html[data-section="elsewhere"] .piece[data-type="shayari"] p.st[data-script="devanagari"] { font-size: var(--fit, 16px); line-height: calc(var(--fit, 17px) * 2); }
 html[data-section="elsewhere"] .piece[data-type="shayari"] .stack .tr { width: 0; min-width: 100%; }
+html[data-section="elsewhere"] .piece[data-type="shayari"] .tr > div { display: grid; justify-items: center; }
+html[data-section="elsewhere"] .piece[data-type="shayari"] .tr p { width: var(--w, max-content); white-space: pre-line; text-wrap: nowrap; text-align: justify; text-align-last: justify; transition: filter var(--veil-out) var(--veil-ease-out), width var(--veil-in) var(--veil-ease); }
+html[data-section="elsewhere"] .piece[data-type="shayari"] .tr .misra { display: block; }
 }
 @media (max-width: 767px) {
 html[data-section="elsewhere"] .piece[data-type="shayari"] .stack:has(p.st.on[data-fit]) { display: grid; grid-template-columns: max-content; justify-content: center; }
@@ -530,10 +555,10 @@ html[data-section="elsewhere"] .piece[data-type="shayari"] .stack:has(p.st.on[da
 /* English opens under each sher */
 html[data-section="elsewhere"] .tr { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows var(--veil-out) var(--veil-ease-out), opacity var(--veil-out) var(--veil-ease-out); }
 html[data-section="elsewhere"] .tr > div { overflow: hidden; }
-html[data-section="elsewhere"] .tr p { padding-top: 6px; font: 400 15px/var(--lh-prose) var(--font); letter-spacing: 0; color: var(--read-muted); text-align: left; text-wrap: pretty; white-space: pre-line; }
+html[data-section="elsewhere"] .tr p { padding-top: 6px; font: 400 15px/var(--lh-prose) var(--font); letter-spacing: 0; color: var(--read-blue); text-align: left; text-wrap: pretty; white-space: pre-line; }
 html[data-section="elsewhere"] .piece.show-tr .tr { grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows var(--veil-in) var(--veil-ease) calc(var(--i, 0) * var(--veil-step)), opacity var(--veil-in) var(--veil-ease) calc(.15s + var(--i, 0) * var(--veil-step)); }
-html[data-section="elsewhere"] .tr p { filter: blur(var(--veil-blur)); transition: filter var(--veil-out) var(--veil-ease-out); }
-html[data-section="elsewhere"] .piece.show-tr .tr p { filter: none; transition: filter var(--veil-in) var(--veil-ease) calc(.15s + var(--i, 0) * var(--veil-step)); }
+html[data-section="elsewhere"] .tr p { filter: blur(var(--veil-blur)); transition: filter var(--veil-out) var(--veil-ease-out), width var(--veil-in) var(--veil-ease); }
+html[data-section="elsewhere"] .piece.show-tr .tr p { filter: none; transition: filter var(--veil-in) var(--veil-ease) calc(.15s + var(--i, 0) * var(--veil-step)), width var(--veil-in) var(--veil-ease); }
 /* two columns: script on the left, English on the right, line for line. --fl and --fr are set by fitColumns() so the longest line in each
    column just fits on one line; the line height is the same fixed value on both sides so the lines sit level. */
 @media (min-width: 768px) {
@@ -543,7 +568,7 @@ html[data-section="elsewhere"] .piece.show-tr .tr p { filter: none; transition: 
   html[data-section="elsewhere"] .piece[data-cols="2"] .tr > div { overflow: visible; }
   html[data-section="elsewhere"] .piece[data-cols="2"] p.st { font-size: var(--sz, 16px); line-height: var(--lh, 25px); white-space: pre; text-wrap: nowrap; }
   html[data-section="elsewhere"] .piece[data-cols="2"] p.st[data-script="devanagari"] { font-size: var(--sz, 16px); line-height: var(--lh, 25px); }
-  html[data-section="elsewhere"] .piece[data-cols="2"] .tr p { padding: 0; font-size: var(--sz, 16px); line-height: var(--lh, 25px); white-space: pre; text-wrap: nowrap; color: var(--read-muted); animation: tr-in var(--veil-in) var(--veil-ease); }
+  html[data-section="elsewhere"] .piece[data-cols="2"] .tr p { padding: 0; font-size: var(--sz, 16px); line-height: var(--lh, 25px); white-space: pre; text-wrap: nowrap; color: var(--read-blue); animation: tr-in var(--veil-in) var(--veil-ease); }
 }
 @keyframes tr-in { from { opacity: 0; filter: blur(var(--veil-blur)); } to { opacity: 1; filter: none; } }
 html[data-section="elsewhere"] .attr { margin-top: 0; text-align: left; color: var(--read-muted); }
@@ -568,7 +593,7 @@ html[data-section="elsewhere"] .pager [data-dir="next"] { text-align: right; }
 ::view-transition-group(elsewhere-room) { animation: none; }
 .room-soft { animation: roomIn .4s cubic-bezier(.2,.7,.2,1) both; }
 @media (prefers-reduced-motion: reduce) {
-  html[data-section="elsewhere"] { --veil-blur: 0px; --veil-in: .01s; --veil-out: .01s; --veil-wait: 0s; --veil-step: 0s; }
+  html[data-section="elsewhere"] { --veil-blur: 0px; --veil-in: .01s; --veil-out: .01s; --veil-wait: 0s; --veil-step: 0s; --swap-blur: 0px; --swap-in: .01s; --swap-out: .01s; --swap-wait: 0s; --swap-step: 0s; }
   html[data-section="elsewhere"] .cell > .var, html[data-section="elsewhere"] .tr, .fl-line .var { transition: none; }
   ::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) { animation: none !important; }
 }

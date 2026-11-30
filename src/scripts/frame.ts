@@ -109,13 +109,14 @@ function markSelected() {
    The two columns are sized to their longest lines, and one shared font size is worked out so that both longest lines fit on one line:
    no line ever wraps into two. The line height is a single value on both sides, so the lines sit level. If that would need a size below
    a readable minimum for the width we have, the piece keeps the stacked layout instead. */
-import "./justify"
+import { justify } from "./justify"
 import "./card"
 const MIN_SIZE = 11
 function fitColumns() {
   document.querySelectorAll<HTMLElement>(".piece").forEach((piece) => {
     const reset = () => { piece.removeAttribute("data-cols"); ["--sz", "--cols", "--lh"].forEach((v) => piece.style.removeProperty(v)) }
     const first = piece.querySelector<HTMLElement>(".sher")
+    if (piece.dataset.type === "shayari") { reset(); return } // a shayari keeps its centred, justified poem with the English opening under each sher; the side-by-side layout is for other pieces
     if (!piece.classList.contains("show-tr") || !first || !piece.querySelector(".tr") || innerWidth < 768 || root.dataset.section !== "elsewhere") { reset(); return }
     // measured at one reference size for every script, shown or hidden, so switching Devanagari and Roman changes nothing but which one is visible
     piece.dataset.cols = "2"; piece.style.setProperty("--sz", "16px"); piece.style.setProperty("--cols", "minmax(0, 1fr) minmax(0, 1fr)"); piece.style.setProperty("--lh", "24px")
@@ -152,8 +153,9 @@ function applyScript() {
       v.classList.toggle("on", on)
       if (on) v.removeAttribute("aria-hidden"); else v.setAttribute("aria-hidden", "true")
     })
-    box.querySelectorAll<HTMLButtonElement>(".switcher button[data-script]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.script === key)))
+    document.querySelectorAll<HTMLButtonElement>(".switcher button[data-script]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.script === key))) // the switcher may sit in the side panel, outside the piece
   })
+  justify() // each script has its own width
   fitColumns()
 }
 
@@ -164,8 +166,9 @@ function applyTranslation() {
   const on = trOn()
   document.querySelectorAll<HTMLElement>(".piece").forEach((piece) => {
     piece.classList.toggle("show-tr", on)
-    piece.querySelectorAll<HTMLButtonElement>("button[data-translate]").forEach((b) => b.setAttribute("aria-pressed", String(on)))
   })
+  document.querySelectorAll<HTMLButtonElement>("button[data-translate]").forEach((b) => b.setAttribute("aria-pressed", String(on)))
+  justify() // the width of the poem depends on whether the English is open
   fitColumns()
 }
 function toggleTranslation() {
