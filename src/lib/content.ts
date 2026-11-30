@@ -72,4 +72,5 @@ export function firstLinesOf(e: Piece): { key: Variant["key"]; lang: string; tex
   const scripts = vs.filter((v) => v.key !== "english")
   return (scripts.length ? scripts : vs).map((v) => ({ key: v.key, lang: v.lang, text: trimEnd(toLines(v.text).find((l) => !l.gap)?.text ?? "") })).filter((v) => v.text)
 }
+export const fmtLong = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) // 26 November 2026
 export const fmtMonth = (d: Date) => `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`

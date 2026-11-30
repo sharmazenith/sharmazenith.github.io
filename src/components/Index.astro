@@ -1,11 +1,12 @@
 ---
 // The index of first lines: Elsewhere's front door and each category page.
 import { SECTION } from "../config"
-import { TYPES, segOf, hrefOf, firstLinesOf, firstSentence, fmtMonth, type Piece, type Seg } from "../lib/content"
+import { TYPES, segOf, hrefOf, firstLinesOf, firstSentence, fmtLong, type Piece, type Seg } from "../lib/content"
 
 interface Props { filter: "all" | Seg; all: Piece[]; list: Piece[]; empty?: string }
 const { filter, all, list, empty } = Astro.props
-const title = (e: Piece) => (e.data.type === "quote" ? e.data.attribution : e.data.title)
+// the list shows each piece by its title and date; a piece with no title (a quote, or an untitled shayari) shows its first line instead
+const title = (e: Piece) => (e.data.type === "quote" ? undefined : e.data.title)
 const prose = (e: Piece) => e.data.type === "note" || e.data.type === "essay"
 const count = (k: string) => all.filter((p) => p.data.type === k).length
 ---
@@ -17,21 +18,21 @@ const count = (k: string) => all.filter((p) => p.data.type === k).length
       : <a href={`/${SECTION.slug}/${t.seg}/`} aria-current={filter === t.seg ? "page" : undefined}>{t.label}</a>)}
   </nav>
   {list.length === 0 ? <p class="ix-empty">{empty ?? "Nothing here yet. Soon."}</p> : (<>
-    <p class="ix-label">First lines</p>
-    <ul class="first-lines">
+    <ul class="first-lines" aria-label="Writing">
       {list.map((e) => {
         const name = title(e)
         return (
           <li>
             <a href={hrefOf(e)} data-slug={e.id} data-scripted>
               <span class="fl-line">
-                {prose(e)
+                {name
+                  ? <span class="fl-name">{name}</span>
+                  : prose(e)
                   ? <span>{firstSentence(e.body)}</span>
                   : firstLinesOf(e).map((v) => <span class="var" data-script={v.key} lang={v.lang} dir={v.lang === "ur" ? "rtl" : undefined}>{v.text}</span>)}
               </span>
               <span class="fl-meta">
-                {name && <span class="fl-title">{name}</span>}
-                <span class="fl-date">{fmtMonth(e.data.date)}</span>
+                <span class="fl-date">{fmtLong(e.data.date)}</span>
               </span>
             </a>
           </li>
