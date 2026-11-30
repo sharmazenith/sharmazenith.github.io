@@ -2,7 +2,7 @@
 import { render } from "astro:content"
 import { SECTION } from "../config"
 import { getImage } from "astro:assets"
-import { variantsOf, fmtDay, hrefOf, segOf, stanzasOf, labelOf, wordsOf, TYPES, type Piece } from "../lib/content"
+import { variantsOf, fmtDay, hrefOf, segOf, stanzasOf, labelOf, wordsOf, fmtLong, TYPES, type Piece } from "../lib/content"
 
 interface Props { entry: Piece; prev?: Piece; next?: Piece }
 const { entry, prev, next } = Astro.props
@@ -32,15 +32,13 @@ const postcards = import.meta.glob<{ default: ImageMetadata }>("../assets/postca
 const picture = entry.data.photo ? Object.entries(postcards).find(([k]) => k.endsWith(`/${entry.data.photo}`))?.[1].default : undefined
 const shots = picture ? await Promise.all([160, 320, 480].map((w) => getImage({ src: picture, width: w, height: Math.round(w * 1.36), fit: "cover", position: "center", quality: 88, format: "jpeg" }))) : []
 const words = type === "shayari" ? wordsOf(entry) : []
-const card = shots.length || words.length || type === "shayari"
-  ? { photo: shots.length ? { src: shots[0].src, srcset: shots.map((s, i) => `${s.src} ${i + 1}x`).join(", ") } : null, pen: type === "shayari", words }
-  : null
+const card = { photo: shots.length ? { src: shots[0].src, srcset: shots.map((s, i) => `${s.src} ${i + 1}x`).join(", ") } : null, pen: type === "shayari", words, caption: { title: title ?? "", date: fmtLong(date) } } // the postcard's handwritten note: the title and the date
 const hasControls = scripts.length > 1 || !!en
 ---
-<article class="piece" data-type={segOf(type)} data-slug={entry.id} data-card={card ? JSON.stringify(card) : undefined}>
+<article class="piece" data-type={segOf(type)} data-slug={entry.id} data-card={JSON.stringify(card)}>
   <a class="back" href={`/${SECTION.slug}/`}>← Elsewhere</a>
   {title && <h1 class="ptitle">{title}</h1>}
-  <p class="rmeta">{kind} · {fmtDay(date)}</p>
+  <p class="rmeta">{fmtDay(date)}</p>
   {prose ? (
     <div class="body-text" lang={entry.data.lang}>{Content && <Content />}</div>
   ) : (<>
@@ -59,7 +57,7 @@ const hasControls = scripts.length > 1 || !!en
               <p class={`st var${v.key === startKey ? " on" : ""}`} data-script={v.key} lang={v.lang} dir={v.lang === "ur" ? "rtl" : undefined} aria-hidden={v.key === startKey ? undefined : "true"} set:html={misras(st[v.key][i])} />
             ))}
           </div>
-          {en && tr[i] && <div class="tr"><div><p lang="en" set:html={penHtml(tr[i])} /></div></div>}
+          {en && tr[i] && <div class="tr"><div><p lang="en" set:html={misras(tr[i])} /></div></div>}
         </div>
       ))}
     </div>

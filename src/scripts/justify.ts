@@ -11,11 +11,31 @@ const SHORT_BELOW = 0
 const MIN_GAP_EM = 0.3
 const MIN_SIZE = 14
 
+/* The poem sits on the middle of the page (between the left edge of the rail and the right edge of the panel), not on the middle of its own column,
+   which is pulled left by the panel. It is nudged across by the difference, but never closer to the panel than 32px. */
+function centre(piece: HTMLElement) {
+  const cols = document.querySelector<HTMLElement>(".cols"), card = document.querySelector<HTMLElement>(".card"), cell = piece.querySelector<HTMLElement>(".cell")
+  piece.style.removeProperty("--nudge")
+  if (!cols || !card || !cell || innerWidth < 1024 || piece.dataset.cols === "2" || document.documentElement.hasAttribute("data-writing")) return
+  const c = cols.getBoundingClientRect(), room = piece.getBoundingClientRect(), w = cell.getBoundingClientRect().width
+  if (!card.offsetParent) return
+  const frame = (c.left + 32 + c.right - 32) / 2, mid = (room.left + room.right) / 2
+  const nudge = Math.max(0, Math.min(frame - mid, card.getBoundingClientRect().left - 32 - (mid + w / 2)))
+  piece.style.setProperty("--nudge", `${Math.round(nudge)}px`)
+}
+
 export function justify(scope: ParentNode = document) {
   scope.querySelectorAll<HTMLElement>('.piece[data-type="shayari"]').forEach((piece) => {
+    centre(piece)
     const all = [...piece.querySelectorAll<HTMLElement>("p.st")]
     if (piece.dataset.cols === "2") { all.forEach((p) => { p.removeAttribute("data-fit"); p.style.removeProperty("--fit"); p.style.removeProperty("--w"); p.querySelectorAll(".misra").forEach((l) => l.removeAttribute("data-short")) }); return }
     const avail = piece.getBoundingClientRect().width
+    // With the English open, the longest line of the script or of the English, whichever is longer, is the width of the whole poem:
+    // the script lines and the English lines are all stretched to it.
+    const showTr = piece.classList.contains("show-tr")
+    const enLines = [...piece.querySelectorAll<HTMLElement>(".tr .misra")]
+    const enMax = showTr ? Math.max(0, ...enLines.map((l) => { l.style.cssText = "width:max-content;text-align-last:auto"; const w = l.getBoundingClientRect().width; l.style.cssText = ""; return w })) : 0
+    const widths = new Map<string, number>()
     const groups = new Map<string, HTMLElement[]>()
     all.forEach((p) => { const k = p.dataset.script ?? ""; groups.set(k, [...(groups.get(k) ?? []), p]) })
     groups.forEach((ps) => {
@@ -32,7 +52,9 @@ export function justify(scope: ParentNode = document) {
         ps.forEach((p) => p.style.setProperty("--fit", `${size}px`))
         nat = natural(); W = Math.max(...nat, 1)
       }
-      ps.forEach((p) => p.style.setProperty("--w", `${W}px`)) // one width for every sher of this script: the longest line of the poem
+      const poem = Math.max(W, enMax)
+      widths.set(ps[0].dataset.script ?? "", poem)
+      ps.forEach((p) => p.style.setProperty("--w", `${poem}px`)) // one width for every sher of this script: the longest line of the poem (or of the English, when it is open)
       // short is decided per sher (one p.st), so a sher is either fully justified or fully centered:
       // short = a line under 70% of the poem width, or a line whose stretched gaps would pass 2em
       let k = 0
@@ -40,12 +62,15 @@ export function justify(scope: ParentNode = document) {
         const mine = [...p.querySelectorAll<HTMLElement>(".misra")], from = k; k += mine.length
         const short = mine.some((l, n) => {
           const words = (l.textContent ?? "").trim().split(/\s+/).length // split on whitespace only: faiz-e-aam is one word
-          const gap = words > 1 ? (W - nat[from + n]) / (words - 1) / size + MIN_GAP_EM : 0 // in em; nat already holds the 0.3em minimum
-          return nat[from + n] < SHORT_BELOW * W || gap > MAX_GAP_EM
+          const gap = words > 1 ? (poem - nat[from + n]) / (words - 1) / size + MIN_GAP_EM : 0 // in em; nat already holds the 0.3em minimum
+          return nat[from + n] < SHORT_BELOW * poem || gap > MAX_GAP_EM
         })
         mine.forEach((l) => { if (short) l.setAttribute("data-short", ""); else l.removeAttribute("data-short") })
       })
     })
+    // the English takes the width of the script on show
+    const wOn = widths.get(piece.querySelector<HTMLElement>("p.st.on")?.dataset.script ?? "")
+    piece.querySelectorAll<HTMLElement>(".tr p").forEach((p) => { if (wOn) p.style.setProperty("--w", `${wOn}px`); else p.style.removeProperty("--w") })
   })
 }
 
