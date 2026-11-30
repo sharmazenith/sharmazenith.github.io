@@ -186,6 +186,12 @@ document.addEventListener("click", (e) => {
   if (t.closest(".switcher button[data-translate]")) toggleTranslation()
 })
 
+/* Every shayari opens plain: Roman, no English. The reader's choice (Devanagari, English) holds while they are on that piece, and is dropped when a piece page loads. */
+function openPlain() {
+  if (!document.querySelector('.piece[data-type="shayari"]')) return
+  try { localStorage.removeItem(SCRIPT); localStorage.removeItem(TRANSLATION) } catch { /* nothing remembered to drop */ }
+}
+
 /* keys on a piece page: left and right for prev and next, T for English, Esc back to the index */
 document.addEventListener("keydown", (e) => {
   if (root.dataset.section !== "elsewhere" || !document.querySelector(".piece")) return
@@ -261,12 +267,14 @@ document.addEventListener("astro:before-preparation", () => {
 document.addEventListener("astro:after-swap", () => {
   const mid = document.getElementById("middle")
   if (mid) mid.scrollTop = 0
+  openPlain()
   applyScript() // before first paint, so a remembered script never flashes the wrong one
   applyTranslation()
   refresh() // the index highlight, filters and selected row are right in the very first frame of the new page, not filled in after it
 })
 document.addEventListener("astro:page-load", () => placeBar(true)) // only the nav underline slides after the swap
 
+openPlain()
 update(false)
 addEventListener("resize", () => placeBar(false))
 document.fonts?.ready.then(() => placeBar(false))
