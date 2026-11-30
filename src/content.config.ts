@@ -18,6 +18,8 @@ const elsewhere = defineCollection({
     devanagari: z.string().optional(),
     roman: z.string().optional(),
     english: z.string().optional(),
+    photo: z.string().optional(), // the postcard picture for this piece: a file in src/assets/postcards
+    words: z.string().optional(), // shayari: one word per line as "Devanagari | Roman | English"
   }),
 })
 

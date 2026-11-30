@@ -1,0 +1,55 @@
+/* Shayari lines, Rekhta style: every line of a poem is stretched to the width of its longest line, so both edges run straight.
+   The stretching itself is CSS (text-align-last: justify on each .misra, with at least 0.3em between words). This script does three small jobs:
+   1. Short-line guard, decided per sher: if either line is under 70% of the poem width, or would need a gap wider than two ems, both lines of that sher are centered at their natural width instead of stretched.
+   2. Fit: if the longest line is wider than the column, the type is scaled down (never below 14px) until it fits; the gap stays proportional.
+   3. If even 14px will not fit (a phone, a long line), the poem is left as plain centered text that wraps.
+   Each script (Devanagari, Roman) is measured on its own, shown or not, so switching scripts needs no re-measure. */
+const MAX_GAP_EM = 2
+const SHORT_BELOW = 0.7 // a line narrower than this share of the poem width is short
+const MIN_GAP_EM = 0.3
+const MIN_SIZE = 14
+
+export function justify(scope: ParentNode = document) {
+  scope.querySelectorAll<HTMLElement>('.piece[data-type="shayari"]').forEach((piece) => {
+    const all = [...piece.querySelectorAll<HTMLElement>("p.st")]
+    if (piece.dataset.cols === "2") { all.forEach((p) => { p.removeAttribute("data-fit"); p.style.removeProperty("--fit"); p.querySelectorAll(".misra").forEach((l) => l.removeAttribute("data-short")) }); return }
+    const avail = piece.getBoundingClientRect().width
+    const groups = new Map<string, HTMLElement[]>()
+    all.forEach((p) => { const k = p.dataset.script ?? ""; groups.set(k, [...(groups.get(k) ?? []), p]) })
+    groups.forEach((ps) => {
+      const lines = ps.flatMap((p) => [...p.querySelectorAll<HTMLElement>(".misra")])
+      const base = parseFloat(getComputedStyle(ps[0]).fontSize) || 17
+      // measure at the natural size in justified mode (data-fit on), unstretched and unwrapped
+      ps.forEach((p) => { p.dataset.fit = ""; p.style.removeProperty("--fit") })
+      const natural = () => lines.map((l) => { l.style.cssText = "width:max-content;text-align-last:auto"; const w = l.getBoundingClientRect().width; l.style.cssText = ""; return w })
+      let nat = natural(), W = Math.max(...nat, 1)
+      let size = parseFloat(getComputedStyle(ps[0]).fontSize) || base
+      if (W > avail) { // too wide: scale the type down, gaps and all, so the longest line just fits
+        size = Math.floor(size * (avail / W) * 100) / 100
+        if (size < MIN_SIZE) { ps.forEach((p) => { p.removeAttribute("data-fit"); p.style.removeProperty("--fit") }); lines.forEach((l) => l.removeAttribute("data-short")); return }
+        ps.forEach((p) => p.style.setProperty("--fit", `${size}px`))
+        nat = natural(); W = Math.max(...nat, 1)
+      }
+      // short is decided per sher (one p.st), so a sher is either fully justified or fully centered:
+      // short = a line under 70% of the poem width, or a line whose stretched gaps would pass 2em
+      let k = 0
+      ps.forEach((p) => {
+        const mine = [...p.querySelectorAll<HTMLElement>(".misra")], from = k; k += mine.length
+        const short = mine.some((l, n) => {
+          const words = (l.textContent ?? "").trim().split(/\s+/).length // split on whitespace only: faiz-e-aam is one word
+          const gap = words > 1 ? (W - nat[from + n]) / (words - 1) / size + MIN_GAP_EM : 0 // in em; nat already holds the 0.3em minimum
+          return nat[from + n] < SHORT_BELOW * W || gap > MAX_GAP_EM
+        })
+        mine.forEach((l) => { if (short) l.setAttribute("data-short", ""); else l.removeAttribute("data-short") })
+      })
+    })
+  })
+}
+
+let queued = false
+const later = () => { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; justify() }) }
+addEventListener("resize", later)
+document.addEventListener("astro:after-swap", () => justify()) // before the first paint of the new page, so the verse never visibly re-settles
+document.addEventListener("astro:page-load", later)
+if (document.readyState !== "loading") justify()
+void document.fonts?.ready.then(later)

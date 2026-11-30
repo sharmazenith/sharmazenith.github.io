@@ -128,6 +128,14 @@ html[data-section="elsewhere"] .rail-writing { display: block; }
 /* the whole portrait, uncropped, at its own proportions */
 .avatar { display: block; width: 144px; height: auto; margin-bottom: 22px; }
 .name { font: var(--type-body); color: var(--fg); }
+/* the postcard follows the piece (scripts/card.ts): the picture, the name and the words change with one soft fade */
+.polaroid .avatar, .card .name, .card .tag, .card .gloss, .card .write, .card .links, .card .latest { transition: opacity .28s ease; }
+.gloss { margin-top: 18px; display: grid; gap: 7px; list-style: none; padding: 0; }
+.gloss[hidden] { display: none; }
+.gloss li { font: var(--type-body); line-height: 1.35; text-wrap: pretty; }
+.g-w { color: var(--fg); }
+.g-w[lang="hi"] { font-family: var(--font-read-dev); }
+.g-m { margin-left: 4px; font-size: 13px; color: var(--muted); }
 .tag span { display: block; } /* one sentence per line */
 .tag { margin-top: 8px; font: var(--type-body); color: var(--soft); text-wrap: pretty; }
 .write { position: relative; display: block; margin-top: 8px; font: var(--type-body); }
@@ -412,10 +420,13 @@ dl { margin: 0; }
 /* =====================================================================================
    Elsewhere: the Home shell (list on the left, reading column in the middle, photo card on the right), a compact left-aligned reading column.
    ===================================================================================== */
+/* the reveal when you switch script or open the English: the old words soften away, then the new ones come up out of a soft focus, a sher at a time.
+   Slow enough to feel unhurried, with an ease that starts gently and settles; nothing moves sideways or up and down. */
+html[data-section="elsewhere"] { --veil-in: 1.1s; --veil-out: .6s; --veil-wait: .22s; --veil-step: 60ms; --veil-blur: 5px; --veil-ease: cubic-bezier(.22, .61, .36, 1); --veil-ease-out: cubic-bezier(.4, 0, .6, 1); }
 html[data-section="elsewhere"] { --read-bg: var(--bg); --read-fg: var(--fg); --read-muted: var(--muted); --read-line: var(--line); }
 html[data-section="elsewhere"][data-theme="dark"] { --read-fg: var(--soft); }
 html[data-section="elsewhere"] .cols { --faint: color-mix(in srgb, var(--muted) 62%, transparent); }
-html[data-section="elsewhere"] .room { max-width: none; }
+html[data-section="elsewhere"] .room { max-width: none; display: flow-root; } /* flow-root keeps a child's top margin inside the box: otherwise the room starts lower on the list than on a piece, and the old page's snapshot jumps up as the transition begins */
 html[data-section="elsewhere"] .piece { margin-top: 0; }
 html[data-section="elsewhere"] :focus-visible { outline: 1px solid var(--read-fg); outline-offset: 5px; }
 html[data-section="elsewhere"] .write-entry:not([hidden]) { display: block; margin-bottom: 18px; color: var(--muted); font: var(--type-small); text-transform: uppercase; letter-spacing: var(--track-small); }
@@ -435,8 +446,8 @@ html[data-section="elsewhere"] .write-entry:hover { color: var(--fg); }
 .first-lines a { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 24px; padding: 9px 0; color: var(--read-fg); transition: opacity .25s ease; }
 .first-lines:hover a:not(:hover) { opacity: .38; }
 .fl-line { display: grid; font: 400 18.5px/1.5 var(--font); letter-spacing: 0; text-wrap: pretty; }
-.fl-line .var { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity .45s ease, visibility 0s linear .45s; }
-.fl-line .var.on { opacity: 1; visibility: visible; transition: opacity .45s ease, visibility 0s; }
+.fl-line .var { grid-area: 1 / 1; opacity: 0; filter: blur(var(--veil-blur)); visibility: hidden; transition: opacity var(--veil-out) var(--veil-ease-out), filter var(--veil-out) var(--veil-ease-out), visibility 0s linear var(--veil-out); }
+.fl-line .var.on { opacity: 1; filter: none; visibility: visible; transition: opacity var(--veil-in) var(--veil-ease) var(--veil-wait), filter var(--veil-in) var(--veil-ease) var(--veil-wait), visibility 0s; }
 .fl-line .var[lang="hi"] { font-family: var(--font-read-dev); }
 .fl-line > span:not(.var) { grid-area: 1 / 1; }
 .fl-meta { display: flex; gap: 10px; font: 400 13px/1.4 var(--font); letter-spacing: 0; white-space: nowrap; color: var(--read-muted); }
@@ -460,17 +471,69 @@ html[data-section="elsewhere"] .sw-dot { color: var(--faint); font: 400 14px/1 v
 html[data-section="elsewhere"] .stack { display: block; margin-top: 28px; }
 html[data-section="elsewhere"] .sher { margin-bottom: 1.15em; text-align: left; }
 html[data-section="elsewhere"] .cell { display: grid; }
-html[data-section="elsewhere"] .cell > .var { grid-area: 1 / 1; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .45s ease, visibility 0s linear .45s; }
-html[data-section="elsewhere"] .cell > .var.on { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .45s ease, visibility 0s; }
+html[data-section="elsewhere"] .cell > .var { grid-area: 1 / 1; opacity: 0; filter: blur(var(--veil-blur)); visibility: hidden; pointer-events: none; transition: opacity var(--veil-out) var(--veil-ease-out), filter var(--veil-out) var(--veil-ease-out), visibility 0s linear var(--veil-out); }
+html[data-section="elsewhere"] .cell > .var.on { opacity: 1; filter: none; visibility: visible; pointer-events: auto; transition: opacity var(--veil-in) var(--veil-ease) calc(var(--veil-wait) + var(--i, 0) * var(--veil-step)), filter var(--veil-in) var(--veil-ease) calc(var(--veil-wait) + var(--i, 0) * var(--veil-step)), visibility 0s; }
 html[data-section="elsewhere"] .var p.st, html[data-section="elsewhere"] p.st { margin: 0; font-family: var(--font); font-weight: 400; font-size: 19px; line-height: var(--lh-verse); letter-spacing: 0; color: var(--read-fg); white-space: pre-line; text-align: left; text-wrap: pretty; hyphens: none; }
 html[data-section="elsewhere"] p.st[data-script="roman"] { font-size: 17px; line-height: var(--lh-verse); }
 html[data-section="elsewhere"] p.st[data-script="devanagari"] { font-family: var(--font-read-dev); font-size: 18px; line-height: var(--lh-dev); font-weight: 400; }
 html[data-section="elsewhere"] [data-type="quotes"] p.st { font-size: 21px; }
+/* shayari, after rekhta.org: each sher a justified two-line block on one centered axis, a line height of twice the size, 24px between shers,
+   a heavy serif title, a black sans caps line, a light italic serif verse. Devanagari stays Noto Sans Devanagari. No hover effects on the verse.
+   Before scripts run, and with scripts off, the verse is plain centered text. */
+html[data-section="elsewhere"] .piece[data-type="shayari"] :is(.ptitle, .rmeta, .attr, .tr p) { text-align: center; }
+html[data-section="elsewhere"] .piece[data-type="shayari"] .ptitle { font: 900 24px/1.3 "Merriweather", Georgia, serif; text-wrap: balance; }
+html[data-section="elsewhere"] .piece[data-type="shayari"] .rmeta { margin-top: 14px; font: 900 11px/1.4 "Lato", var(--font); letter-spacing: .16em; }
+html[data-section="elsewhere"] .piece[data-type="shayari"] .switcher { justify-content: center; margin: 20px 0 0; }
+html[data-section="elsewhere"] .piece[data-type="shayari"] .stack { margin-top: 32px; }
+html[data-section="elsewhere"] .piece[data-type="shayari"] .sher { margin-bottom: 24px; text-align: center; }
+html[data-section="elsewhere"] .piece[data-type="shayari"] .cell { justify-items: center; }
+html[data-section="elsewhere"] .piece[data-type="shayari"] p.st { font: 300 italic 15px/30px "Merriweather", Georgia, serif; text-align: center; text-wrap: balance; }
+html[data-section="elsewhere"] .piece[data-type="shayari"] p.st[data-script="devanagari"] { font: 400 normal 15px/30px var(--font-read-dev); }
+/* the least gap between two words is 0.3em: the font's own space is 0.237em (Merriweather) or 0.25em (Devanagari), so a little is added to every space */
+html[data-section="elsewhere"] .piece[data-type="shayari"] .misra { display: block; word-spacing: .063em; }
+html[data-section="elsewhere"] .piece[data-type="shayari"] p.st[data-script="devanagari"] .misra { word-spacing: .05em; }
+html[data-section="elsewhere"] .piece[data-type="shayari"] .misra[data-short] { text-align-last: center; } /* the short-line guard: see scripts/justify.ts */
+html[data-section="elsewhere"] .piece[data-type="shayari"] .tr p { padding-top: 2px; font-size: 15px; line-height: 28px; }
+html[data-section="elsewhere"] .piece[data-type="shayari"] .end { margin: 40px auto 0; }
+@media (max-width: 767px) { html[data-section="elsewhere"] .piece[data-type="shayari"] .ptitle { font-size: 22px; } }
+/* one measure for the whole poem: the verse is a grid with a single column as wide as the longest line anywhere in it, and every line of every sher is
+   stretched (justified) to that width, so the left and right edges run straight from the first sher to the last. A line never wraps. Only the script on
+   show counts toward the width (the hidden ones and the English are 0 wide to the grid). On a wide screen this is always on; on a phone scripts/justify.ts
+   switches it on (data-fit) for a script when the longest line fits at 14px or more, shrinking the type (--fit) to make it fit; otherwise the lines wrap. */
+@media (min-width: 768px) {
+html[data-section="elsewhere"] .piece[data-type="shayari"] .stack { display: grid; grid-template-columns: max-content; justify-content: center; }
+html[data-section="elsewhere"] .piece[data-type="shayari"] .stack .cell { justify-items: center; } /* each script keeps the width of its own longest line and sits on the one centre axis, so switching scripts changes the words and nothing else */
+html[data-section="elsewhere"] .piece[data-type="shayari"] p.st { width: max-content; white-space: pre-line; text-wrap: nowrap; text-align: justify; text-align-last: justify; font-size: var(--fit, 17px); line-height: calc(var(--fit, 17px) * 2); }
+html[data-section="elsewhere"] .piece[data-type="shayari"] p.st[data-script="devanagari"] { font-size: var(--fit, 16px); line-height: calc(var(--fit, 17px) * 2); }
+html[data-section="elsewhere"] .piece[data-type="shayari"] .stack .tr { width: 0; min-width: 100%; }
+}
+@media (max-width: 767px) {
+html[data-section="elsewhere"] .piece[data-type="shayari"] .stack:has(p.st.on[data-fit]) { display: grid; grid-template-columns: max-content; justify-content: center; }
+html[data-section="elsewhere"] .piece[data-type="shayari"] .stack:has(p.st.on[data-fit]) .cell { justify-items: stretch; }
+html[data-section="elsewhere"] .piece[data-type="shayari"] p.st[data-fit] { white-space: pre-line; text-wrap: nowrap; text-align: justify; text-align-last: justify; font-size: var(--fit, 17px); line-height: calc(var(--fit, 17px) * 2); }
+html[data-section="elsewhere"] .piece[data-type="shayari"] p.st[data-fit][data-script="devanagari"] { font-size: var(--fit, 16px); line-height: calc(var(--fit, 16px) * 2); }
+html[data-section="elsewhere"] .piece[data-type="shayari"] p.st[data-fit]:not(.on) { width: 0; min-width: 100%; overflow: hidden; }
+html[data-section="elsewhere"] .piece[data-type="shayari"] .stack:has(p.st.on[data-fit]) .tr { width: 0; min-width: 100%; }
+  html[data-section="elsewhere"] .piece[data-type="shayari"] .stack:has(p.st.on[data-fit]) p.st:not(.on) { width: 0; min-width: 100%; overflow: hidden; } /* a script that is not fitted must not widen the column either */
+}
+/* the two-column reading (script left, English right) is a left-aligned, line for line layout; the sizes come from fitColumns() */
+@media (min-width: 768px) {
+  html[data-section="elsewhere"] .piece[data-type="shayari"][data-cols="2"] .stack { display: block; }
+  html[data-section="elsewhere"] .piece[data-type="shayari"][data-cols="2"] .sher { text-align: left; }
+  html[data-section="elsewhere"] .piece[data-type="shayari"][data-cols="2"] .cell { justify-items: stretch; }
+  html[data-section="elsewhere"] .piece[data-type="shayari"][data-cols="2"] p.st, html[data-section="elsewhere"] .piece[data-type="shayari"][data-cols="2"] p.st:not(.on) { width: auto; min-width: 0; text-align: left; text-align-last: auto; white-space: pre; font-size: var(--sz, 16px); line-height: var(--lh, 25px); }
+  html[data-section="elsewhere"] .piece[data-type="shayari"][data-cols="2"] p.st[data-script="devanagari"] { font-size: var(--sz, 16px); line-height: var(--lh, 25px); }
+  html[data-section="elsewhere"] .piece[data-type="shayari"][data-cols="2"] .misra { text-align-last: auto; word-spacing: 0; }
+  html[data-section="elsewhere"] .piece[data-type="shayari"][data-cols="2"] .tr { width: auto; min-width: 0; }
+  html[data-section="elsewhere"] .piece[data-type="shayari"][data-cols="2"] .tr p { text-align: left; padding: 0; line-height: var(--lh, 25px); font-size: var(--sz, 16px); }
+}
 /* English opens under each sher */
-html[data-section="elsewhere"] .tr { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .45s ease, opacity .35s ease; }
+html[data-section="elsewhere"] .tr { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows var(--veil-out) var(--veil-ease-out), opacity var(--veil-out) var(--veil-ease-out); }
 html[data-section="elsewhere"] .tr > div { overflow: hidden; }
 html[data-section="elsewhere"] .tr p { padding-top: 6px; font: 400 15px/var(--lh-prose) var(--font); letter-spacing: 0; color: var(--read-muted); text-align: left; text-wrap: pretty; white-space: pre-line; }
-html[data-section="elsewhere"] .piece.show-tr .tr { grid-template-rows: 1fr; opacity: 1; }
+html[data-section="elsewhere"] .piece.show-tr .tr { grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows var(--veil-in) var(--veil-ease) calc(var(--i, 0) * var(--veil-step)), opacity var(--veil-in) var(--veil-ease) calc(.15s + var(--i, 0) * var(--veil-step)); }
+html[data-section="elsewhere"] .tr p { filter: blur(var(--veil-blur)); transition: filter var(--veil-out) var(--veil-ease-out); }
+html[data-section="elsewhere"] .piece.show-tr .tr p { filter: none; transition: filter var(--veil-in) var(--veil-ease) calc(.15s + var(--i, 0) * var(--veil-step)); }
 /* two columns: script on the left, English on the right, line for line. --fl and --fr are set by fitColumns() so the longest line in each
    column just fits on one line; the line height is the same fixed value on both sides so the lines sit level. */
 @media (min-width: 768px) {
@@ -480,9 +543,9 @@ html[data-section="elsewhere"] .piece.show-tr .tr { grid-template-rows: 1fr; opa
   html[data-section="elsewhere"] .piece[data-cols="2"] .tr > div { overflow: visible; }
   html[data-section="elsewhere"] .piece[data-cols="2"] p.st { font-size: var(--sz, 16px); line-height: var(--lh, 25px); white-space: pre; text-wrap: nowrap; }
   html[data-section="elsewhere"] .piece[data-cols="2"] p.st[data-script="devanagari"] { font-size: var(--sz, 16px); line-height: var(--lh, 25px); }
-  html[data-section="elsewhere"] .piece[data-cols="2"] .tr p { padding: 0; font-size: var(--sz, 16px); line-height: var(--lh, 25px); white-space: pre; text-wrap: nowrap; color: var(--read-muted); animation: tr-in .45s var(--ease); }
+  html[data-section="elsewhere"] .piece[data-cols="2"] .tr p { padding: 0; font-size: var(--sz, 16px); line-height: var(--lh, 25px); white-space: pre; text-wrap: nowrap; color: var(--read-muted); animation: tr-in var(--veil-in) var(--veil-ease); }
 }
-@keyframes tr-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tr-in { from { opacity: 0; filter: blur(var(--veil-blur)); } to { opacity: 1; filter: none; } }
 html[data-section="elsewhere"] .attr { margin-top: 0; text-align: left; color: var(--read-muted); }
 /* notes and essays: left-aligned prose in a 600px column */
 html[data-section="elsewhere"] .body-text { max-width: none; margin: 28px 0 0; font-family: var(--font); font-weight: 400; font-size: 18px; line-height: var(--lh-prose); letter-spacing: 0; color: var(--read-fg); text-wrap: pretty; text-align: left; }
@@ -505,6 +568,7 @@ html[data-section="elsewhere"] .pager [data-dir="next"] { text-align: right; }
 ::view-transition-group(elsewhere-room) { animation: none; }
 .room-soft { animation: roomIn .4s cubic-bezier(.2,.7,.2,1) both; }
 @media (prefers-reduced-motion: reduce) {
+  html[data-section="elsewhere"] { --veil-blur: 0px; --veil-in: .01s; --veil-out: .01s; --veil-wait: 0s; --veil-step: 0s; }
   html[data-section="elsewhere"] .cell > .var, html[data-section="elsewhere"] .tr, .fl-line .var { transition: none; }
   ::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) { animation: none !important; }
 }
@@ -689,6 +753,20 @@ html[data-writing] .editor[data-kind="single"] .ed-cols { grid-template-columns:
 html[data-writing] .editor[data-kind="single"] .ed-l { display: none; }
 html[data-writing] .editor[data-kind="single"] textarea { font-size: 17px; line-height: var(--lh-prose); min-height: 55vh; }
 html[data-writing] .editor[data-kind="single"] textarea[lang="hi"] { font-size: 17px; line-height: var(--lh-dev); }
+/* the words of a shayari: a small dictionary for the postcard, under the verse */
+html[data-writing] .ed-words { max-width: 720px; margin-top: 40px; }
+html[data-writing] .ed-words[hidden] { display: none; }
+html[data-writing] .ed-w-list { display: grid; gap: 4px; }
+html[data-writing] .ed-w-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr) 24px; gap: 0 20px; align-items: baseline; }
+html[data-writing] .ed-w-row input { padding: 6px 0; border-bottom: 1px solid transparent; font: 400 15px/1.5 var(--font); transition: border-color .3s ease; }
+html[data-writing] .ed-w-row input[lang="hi"] { font-family: "Noto Sans Devanagari", var(--font); font-size: 14px; }
+html[data-writing] .ed-w-row input:hover, html[data-writing] .ed-w-row input:focus { border-bottom-color: var(--line); }
+html[data-writing] .ed-w-x { color: var(--muted); font: 400 18px/1 var(--font); opacity: 0; transition: opacity .3s ease, color .2s ease; }
+html[data-writing] .ed-w-row:hover .ed-w-x, html[data-writing] .ed-w-x:focus-visible { opacity: .7; }
+html[data-writing] .ed-w-x:hover { color: var(--fg); opacity: 1; }
+html[data-writing] .ed-w-add { margin-top: 10px; padding: 4px 0; color: var(--muted); font: 400 13px/1.4 var(--font); transition: color .2s ease; }
+html[data-writing] .ed-w-add:hover { color: var(--fg); }
+@media (max-width: 767px) { html[data-writing] .ed-w-row { grid-template-columns: 1fr 1fr 24px; } html[data-writing] .ed-w-row .w-en { grid-column: 1 / 3; grid-row: 2; } }
 html[data-writing] .ed-attr { display: block; max-width: 720px; margin-top: 24px; }
 html[data-writing] .ed-attr[hidden] { display: none; }
 html[data-writing] .ed-attr input { font: 400 15px/1.5 var(--font); }

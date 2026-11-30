@@ -1,4 +1,5 @@
 import { getChoice, setChoice, preload, tick } from "./typing"
+import { justify } from "./justify"
 // Admin only: write, edit, unpublish. Nothing here is visible to visitors; it all hangs off a signed token
 // that only exists in this browser after signing in at /admin/login. The Worker re-checks every call.
 
@@ -14,7 +15,7 @@ const tpl = document.getElementById("editor-tpl") as HTMLTemplateElement
 type Lang = "hi" | "ur" | "en"
 type Type = "shayari" | "note" | "essay" | "quote"
 const BOXES = ["devanagari", "roman", "english"] as const
-interface Fields { type: Type; lang: Lang; date: string; title: string; attribution: string; devanagari: string; roman: string; english: string; draft?: boolean }
+interface Fields { type: Type; lang: Lang; date: string; title: string; attribution: string; devanagari: string; roman: string; english: string; words: string; photo: string; draft?: boolean }
 const PRIMARY: Record<Lang, "devanagari" | "roman" | "english"> = { hi: "devanagari", ur: "roman", en: "english" }
 const SEG: Record<Type, string> = { shayari: "shayari", note: "notes", essay: "essays", quote: "quotes" }
 
@@ -55,7 +56,7 @@ function explain(r: { status: number; data: any }): string {
 
 /* ---------- the editor ---------- */
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date()) // YYYY-MM-DD, Chicago time
-const blank = (): Fields => ({ type: "shayari", lang: "hi", date: today(), title: "", attribution: "", devanagari: "", roman: "", english: "" })
+const blank = (): Fields => ({ type: "shayari", lang: "hi", date: today(), title: "", attribution: "", devanagari: "", roman: "", english: "", words: "", photo: "" })
 let ed: HTMLFormElement | null = null
 let mode: { kind: "new" } | { kind: "edit"; slug: string; sha: string } = { kind: "new" }
 
@@ -68,11 +69,15 @@ function read(): Fields {
   return {
     type: on("type") as Type, lang: on("lang") as Lang, date: input("date").value, title: input("title").value,
     attribution: input("attribution").value, devanagari: input("devanagari").value, roman: input("roman").value, english: input("english").value,
+    words: readWords(), photo: input("photo").value,
   }
 }
 function write(f: Fields) {
   for (const [name, val] of [["type", f.type], ["lang", f.lang]] as const) seg(name).querySelectorAll<HTMLElement>("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.val === val)))
   for (const k of ["date", "title", "attribution", "devanagari", "roman", "english"] as const) input(k).value = f[k] ?? ""
+  input("photo").value = f.photo ?? ""
+  drawWords(f.words ?? "")
+  syncPhoto()
   layout()
 }
 /* a shayari shows all three boxes; a note or a quote shows one box, in the language chosen. The type also decides the attribution line and the title hint. */
@@ -83,6 +88,7 @@ function layout() {
   ed!.dataset.kind = verse ? "verse" : "single"
   for (const k of BOXES) ed!.querySelector<HTMLElement>(`[data-var="${k}"]`)!.hidden = !verse && k !== PRIMARY[f.lang]
   ed!.querySelector<HTMLElement>("[data-quote]")!.hidden = f.type !== "quote"
+  ed!.querySelector<HTMLElement>("[data-words]")!.hidden = !verse
   const source = f.devanagari.trim() || f.roman.trim()
   const tr = ed!.querySelector<HTMLButtonElement>('[data-act="translate"]')!
   tr.hidden = !verse
@@ -130,6 +136,74 @@ function initDate() {
     const go = b.dataset.cal
     if (go === "prev" || go === "next") { const n = new Date(calView.y, calView.m + (go === "next" ? 1 : -1), 1); calView = { y: n.getFullYear(), m: n.getMonth() }; drawCal() }
     else if (go === "today") { const t = new Date(); calView = { y: t.getFullYear(), m: t.getMonth() }; input("date").value = isoOf(t.getFullYear(), t.getMonth(), t.getDate()); input("date").dispatchEvent(new Event("input", { bubbles: true })); syncDate(); window.setTimeout(closePops, 220) }
+  })
+}
+
+/* The words of a shayari: a small dictionary for the postcard. Each row is the Devanagari word, the Roman word and its English meaning.
+   The rows are drawn from, and written back to, one hidden field of "Devanagari | Roman | English" lines. */
+function wordRow(dev = "", rom = "", en = ""): HTMLElement {
+  const row = document.createElement("div"); row.className = "ed-w-row"
+  const mk = (cls: string, ph: string, v: string, lang?: string) => { const i = document.createElement("input"); i.type = "text"; i.className = cls; i.placeholder = ph; i.value = v; i.autocomplete = "off"; i.spellcheck = false; i.setAttribute("aria-label", ph); if (lang) i.lang = lang; return i }
+  const x = document.createElement("button"); x.type = "button"; x.className = "ed-w-x"; x.setAttribute("aria-label", "Remove this word"); x.textContent = "×"
+  row.append(mk("w-dev", "हिन्दी", dev, "hi"), mk("w-rom", "Roman", rom), mk("w-en", "Meaning", en, "en"), x)
+  return row
+}
+function readWords(): string {
+  return [...(ed?.querySelectorAll<HTMLElement>(".ed-w-row") ?? [])]
+    .map((r) => [".w-dev", ".w-rom", ".w-en"].map((s) => r.querySelector<HTMLInputElement>(s)!.value.replace(/[|\n]/g, " ").trim()))
+    .filter((p) => p.some(Boolean)).map((p) => p.join(" | ")).join("\n")
+}
+function drawWords(text: string) {
+  const list = ed?.querySelector<HTMLElement>("[data-words-list]"); if (!list) return
+  const rows = text.split("\n").map((l) => l.split("|").map((x) => x.trim())).filter((p) => p.some(Boolean))
+    .map((p) => (p.length >= 3 ? wordRow(p[0], p[1], p.slice(2).join(" | ")) : wordRow("", p[0], p[1] ?? "")))
+  list.replaceChildren(...(rows.length ? rows : [wordRow()]))
+}
+function initWords() {
+  const list = ed!.querySelector<HTMLElement>("[data-words-list]")!
+  drawWords(input("words").value)
+  ed!.querySelector("[data-words-add]")!.addEventListener("click", () => { const r = wordRow(); list.append(r); r.querySelector<HTMLInputElement>(".w-dev")!.focus() })
+  list.addEventListener("click", (e) => {
+    const x = (e.target as Element).closest(".ed-w-x"); if (!x) return
+    x.parentElement!.remove(); if (!list.children.length) list.append(wordRow())
+    input("words").value = readWords(); ed!.dispatchEvent(new Event("input", { bubbles: true }))
+  })
+  list.addEventListener("keydown", (e) => { // Enter on the last meaning starts the next word
+    const t = e.target as HTMLInputElement
+    if ((e as KeyboardEvent).key === "Enter" && t.classList.contains("w-en")) { e.preventDefault(); if (t.closest(".ed-w-row") === list.lastElementChild && t.value.trim()) { const r = wordRow(); list.append(r); r.querySelector<HTMLInputElement>(".w-dev")!.focus() } }
+  })
+}
+
+/* The postcard photo: chosen here, shrunk in the browser to a postcard-sized JPEG, and sent with the piece. The Worker saves it next to the piece. */
+let photoData: string | null = null
+function syncPhoto() {
+  if (!ed) return
+  const name = input("photo").value
+  const label = ed.querySelector<HTMLElement>("[data-photo-label]"), clear = ed.querySelector<HTMLElement>('[data-photo="clear"]')
+  if (label) label.textContent = photoData ? "New photo ready" : name ? "Has its own photo" : "The usual one"
+  if (clear) clear.hidden = !photoData && !name
+}
+function shrink(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image()
+    img.onload = () => {
+      const s = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement("canvas")
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s)
+      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height)
+      URL.revokeObjectURL(url); resolve(c.toDataURL("image/jpeg", 0.86))
+    }
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("That file is not a picture I can read.")) }
+    img.src = url
+  })
+}
+function initPhoto() {
+  photoData = null; syncPhoto()
+  const file = ed!.querySelector<HTMLInputElement>("[data-photo-file]")!
+  ed!.querySelector('[data-photo="pick"]')!.addEventListener("click", () => file.click())
+  ed!.querySelector('[data-photo="clear"]')!.addEventListener("click", () => { photoData = null; input("photo").value = ""; file.value = ""; syncPhoto(); ed!.dispatchEvent(new Event("input", { bubbles: true })) })
+  file.addEventListener("change", async () => {
+    const f = file.files?.[0]; if (!f) return
+    try { photoData = await shrink(f); syncPhoto(); ed!.dispatchEvent(new Event("input", { bubbles: true })) } catch (e) { msg((e as Error).message) }
   })
 }
 
@@ -206,11 +280,8 @@ const msg = (text: string, link?: { href: string; label: string }) => {
 }
 
 /* the exact published markup, built from the fields (textContent only, so nothing typed can become HTML) */
-// the poet's pen name, Ziist, is set in italics wherever it appears
-const PEN = /(\bz+i+st\b|(?:\u095B|\u091C\u093C?)[\u093F\u0940]\u0938\u094D\u0924)/gi
-function pen(p: HTMLElement, text: string) {
-  text.split(PEN).forEach((part, i) => { if (i % 2) { const m = document.createElement("em"); m.className = "pen"; m.textContent = part; p.append(m) } else if (part) p.append(part) })
-}
+// a line is shown exactly as written; the pen name is not italicised for you
+function pen(p: HTMLElement, text: string) { p.append(text) }
 /* The same markdown the published page understands, for Preview: # headings, - and 1. lists, > quotes, **bold**, and *italic* or _italic_.
    Built from DOM nodes (never innerHTML), so nothing typed can inject markup. */
 function inlineMd(text: string, into: HTMLElement) {
@@ -266,7 +337,7 @@ function preview(f: Fields): HTMLElement {
     const stack = el("div", "stack")
     for (let i = 0; i < n; i++) {
       const sher = el("div", "sher"), cell = el("div", "cell")
-      scr.forEach((v) => { const t = byKey[v.key][i]; if (!t) return; const p = el("p", `st var${v.key === start ? " on" : ""}`); pen(p, t); p.dataset.script = v.key; p.lang = v.lang; if (v.key !== start) p.setAttribute("aria-hidden", "true"); cell.append(p) })
+      scr.forEach((v) => { const t = byKey[v.key][i]; if (!t) return; const p = el("p", `st var${v.key === start ? " on" : ""}`); t.split("\n").forEach((l) => { const m = el("span", "misra"); pen(m, l); p.append(m) }); p.dataset.script = v.key; p.lang = v.lang; if (v.key !== start) p.setAttribute("aria-hidden", "true"); cell.append(p) })
       sher.append(cell)
       if (en && tr[i]) { const t = el("div", "tr"), inner = el("div"); const p = el("p", undefined, tr[i]); p.lang = "en"; inner.append(p); t.append(inner); sher.append(t) }
       stack.append(sher)
@@ -290,6 +361,8 @@ function open(prefill: Fields | null, m: typeof mode) {
   syncSound()
   initStats()
   initDate()
+  initWords()
+  initPhoto()
   if (!document.fullscreenEnabled) node.querySelector<HTMLElement>('[data-act="fullscreen"]')!.hidden = true
   if (m.kind === "edit") msg("Editing. Publish saves over the current version.")
   else if (start && start !== prefill) msg("Restored your unsaved writing.")
@@ -389,14 +462,16 @@ function missing(f: Fields): { name: string; text: string } | null {
 
 async function submit(draft: boolean) {
   const f = { ...read(), draft }
+  const payload = { ...f, ...(photoData ? { photoData } : {}) }
   const gap = draft ? null : missing(f)
   if (gap) { msg(gap.text); input(gap.name).focus(); return }
   const busy = ed!.querySelectorAll<HTMLButtonElement>("[data-act]")
   busy.forEach((b) => (b.disabled = true))
   msg(draft ? "Saving draft…" : "Publishing…")
-  const r = mode.kind === "edit" ? await call("PUT", "/piece", { slug: mode.slug, sha: mode.sha, fields: f }) : await call("POST", "/publish", f)
+  const r = mode.kind === "edit" ? await call("PUT", "/piece", { slug: mode.slug, sha: mode.sha, fields: payload }) : await call("POST", "/publish", payload)
   busy.forEach((b) => (b.disabled = false))
   if (r.status !== 200) { msg(explain(r)); return }
+  if (typeof r.data.photo === "string") { input("photo").value = r.data.photo; photoData = null; syncPhoto() } // the piece now owns the photo that was sent
   if (mode.kind === "edit") { mode = { kind: "edit", slug: mode.slug, sha: r.data.sha } } else { try { localStorage.removeItem(AUTOSAVE) } catch { /* ignore */ } }
   const href = `/elsewhere/${SEG[f.type]}/${r.data.slug}/`
   if (draft) msg("Draft saved. It stays private.")
@@ -434,7 +509,7 @@ document.addEventListener("click", async (e) => {
     else if (a === "preview") {
       const box = ed.querySelector<HTMLElement>(".ed-preview")!, form = ed.querySelector<HTMLElement>(".ed-form")!
       const showing = box.hidden
-      if (showing) box.replaceChildren(preview(read()))
+      if (showing) { box.replaceChildren(preview(read())); justify(box) }
       box.hidden = !showing
       form.hidden = showing
       act.setAttribute("aria-pressed", String(showing)); act.ariaLabel = showing ? "Back to writing" : "Preview"; act.dataset.tip = showing ? "Edit" : "Preview"
