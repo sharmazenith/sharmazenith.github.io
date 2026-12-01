@@ -103,26 +103,4 @@ document.addEventListener("click", (e) => { if ((e.target as Element).closest(".
 
 document.addEventListener("astro:page-load", syncCard)
 if (document.readyState !== "loading") syncCard()
-
-/* On a wide screen the Devanagari / Roman / English switcher lives in the panel, under the last word of the list, so the poem itself can sit higher.
-   It is the same element, moved: a marker holds its place in the piece, and on a narrow screen (no panel) or on the next page it goes back or is dropped. */
-const wide = matchMedia("(min-width: 1024px)")
-let docked: { el: HTMLElement; marker: HTMLElement } | null = null
-export function dockSwitcher() {
-  const card = document.querySelector<HTMLElement>(".card .gloss")
-  if (docked && (!docked.marker.isConnected || !wide.matches)) { // a different page, or the panel went away
-    if (docked.marker.isConnected) docked.marker.replaceWith(docked.el); else docked.el.remove()
-    docked = null
-  }
-  if (docked || !card || !wide.matches) return
-  const el = document.querySelector<HTMLElement>(".piece .switcher"); if (!el) return
-  const marker = document.createElement("span"); marker.hidden = true
-  el.replaceWith(marker)
-  el.style.opacity = "0"
-  card.after(el)
-  docked = { el, marker }
-  requestAnimationFrame(() => requestAnimationFrame(() => { el.style.opacity = "" }))
-}
-document.addEventListener("astro:page-load", dockSwitcher)
-wide.addEventListener("change", dockSwitcher)
-if (document.readyState !== "loading") dockSwitcher()
+import "./ink"

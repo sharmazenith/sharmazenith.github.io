@@ -17,7 +17,7 @@ function centre(piece: HTMLElement) {
   const cols = document.querySelector<HTMLElement>(".cols"), card = document.querySelector<HTMLElement>(".card"), cell = piece.querySelector<HTMLElement>(".cell")
   piece.style.removeProperty("--nudge")
   if (!cols || !card || !cell || innerWidth < 1024 || piece.dataset.cols === "2" || document.documentElement.hasAttribute("data-writing")) return
-  const c = cols.getBoundingClientRect(), room = piece.getBoundingClientRect(), w = cell.getBoundingClientRect().width
+  const c = cols.getBoundingClientRect(), room = piece.getBoundingClientRect(), on = piece.querySelector<HTMLElement>("p.st.on"), w = parseFloat(on?.style.getPropertyValue("--w") ?? "") || cell.getBoundingClientRect().width
   if (!card.offsetParent) return
   const frame = (c.left + 32 + c.right - 32) / 2, mid = (room.left + room.right) / 2
   const nudge = Math.max(0, Math.min(frame - mid, card.getBoundingClientRect().left - 32 - (mid + w / 2)))
@@ -26,9 +26,8 @@ function centre(piece: HTMLElement) {
 
 export function justify(scope: ParentNode = document) {
   scope.querySelectorAll<HTMLElement>('.piece[data-type="shayari"]').forEach((piece) => {
-    centre(piece)
     const all = [...piece.querySelectorAll<HTMLElement>("p.st")]
-    if (piece.dataset.cols === "2") { all.forEach((p) => { p.removeAttribute("data-fit"); p.style.removeProperty("--fit"); p.style.removeProperty("--w"); p.querySelectorAll(".misra").forEach((l) => l.removeAttribute("data-short")) }); return }
+    if (piece.dataset.cols === "2") { all.forEach((p) => { p.removeAttribute("data-fit"); p.style.removeProperty("--fit"); p.style.removeProperty("--w"); p.querySelectorAll(".misra").forEach((l) => l.removeAttribute("data-short")) }); centre(piece); return }
     const avail = piece.getBoundingClientRect().width
     // With the English open, the longest line of the script or of the English, whichever is longer, is the width of the whole poem:
     // the script lines and the English lines are all stretched to it.
@@ -71,6 +70,7 @@ export function justify(scope: ParentNode = document) {
     // the English takes the width of the script on show
     const wOn = widths.get(piece.querySelector<HTMLElement>("p.st.on")?.dataset.script ?? "")
     piece.querySelectorAll<HTMLElement>(".tr p").forEach((p) => { if (wOn) p.style.setProperty("--w", `${wOn}px`); else p.style.removeProperty("--w") })
+    centre(piece)
   })
 }
 
