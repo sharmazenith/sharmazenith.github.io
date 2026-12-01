@@ -59,8 +59,8 @@ ul { list-style: none; }
 body { height: 100dvh; overflow: hidden; }
 .shell { height: 100dvh; display: grid; grid-template-rows: var(--header) minmax(0, 1fr) var(--footer); }
 /* one centred container. Side columns are the same width, so the middle column's centre is the page's centre. */
-.cols { display: grid; grid-template-columns: var(--side) minmax(0, 1fr) var(--side); width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); min-height: 0; }
-.rail, .panel, .middle { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.cols { position: relative; z-index: 2; display: grid; grid-template-columns: var(--side) minmax(0, 1fr) var(--side); width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); min-height: 0; }
+.rail, .panel, .middle { min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: none; } /* up and down only: a sideways swipe on the trackpad never slides a column, and none of them bounce at the ends */
 /* columns still scroll, but no scrollbar line is drawn */
 .rail, .panel, .middle, .plist-rail { scrollbar-width: none; -ms-overflow-style: none; }
 .rail::-webkit-scrollbar, .panel::-webkit-scrollbar, .middle::-webkit-scrollbar, .plist-rail::-webkit-scrollbar { display: none; }
@@ -91,7 +91,7 @@ body { height: 100dvh; overflow: hidden; }
 [data-theme="dark"] .theme .th-dark { display: block; }
 
 /* footer: full bleed rule, contents on the same container lines as the columns */
-.footer { border-top: 1px solid var(--line); color: var(--muted); transition: border-color .16s var(--ease); }
+.footer { position: relative; z-index: 2; border-top: 1px solid var(--line); color: var(--muted); transition: border-color .16s var(--ease); }
 .footer-in { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
 .where { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
 .where [hidden] { display: none; }
@@ -139,12 +139,9 @@ html[data-section="elsewhere"] .rail-writing { display: block; }
 .polaroid figcaption.two span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .polaroid figcaption.two span:last-child { font-size: 15px; opacity: .85; }
 .polaroid figcaption span { display: block; }
-/* the switcher, once it moves into the panel, sits under the word list, flush right */
-html[data-section="elsewhere"] .card .switcher { margin: 14px -8px 0 0; justify-content: flex-end; transition: opacity .5s ease; }
 @media (min-width: 1024px) {
   html:not([data-writing]) .piece .ptitle, html:not([data-writing]) .piece .rmeta { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* the postcard carries the title and the date; they stay for screen readers */
   html:not([data-writing]) .piece[data-type="shayari"] .stack { margin-top: 10px; } /* no header above the verse any more */
-  html:not([data-writing]) .piece .switcher { display: none; } /* its home is the panel (scripts/card.ts) */
 }
 .gloss { margin-top: 18px; display: grid; gap: 7px; list-style: none; padding: 0; }
 .gloss[hidden] { display: none; }
@@ -188,11 +185,23 @@ html[data-section="home"] .card .latest { display: none; } /* Home already shows
 .np-title { margin-top: 4px; color: var(--fg); }
 .np-artist { color: var(--muted); }
 .np-link:hover .np-title { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
-.eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 10px; flex: none; }
-.eq b { display: block; width: 2px; height: 100%; background: var(--fg); transform-origin: bottom; animation: eq 1s steps(4, end) infinite; }
-.eq b:nth-child(2) { animation-delay: -.35s; animation-duration: 1.2s; }
-.eq b:nth-child(3) { animation-delay: -.7s; animation-duration: .9s; }
-@keyframes eq { 0% { transform: scaleY(.3); } 50% { transform: scaleY(1); } 100% { transform: scaleY(.3); } }
+.eq { display: inline-flex; align-items: flex-end; gap: 2.5px; height: 11px; flex: none; }
+/* three bars that move like a real level meter: each its own length and rhythm, eased all the way, never in steps */
+.eq b { display: block; width: 2px; height: 100%; border-radius: 1px; background: var(--fg); transform-origin: bottom; transform: scaleY(.4); will-change: transform; animation: eq-a 2.3s cubic-bezier(.45, 0, .55, 1) infinite; }
+.eq b:nth-child(2) { animation-name: eq-b; animation-duration: 1.9s; animation-delay: -.7s; }
+.eq b:nth-child(3) { animation-name: eq-c; animation-duration: 2.7s; animation-delay: -1.4s; }
+@keyframes eq-a { 0%, 100% { transform: scaleY(.35); } 22% { transform: scaleY(.95); } 48% { transform: scaleY(.5); } 74% { transform: scaleY(.8); } }
+@keyframes eq-b { 0%, 100% { transform: scaleY(.55); } 30% { transform: scaleY(.3); } 58% { transform: scaleY(1); } 82% { transform: scaleY(.6); } }
+@keyframes eq-c { 0%, 100% { transform: scaleY(.3); } 18% { transform: scaleY(.7); } 46% { transform: scaleY(.4); } 70% { transform: scaleY(.9); } 88% { transform: scaleY(.55); } }
+@media (prefers-reduced-motion: reduce) { .eq b { animation: none; transform: scaleY(.65); } }
+/* a long title or artist in the side panel slides to its end, rests, and slides back */
+.np-t { display: inline; }
+@media (min-width: 768px) {
+  .np-title.scroll, .np-artist.scroll { text-overflow: clip; text-align: left; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
+  .np-title.scroll .np-t, .np-artist.scroll .np-t { display: inline-block; animation: np-slide var(--dur, 10s) cubic-bezier(.45, 0, .55, 1) infinite alternate; }
+}
+@keyframes np-slide { 0%, 16% { transform: translateX(0); } 84%, 100% { transform: translateX(var(--shift, 0)); } }
+@keyframes np-scroll { 0%, 14% { transform: translateX(0); } 86%, 100% { transform: translateX(var(--shift, 0)); } }
 
 /* ---------- pane content ---------- */
 .sec { display: flex; align-items: center; gap: 16px; margin: 48px 0 8px; color: var(--fg); }
@@ -239,7 +248,7 @@ html[data-section="home"] .lead.resume { text-align: left; }
 .recent .r-title { font: var(--type-title); letter-spacing: var(--track-title); color: var(--fg); }
 .recent .r-date { font: var(--type-small); letter-spacing: var(--track-small); color: var(--muted); }
 .recent .r-line { grid-column: 1; color: var(--soft); font: var(--type-body); }
-.recent .r-tag { grid-column: 1; justify-self: start; margin-top: 4px; padding: 2px 8px; border: 1px solid var(--line); font: var(--type-small); text-transform: uppercase; letter-spacing: var(--track-small); color: var(--muted); }
+.recent .r-tag { grid-column: 1; justify-self: start; margin-top: 2px; font: 400 22px/1 "Reenie Beanie", "Caveat", cursive; letter-spacing: .03em; color: var(--muted); transform: rotate(-2deg); transform-origin: left center; filter: url(#ink); } /* the kind is handwritten, like the note on the postcard */
 .recent a:hover .r-title { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
 .proj { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24px; align-items: baseline; padding: 24px 0; border-bottom: 1px solid var(--line); }
 .proj .name { font: var(--type-title); letter-spacing: var(--track-title); transition: transform .25s var(--ease), color .25s var(--ease); }
@@ -499,9 +508,9 @@ html[data-section="elsewhere"] .ptitle { margin: 0; font: 500 30px/1.25 var(--fo
 html[data-section="elsewhere"] .rmeta { margin: 10px 0 0; padding: 0; border: 0; text-align: left; font: 400 11.5px/1.4 var(--font); letter-spacing: .09em; text-transform: uppercase; color: var(--read-muted); }
 /* controls: देवनागरी  Roman  ·  English, plain text */
 html[data-section="elsewhere"] .switcher { position: static; display: flex; justify-content: flex-start; align-items: center; gap: 4px; width: auto; margin: 18px 0 0 -8px; padding: 0; background: none; border: 0; z-index: auto; }
-html[data-section="elsewhere"] .switcher button { position: static; flex: none; min-height: 36px; height: 36px; padding: 0 8px; border: 0; display: inline-flex; align-items: center; font: 400 14px/20px var(--font); letter-spacing: 0; text-transform: none; color: var(--faint); background: none; text-decoration: none; transition: color .2s; }
+html[data-section="elsewhere"] .switcher button { position: static; flex: none; min-height: 36px; height: 36px; padding: 0 8px; border: 0; display: inline-flex; align-items: center; font: 400 14px/20px var(--font); letter-spacing: 0; text-transform: none; color: var(--faint); background: none; text-decoration: none; transition: color .3s var(--ease); }
 html[data-section="elsewhere"] .switcher button:hover { color: var(--read-fg); }
-html[data-section="elsewhere"] .switcher button[aria-pressed="true"] { color: var(--read-fg); background: none; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
+html[data-section="elsewhere"] .switcher button[aria-pressed="true"] { color: var(--read-fg); background: none; text-decoration: none; } /* the chosen one is simply brighter; no underline */
 html[data-section="elsewhere"] .sw-dot { color: var(--faint); font: 400 14px/1 var(--font); }
 @media (pointer: coarse) { html[data-section="elsewhere"] .switcher button { min-height: 44px; height: 44px; } }
 
@@ -523,7 +532,17 @@ html[data-section="elsewhere"] .piece[data-type="shayari"] :is(.stack, .end) { t
 html[data-section="elsewhere"] .piece[data-type="shayari"] { max-width: none; } /* the poem is centred on the whole middle column, not on a narrower box that starts at its left edge */
 html[data-section="elsewhere"] .piece[data-type="shayari"] .ptitle { font: 900 24px/1.3 "Merriweather", Georgia, serif; text-wrap: balance; }
 html[data-section="elsewhere"] .piece[data-type="shayari"] .rmeta { margin-top: 14px; font: 900 11px/1.4 "Lato", var(--font); letter-spacing: .16em; }
-html[data-section="elsewhere"] .piece[data-type="shayari"] .switcher { justify-content: center; margin: 20px 0 0; }
+@media (min-width: 1024px) {
+  /* "← Elsewhere" and the script switcher are one strip that stays at the top of the column while the poem scrolls underneath it */
+  html[data-section="elsewhere"]:not([data-writing]) .piece .back { position: sticky; top: 0; z-index: 6; width: max-content; height: 44px; margin: 0; align-items: center; }
+  html[data-section="elsewhere"]:not([data-writing]) .piece[data-type="shayari"] .switcher { position: sticky; top: 4px; z-index: 7; width: max-content; margin: -40px -8px 0 auto; justify-content: flex-end; }
+  /* the text fades out as it nears the pinned strip, instead of the strip being filled in (scripts/fade.ts sets --fade: how far down the text the strip's lower edge is) */
+  html[data-section="elsewhere"]:not([data-writing]) .piece :is(.stack, .body-text) { -webkit-mask-image: linear-gradient(to bottom, transparent calc(var(--fade, -200px) - 4px), #000 calc(var(--fade, -200px) + 34px)); mask-image: linear-gradient(to bottom, transparent calc(var(--fade, -200px) - 4px), #000 calc(var(--fade, -200px) + 34px)); }
+}
+/* the three switches are marks, not words: अ for Devanagari, a for Roman, a translate icon for the English */
+html[data-section="elsewhere"] .switcher button { font-size: 16px; line-height: 1; letter-spacing: 0; text-transform: none; padding: 0 9px; min-width: 30px; justify-content: center; } /* three marks of one size, in the quiet tone of "← Elsewhere" */
+html[data-section="elsewhere"] .switcher button[data-script="roman"] { font-style: italic; font-synthesis: style; font-size: 18px; } /* a lower-case letter is short, so it is set larger to stand as tall as अ and the icon */
+html[data-section="elsewhere"] .switcher button svg { display: block; width: 18px; height: 18px; }
 html[data-section="elsewhere"] .piece[data-type="shayari"] .stack { margin-top: 32px; }
 html[data-section="elsewhere"] .piece[data-type="shayari"] .sher { margin-bottom: 24px; text-align: center; }
 html[data-section="elsewhere"] .piece[data-type="shayari"] .cell { justify-items: center; }
@@ -669,7 +688,7 @@ html:has(#pick-music[data-playing]) #music-off, html:has(#wallpaper[data-on]) #w
 .wallpaper::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; aspect-ratio: var(--ar, 1.6); transform: translateX(-50%); background: var(--wp) center / 100% 100% no-repeat;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
 .wallpaper[data-on] { opacity: 1; }
-html[data-section="elsewhere"] .cols { position: relative; z-index: 1; }
+html[data-section="elsewhere"] .cols { position: relative; z-index: 2; }
 /* with a wallpaper on, the three columns sit straight on the picture:
    - every colour inside them follows the picture (dark text on pale pictures, light text on the night one), not the theme, so nothing is white on white
    - no divider or rule lines, so the picture is not cut into strips
@@ -685,7 +704,7 @@ html[data-section="elsewhere"]:has(#wallpaper[data-on]) .shell { background: var
 html[data-section="elsewhere"]:has(#wallpaper[data-on]) :is(.rail, .panel) { border: 0; }
 html[data-section="elsewhere"]:has(#wallpaper[data-on]) :is(.filters, .links, .links a, .rmeta, .plist-rail a, .card) { border-color: transparent; }
 @media (max-width: 400px) { .nav { margin-left: 6px; } .nav a { padding: 0 3px; } .theme { min-width: 30px; } .ic { min-width: 28px; } .hdr-tools { margin-right: -6px; } .header-in { --me: 28px; --me-gap: 8px; } }
-@media (max-width: 767px) { .wallpaper { bottom: 0; } html[data-section="elsewhere"]:has(#wallpaper[data-on]) .footer { position: relative; z-index: 1; background: var(--bg); } }
+@media (max-width: 767px) { .wallpaper { bottom: 0; } html[data-section="elsewhere"]:has(#wallpaper[data-on]) .footer { position: relative; z-index: 2; background: var(--bg); } }
 @media (max-width: 370px) { :root { --logo-h: 13px; } .nav { margin-left: 4px; } .nav a { padding: 0 2px; min-width: 34px; } .theme { min-width: 26px; } .ic { min-width: 24px; } .hdr-tools { margin-right: -4px; } .header-in { --me-gap: 6px; } }
 
 /* Home: the left list is slimmer and the middle runs closer to both sides, so the reading column is wider.
@@ -741,15 +760,34 @@ html[data-section="elsewhere"] .ix-filters { display: none; } /* the left list c
   filter: drop-shadow(0 1px 1px rgba(0,0,0,.22)); }
 @media (max-width: 767px) { .polaroid::before { width: 58px; height: 20px; margin-left: -29px; top: -10px; } }
 
+/* a piece with no photo of its own: an empty card, the same frame, with only the title and date written on it */
+.polaroid[data-blank] .avatar { opacity: 0 !important; }
+.polaroid[data-blank]::after { content: ""; position: absolute; inset: 8px 8px 38px; background: linear-gradient(160deg, #2b2b2e, #232326); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .03); pointer-events: none; }
+@media (max-width: 767px) { .polaroid[data-blank]::after { inset: 7px 7px 29px; } }
+
+/* ---------- invisible ink: the postcard photo is hidden under glittering grains inside a piece until it is touched (scripts/ink.ts) ---------- */
+.polaroid .ink { position: absolute; inset: 8px 8px 38px; width: calc(100% - 16px); height: calc(100% - 46px); display: none; pointer-events: none; }
+@media (max-width: 767px) { .polaroid .ink { inset: 7px 7px 29px; width: calc(100% - 14px); height: calc(100% - 36px); } }
+.polaroid[data-ink="on"] .ink { display: block; }
+.polaroid[data-ink="on"] { outline: 0; }
+.polaroid[data-ink="on"]:focus-visible { box-shadow: 0 0 0 1px rgba(255, 255, 255, .35), 0 8px 18px -6px rgba(0, 0, 0, .45); }
+
 /* ---------- live glow: Spotify-green light from the top-right corner, shown for a few seconds when a song starts ---------- */
-.live-glow { position: fixed; inset: 0; z-index: 19; pointer-events: none; overflow: hidden; } /* under the header (20), over the page */
+.live-glow { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; } /* behind the text and content (2) and the header (20), over the wallpaper (0): the light falls on the page, not on the words */
 .live-glow i { position: absolute; opacity: 0; will-change: opacity, transform; }
 .live-glow i:first-child { top: -30vmax; right: -24vmax; width: 80vmax; height: 80vmax; transform-origin: 100% 0;
-  background: radial-gradient(closest-side, rgba(30,215,96,.34), rgba(30,215,96,.17) 38%, rgba(30,215,96,.06) 68%, transparent); }
+  /* a Gaussian-like falloff in many small steps: no visible rim or banding where the light ends, plus a faint mint core at the corner */
+  background:
+    radial-gradient(closest-side at 100% 0, rgba(140,255,185,.16), transparent 42%),
+    radial-gradient(closest-side, rgba(30,215,96,.34), rgba(30,215,96,.30) 10%, rgba(30,215,96,.24) 22%, rgba(30,215,96,.17) 35%, rgba(30,215,96,.105) 48%, rgba(30,215,96,.058) 61%, rgba(30,215,96,.028) 74%, rgba(30,215,96,.01) 87%, transparent); }
 .live-glow i:last-child { top: -10vh; right: -12vw; width: 62vmax; height: 130vh; transform-origin: 100% 0;
-  background: linear-gradient(200deg, rgba(40,230,110,.2), rgba(30,215,96,.08) 45%, transparent 78%); filter: blur(46px);
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 55%); mask-image: linear-gradient(90deg, transparent, #000 55%); }
-[data-theme="dark"] .live-glow i:first-child { background: radial-gradient(closest-side, rgba(30,215,96,.30), rgba(30,215,96,.14) 38%, rgba(30,215,96,.05) 68%, transparent); }
+  background: linear-gradient(200deg, rgba(40,230,110,.2), rgba(30,215,96,.13) 22%, rgba(30,215,96,.075) 42%, rgba(30,215,96,.03) 62%, transparent 82%); filter: blur(52px);
+  -webkit-mask-image: linear-gradient(90deg, transparent, rgba(0,0,0,.35) 25%, #000 62%); mask-image: linear-gradient(90deg, transparent, rgba(0,0,0,.35) 25%, #000 62%); }
+[data-theme="dark"] .live-glow i { mix-blend-mode: screen; }
+html:has(#wallpaper[data-on]) .live-glow i { mix-blend-mode: normal; } /* over a picture or a sky, the green tints it instead */ /* on a dark page the light adds to it, like light, instead of tinting it like paint */
+[data-theme="dark"] .live-glow i:first-child { background:
+    radial-gradient(closest-side at 100% 0, rgba(140,255,185,.14), transparent 42%),
+    radial-gradient(closest-side, rgba(30,215,96,.30), rgba(30,215,96,.26) 10%, rgba(30,215,96,.20) 22%, rgba(30,215,96,.14) 35%, rgba(30,215,96,.088) 48%, rgba(30,215,96,.048) 61%, rgba(30,215,96,.022) 74%, rgba(30,215,96,.008) 87%, transparent); }
 
 /* ---------- live skies: Star Field (made up) and Your Sky (the real stars overhead, named on hover) ---------- */
 .wallpaper[data-live]::before, .wallpaper[data-live]::after { display: none; }

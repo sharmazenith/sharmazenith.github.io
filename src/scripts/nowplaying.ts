@@ -22,29 +22,62 @@ let misses = 0 // consecutive failed checks; a network blip must not make it fli
    pausing at both ends). With reduced motion it stays still and ends in an ellipsis instead. */
 const SPEED = 24
 function fit() {
-  marq.classList.remove("scroll")
-  if (document.documentElement.dataset.section !== "elsewhere" && !matchMedia("(max-width: 767px)").matches) return
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return
-  const over = track.offsetWidth - marq.clientWidth
+  if (document.documentElement.dataset.section !== "elsewhere" && !matchMedia("(max-width: 767px)").matches) { marq.classList.remove("scroll"); return }
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { marq.classList.remove("scroll"); return }
+  const over = track.offsetWidth - marq.clientWidth // measured as it is, so a running scroll is never restarted by a re-check
   if (over > 1) {
-    marq.style.setProperty("--shift", `${-over}px`)
-    marq.style.setProperty("--dur", `${Math.max(6, (over / SPEED) * 2 + 3)}s`)
+    const shift = `${-over}px`
+    if (marq.style.getPropertyValue("--shift") !== shift) { marq.style.setProperty("--shift", shift); marq.style.setProperty("--dur", `${Math.max(7, (over / SPEED) * 2 + 4)}s`) }
     marq.classList.add("scroll")
-  }
+  } else marq.classList.remove("scroll")
 }
-addEventListener("resize", fit)
+/* Side panel (wide screens): a title or artist that is too long for the column slides slowly to its end, rests, and slides back, with soft edges.
+   Short ones stay still and right-aligned. */
+function fitLine(el: HTMLElement) {
+  const still = matchMedia("(max-width: 767px)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches
+  const inner = el.firstElementChild as HTMLElement | null
+  const over = still || !inner ? 0 : inner.offsetWidth - el.clientWidth // measured as it is, so a running slide is never restarted by a re-check
+  if (over > 1) {
+    const shift = `${-over}px`
+    if (el.style.getPropertyValue("--shift") !== shift) { el.style.setProperty("--shift", shift); el.style.setProperty("--dur", `${Math.max(7, over / 14 + 4)}s`) } // about 14px a second, with a rest at each end
+    el.classList.add("scroll") // adding a class it already has changes nothing
+  } else el.classList.remove("scroll")
+}
+const fitPanel = () => { fitLine(titleEl); fitLine(artistEl) }
+const fitAll = () => { fit(); fitPanel() }
+addEventListener("resize", fitAll)
 
-/* The green glow: when a song starts playing live, a soft Spotify-green light falls from the top-right corner, from behind the header
-   down over the page, for about five seconds, then fades. It is a persisted, click-through layer, so it never blocks or re-mounts. */
+/* The green glow: when a song starts playing live, a soft Spotify-green light settles in from the top-right corner, from behind the header
+   down over the page. It rises slowly, rests and breathes, then lets go over a long tail, about ten seconds in all. It is a persisted,
+   click-through layer, so it never blocks or re-mounts.
+   The motion is a smooth curve sampled into many keyframes, so there are no visible turning points: a smootherstep rise, a slow breath while it rests,
+   and a cosine tail that is still faintly there seconds after the main light is gone. */
 const glow = document.getElementById("live-glow")
+const smooth = (t: number) => t * t * t * (t * (6 * t - 15) + 10) // smootherstep: zero speed at both ends
+function curve(total: number, rise: number, peak: number, tail: number) {
+  // rise: fraction spent coming up; tail: how sharply the fade-out bends (higher = longer, softer lingering)
+  const frames: { opacity: number; transform: string; offset: number }[] = []
+  const N = 64
+  for (let n = 0; n <= N; n++) {
+    const t = n / N
+    let o: number
+    if (t < rise) o = smooth(t / rise)
+    else { const u = (t - rise) / (1 - rise); o = (1 - 0.1 * Math.sin(u * Math.PI * 1.5)) * Math.pow(0.5 * (1 + Math.cos(Math.PI * u)), tail) } // a slow breath, then the tail
+    const drift = smooth(t)
+    frames.push({ offset: t, opacity: Math.max(0, Math.min(1, o)) * peak, transform: "" })
+    frames[n].transform = `translate(${(6 - 9 * drift).toFixed(2)}%, ${(-6 + 9 * drift).toFixed(2)}%) scale(${(0.92 + 0.2 * smooth(Math.min(1, t * 1.15))).toFixed(3)})`
+  }
+  return { frames, total }
+}
 function shine() {
   if (!glow) return
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches
   const [wash, beam] = [...glow.children] as HTMLElement[]
   glow.getAnimations({ subtree: true }).forEach((a) => a.cancel())
-  if (calm) { wash.animate([{ opacity: 0 }, { opacity: 0.7, offset: 0.3 }, { opacity: 0.7, offset: 0.7 }, { opacity: 0 }], { duration: 3600, easing: "ease-in-out" }); return }
-  wash.animate([{ opacity: 0, transform: "translate(6%, -6%) scale(.92)" }, { opacity: 1, transform: "translate(0, 0) scale(1)", offset: 0.28 }, { opacity: 0.85, transform: "translate(-1.5%, 1.5%) scale(1.04)", offset: 0.7 }, { opacity: 0, transform: "translate(-3%, 3%) scale(1.08)" }], { duration: 5200, easing: "cubic-bezier(.3,.1,.3,1)" })
-  beam.animate([{ opacity: 0, transform: "rotate(-4deg) scaleY(.85)" }, { opacity: 1, transform: "rotate(0deg) scaleY(1)", offset: 0.3 }, { opacity: 0.75, transform: "rotate(2deg) scaleY(1.05)", offset: 0.72 }, { opacity: 0, transform: "rotate(4deg) scaleY(1.1)" }], { duration: 5200, easing: "cubic-bezier(.3,.1,.3,1)" })
+  if (calm) { wash.animate([{ opacity: 0 }, { opacity: 0.7, offset: 0.3 }, { opacity: 0.7, offset: 0.7 }, { opacity: 0 }], { duration: 5000, easing: "ease-in-out" }); return }
+  const a = curve(10500, 0.24, 1, 1.5), b = curve(11500, 0.3, 0.9, 1.7)
+  wash.animate(a.frames, { duration: a.total, easing: "linear" })
+  beam.animate(b.frames.map((f) => ({ ...f, transform: f.transform.replace(/translate\([^)]*\)\s*/, `rotate(${(-3 + 6 * f.offset).toFixed(2)}deg) `) })), { duration: b.total, delay: 500, easing: "linear", fill: "backwards" })
 }
 addEventListener("zenith:glow", shine) // lets the glow be previewed from the console: dispatchEvent(new Event("zenith:glow"))
 
@@ -52,16 +85,16 @@ function show(p: Playing) {
   link.href = p.url!
   cover.src = p.cover ?? ""
   cover.hidden = !p.cover
-  titleEl.textContent = p.title!
-  artistEl.textContent = p.artist ?? ""
+  titleEl.firstElementChild!.textContent = p.title!
+  artistEl.firstElementChild!.textContent = p.artist ?? ""
   clearTimeout(hideTimer)
-  if (visible) { requestAnimationFrame(fit); return }
+  if (visible) { requestAnimationFrame(fitAll); return }
   visible = true
   shine() // a song has just started: let the site breathe
   np.hidden = false
   void np.offsetWidth // let the browser register opacity 0 before fading to 1
   np.classList.add("on")
-  requestAnimationFrame(fit)
+  requestAnimationFrame(fitAll)
 }
 function hide() {
   if (!visible) return

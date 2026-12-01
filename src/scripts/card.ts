@@ -36,6 +36,8 @@ export function syncCard() {
     window.setTimeout(() => { if (mine !== token) return; fill(); el.style.opacity = "" }, FADE)
   }
 
+  const pol = document.querySelector<HTMLElement>(".polaroid")
+  pol?.toggleAttribute("data-blank", inPiece && !d?.photo) // a piece without a photo of its own gets an empty card: the title and date, no portrait of me
   const src = d?.photo?.src ?? start.src, srcset = d?.photo?.srcset ?? start.srcset
   if (img.getAttribute("src") !== src) {
     const put = () => { img.setAttribute("srcset", srcset); img.setAttribute("src", src) }
@@ -67,7 +69,7 @@ export function syncCard() {
   document.querySelectorAll<HTMLElement>(".card .write, .card .links, .card .latest").forEach((el) => swap(el, () => { el.style.display = inPiece ? "none" : "" }))
 
   const words = d?.words ?? []
-  swap(tag, () => { tag.hidden = words.length > 0 })
+  swap(tag, () => { tag.hidden = inPiece || words.length > 0 }) // inside a piece the card carries no tagline of mine: only the photo, the name and the piece's own words
   words_ = words
   renderGloss(first)
 }
@@ -103,26 +105,4 @@ document.addEventListener("click", (e) => { if ((e.target as Element).closest(".
 
 document.addEventListener("astro:page-load", syncCard)
 if (document.readyState !== "loading") syncCard()
-
-/* On a wide screen the Devanagari / Roman / English switcher lives in the panel, under the last word of the list, so the poem itself can sit higher.
-   It is the same element, moved: a marker holds its place in the piece, and on a narrow screen (no panel) or on the next page it goes back or is dropped. */
-const wide = matchMedia("(min-width: 1024px)")
-let docked: { el: HTMLElement; marker: HTMLElement } | null = null
-export function dockSwitcher() {
-  const card = document.querySelector<HTMLElement>(".card .gloss")
-  if (docked && (!docked.marker.isConnected || !wide.matches)) { // a different page, or the panel went away
-    if (docked.marker.isConnected) docked.marker.replaceWith(docked.el); else docked.el.remove()
-    docked = null
-  }
-  if (docked || !card || !wide.matches) return
-  const el = document.querySelector<HTMLElement>(".piece .switcher"); if (!el) return
-  const marker = document.createElement("span"); marker.hidden = true
-  el.replaceWith(marker)
-  el.style.opacity = "0"
-  card.after(el)
-  docked = { el, marker }
-  requestAnimationFrame(() => requestAnimationFrame(() => { el.style.opacity = "" }))
-}
-document.addEventListener("astro:page-load", dockSwitcher)
-wide.addEventListener("change", dockSwitcher)
-if (document.readyState !== "loading") dockSwitcher()
+import "./ink"

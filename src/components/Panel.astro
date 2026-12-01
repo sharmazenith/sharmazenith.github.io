@@ -13,7 +13,7 @@ const latest = (await getPieces())[0]
 ---
 <div class="card">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="ink"><feTurbulence type="fractalNoise" baseFrequency=".07" numOctaves="2" seed="4" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="1.6"/></filter></svg>
-  <figure class="polaroid"><Image class="avatar" src={card} width={160} densities={[1, 2, 3]} quality={90} alt="Zenith Sharma" loading="eager" /><figcaption>Nepal, 2026</figcaption></figure>
+  <figure class="polaroid"><Image class="avatar" src={card} width={160} densities={[1, 2, 3]} quality={90} alt="Zenith Sharma" loading="eager" /><canvas class="ink" aria-hidden="true"></canvas><figcaption>Nepal, 2026</figcaption></figure>
   <div class="name">Zenith Sharma</div>
   <p class="tag">{sidebar.tagline.map((l) => <span>{l}</span>)}</p>
   <ul class="gloss" aria-label="Words in this piece" hidden></ul>
@@ -34,7 +34,7 @@ const latest = (await getPieces())[0]
     <img class="np-cover" id="np-cover" width="48" height="48" alt="" />
     <span class="np-text">
       <span class="np-label"><i class="eq" aria-hidden="true"><b></b><b></b><b></b></i><span class="np-live">Listening now</span></span>
-      <span class="np-marq" id="np-marq"><span class="np-track" id="np-track"><span class="np-title" id="np-title"></span><span class="np-artist" id="np-artist"></span></span></span>
+      <span class="np-marq" id="np-marq"><span class="np-track" id="np-track"><span class="np-title" id="np-title"><span class="np-t"></span></span><span class="np-artist" id="np-artist"><span class="np-t"></span></span></span></span>
     </span>
   </a>
 </div>

@@ -244,8 +244,9 @@ function project() {
     d.alt = alt / RAD; d.v = [Math.cos(alt) * Math.sin(az), Math.cos(alt) * Math.cos(az), Math.sin(alt)]
   }
   sun = { alt: sunBody.alt, az: sunBody.az }
-  if (layer) { if (sun.alt > 3) layer.dataset.day = "1"; else layer.removeAttribute("data-day") } // by day the page's text turns dark (see the CSS)
-  if (label) label.dataset.day = sun.alt > 3 ? "1" : "0"
+  const day = mode === "atlas" && sun.alt > 3 // only the Sky Atlas has a daytime sky; Your Sky is always dark space, whatever the sun is doing
+  if (layer) { if (day) layer.dataset.day = "1"; else layer.removeAttribute("data-day") } // by day the page's text turns dark (see the CSS)
+  if (label) label.dataset.day = day ? "1" : "0"
 }
 
 function size() {

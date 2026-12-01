@@ -88,6 +88,7 @@ function markSelected() {
    no line ever wraps into two. The line height is a single value on both sides, so the lines sit level. If that would need a size below
    a readable minimum for the width we have, the piece keeps the stacked layout instead. */
 import { justify } from "./justify"
+import "./fade"
 import "./card"
 const MIN_SIZE = 11
 function fitColumns() {
