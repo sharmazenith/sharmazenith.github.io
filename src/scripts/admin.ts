@@ -1,4 +1,5 @@
 import { getChoice, setChoice, preload, tick } from "./typing"
+import { toDevanagari } from "../lib/translit"
 import { justify } from "./justify"
 // Admin only: write, edit, unpublish. Nothing here is visible to visitors; it all hangs off a signed token
 // that only exists in this browser after signing in at /admin/login. The Worker re-checks every call.
@@ -145,7 +146,12 @@ function wordRow(dev = "", rom = "", en = ""): HTMLElement {
   const row = document.createElement("div"); row.className = "ed-w-row"
   const mk = (cls: string, ph: string, v: string, lang?: string) => { const i = document.createElement("input"); i.type = "text"; i.className = cls; i.placeholder = ph; i.value = v; i.autocomplete = "off"; i.spellcheck = false; i.setAttribute("aria-label", ph); if (lang) i.lang = lang; return i }
   const x = document.createElement("button"); x.type = "button"; x.className = "ed-w-x"; x.setAttribute("aria-label", "Remove this word"); x.textContent = "×"
-  row.append(mk("w-dev", "हिन्दी", dev, "hi"), mk("w-rom", "Roman", rom), mk("w-en", "Meaning", en, "en"), x)
+  const devIn = mk("w-dev", "हिन्दी", dev, "hi"), romIn = mk("w-rom", "Roman", rom), enIn = mk("w-en", "Meaning", en, "en")
+  // typing the Roman fills in the Devanagari, until the Devanagari is written by hand (clear it to hand control back)
+  if (dev) devIn.dataset.own = "1"
+  devIn.addEventListener("input", () => { if (devIn.value.trim()) devIn.dataset.own = "1"; else delete devIn.dataset.own })
+  romIn.addEventListener("input", () => { if (!devIn.dataset.own) devIn.value = toDevanagari(romIn.value) })
+  row.append(devIn, romIn, enIn, x)
   return row
 }
 function readWords(): string {
@@ -161,7 +167,7 @@ function drawWords(text: string) {
 }
 function initWords() {
   const list = ed!.querySelector<HTMLElement>("[data-words-list]")! // the rows were already drawn by write(), from the piece being edited
-  ed!.querySelector("[data-words-add]")!.addEventListener("click", () => { const r = wordRow(); list.append(r); r.querySelector<HTMLInputElement>(".w-dev")!.focus() })
+  ed!.querySelector("[data-words-add]")!.addEventListener("click", () => { const r = wordRow(); list.append(r); const f = r.querySelector<HTMLInputElement>(".w-rom")!; f.focus({ preventScroll: true }); r.scrollIntoView({ block: "nearest", behavior: "smooth" }) })
   list.addEventListener("click", (e) => {
     const x = (e.target as Element).closest(".ed-w-x"); if (!x) return
     x.parentElement!.remove(); if (!list.children.length) list.append(wordRow())
@@ -169,7 +175,7 @@ function initWords() {
   })
   list.addEventListener("keydown", (e) => { // Enter on the last meaning starts the next word
     const t = e.target as HTMLInputElement
-    if ((e as KeyboardEvent).key === "Enter" && t.classList.contains("w-en")) { e.preventDefault(); if (t.closest(".ed-w-row") === list.lastElementChild && t.value.trim()) { const r = wordRow(); list.append(r); r.querySelector<HTMLInputElement>(".w-dev")!.focus() } }
+    if ((e as KeyboardEvent).key === "Enter" && t.classList.contains("w-en")) { e.preventDefault(); if (t.closest(".ed-w-row") === list.lastElementChild && t.value.trim()) { const r = wordRow(); list.append(r); r.querySelector<HTMLInputElement>(".w-rom")!.focus() } }
   })
 }
 

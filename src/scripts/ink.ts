@@ -89,7 +89,9 @@ function arm() {
   const p = card(), c = el(), piece = document.querySelector<HTMLElement>(".piece[data-slug]")
   if (!p || !c) return
   slug = piece?.dataset.slug ?? ""
-  if (!piece || seen().includes(slug)) { p.removeAttribute("data-ink"); p.removeAttribute("tabindex"); p.removeAttribute("role"); p.removeAttribute("aria-label"); return }
+  let hasPhoto = false
+  try { hasPhoto = !!JSON.parse(piece?.dataset.card ?? "{}").photo } catch { /* no data: nothing to hide */ }
+  if (!piece || !hasPhoto || seen().includes(slug)) { p.removeAttribute("data-ink"); p.removeAttribute("tabindex"); p.removeAttribute("role"); p.removeAttribute("aria-label"); return }
   p.dataset.ink = "on"
   p.tabIndex = 0; p.setAttribute("role", "button"); p.setAttribute("aria-label", "Reveal the photo")
   c.style.opacity = ""

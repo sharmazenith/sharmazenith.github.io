@@ -36,6 +36,8 @@ export function syncCard() {
     window.setTimeout(() => { if (mine !== token) return; fill(); el.style.opacity = "" }, FADE)
   }
 
+  const pol = document.querySelector<HTMLElement>(".polaroid")
+  pol?.toggleAttribute("data-blank", inPiece && !d?.photo) // a piece without a photo of its own gets an empty card: the title and date, no portrait of me
   const src = d?.photo?.src ?? start.src, srcset = d?.photo?.srcset ?? start.srcset
   if (img.getAttribute("src") !== src) {
     const put = () => { img.setAttribute("srcset", srcset); img.setAttribute("src", src) }
@@ -67,7 +69,7 @@ export function syncCard() {
   document.querySelectorAll<HTMLElement>(".card .write, .card .links, .card .latest").forEach((el) => swap(el, () => { el.style.display = inPiece ? "none" : "" }))
 
   const words = d?.words ?? []
-  swap(tag, () => { tag.hidden = words.length > 0 })
+  swap(tag, () => { tag.hidden = inPiece || words.length > 0 }) // inside a piece the card carries no tagline of mine: only the photo, the name and the piece's own words
   words_ = words
   renderGloss(first)
 }
