@@ -131,6 +131,7 @@ html[data-section="elsewhere"] .rail-writing { display: block; }
 /* the whole portrait, uncropped, at its own proportions */
 .avatar { display: block; width: 144px; height: auto; margin-bottom: 22px; }
 .name { font: var(--type-body); color: var(--fg); }
+.card .name[data-pen] { font-family: "Merriweather", Georgia, serif; font-style: italic; font-weight: 300; font-synthesis: style; } /* the pen name is set in the Roman verse's own face */
 /* the postcard follows the piece (scripts/card.ts): the picture, the name and the words change with one soft fade */
 .card .gloss { transition: opacity .55s ease; } /* the word list changes with the script, at the pace of the poem */
 .polaroid .avatar, .card .name, .card .tag, .card .gloss, .card .write, .card .links, .card .latest { transition: opacity .28s ease; }

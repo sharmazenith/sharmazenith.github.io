@@ -64,6 +64,7 @@ export function syncCard() {
     if (d?.pen) {
       name.textContent = "Ziist urf Zenith"
     } else name.textContent = start!.name
+    name.toggleAttribute("data-pen", !!d?.pen)
   })
 
   document.querySelectorAll<HTMLElement>(".card .write, .card .links, .card .latest").forEach((el) => swap(el, () => { el.style.display = inPiece ? "none" : "" }))
