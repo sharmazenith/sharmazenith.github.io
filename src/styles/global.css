@@ -136,6 +136,7 @@ html[data-section="elsewhere"] .rail-writing { display: block; }
 .polaroid .avatar, .card .name, .card .tag, .card .gloss, .card .write, .card .links, .card .latest { transition: opacity .28s ease; }
 /* the note on the postcard: the title over the date, handwritten */
 .polaroid figcaption.two { flex-direction: column; gap: 1px; line-height: 1; }
+.polaroid figcaption.two { transform: translate(0, 0) rotate(-3deg); align-items: center; } /* the title and date sit on the card's own centre; the slight turn is kept, the sideways nudge is not */
 .polaroid figcaption.two span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .polaroid figcaption.two span:last-child { font-size: 15px; opacity: .85; }
 .polaroid figcaption span { display: block; }
