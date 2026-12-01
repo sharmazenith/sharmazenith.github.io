@@ -146,9 +146,9 @@ html[data-section="elsewhere"] .rail-writing { display: block; }
 .gloss { margin-top: 18px; display: grid; gap: 7px; list-style: none; padding: 0; }
 .gloss[hidden] { display: none; }
 .gloss li { font: var(--type-body); line-height: 1.35; text-wrap: pretty; }
-.g-w { color: var(--fg); }
+.g-w { color: color-mix(in srgb, var(--fg) 74%, transparent); } /* the word sits a little under the poem, its meaning quieter still: a margin note, not a second headline */
 .g-w[lang="hi"] { font-family: var(--font-read-dev); }
-.g-m { margin-left: 4px; font-size: 13px; color: var(--muted); }
+.g-m { margin-left: 4px; font-size: 13px; color: color-mix(in srgb, var(--muted) 78%, transparent); }
 .tag span { display: block; } /* one sentence per line */
 .tag { margin-top: 8px; font: var(--type-body); color: var(--soft); text-wrap: pretty; }
 .write { position: relative; display: block; margin-top: 8px; font: var(--type-body); }
