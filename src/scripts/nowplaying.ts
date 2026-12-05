@@ -12,6 +12,15 @@ const endpoint = np.dataset.endpoint ?? ""
 const POLL = 5_000 // the Worker answers from a 4s memo, so this is as fresh as Spotify allows without a push channel
 const FADE = 200
 
+/* the Spotify mark in the ID card turns its own green while a song is playing */
+function lamp(on: boolean) {
+  document.querySelectorAll<HTMLAnchorElement>("[data-spotify]").forEach((a) => {
+    a.toggleAttribute("data-playing", on)
+    a.title = on ? "Spotify: playing now" : "Spotify"
+    a.setAttribute("aria-label", a.title)
+  })
+}
+
 interface Playing { isPlaying: boolean; title?: string; artist?: string; url?: string; cover?: string }
 let visible = false
 let hideTimer = 0
@@ -88,6 +97,7 @@ function show(p: Playing) {
   titleEl.firstElementChild!.textContent = p.title!
   artistEl.firstElementChild!.textContent = p.artist ?? ""
   clearTimeout(hideTimer)
+  lamp(true)
   if (visible) { requestAnimationFrame(fitAll); return }
   visible = true
   shine() // a song has just started: let the site breathe
@@ -99,6 +109,7 @@ function show(p: Playing) {
 function hide() {
   if (!visible) return
   visible = false
+  lamp(false)
   np.classList.remove("on")
   hideTimer = window.setTimeout(() => { np.hidden = true }, FADE)
 }

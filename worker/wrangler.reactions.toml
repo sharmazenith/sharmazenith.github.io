@@ -1,0 +1,14 @@
+name = "elsewhere-reactions"
+main = "reactions.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+SITE_ORIGIN = "https://sharmazenith.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "elsewhere-reactions"
+database_id = "PASTE_ID" # printed by `npx wrangler d1 create elsewhere-reactions`
+
+# Secret, set with `npx wrangler secret put REACT_SALT -c wrangler.reactions.toml`: any long random string.

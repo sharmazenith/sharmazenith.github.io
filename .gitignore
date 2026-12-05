@@ -3,8 +3,9 @@ dist
 .astro
 .DS_Store
 
-# local Worker secrets
+# local Worker secrets and the local copy of its database
 worker/.dev.vars
+.wrangler/
 .env
 
 # source audio: never served. scripts/protect-audio.mjs turns it into encrypted public/a/*.dat

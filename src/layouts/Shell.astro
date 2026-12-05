@@ -7,6 +7,7 @@ import "../styles/global.css"
 import Logo from "../components/Logo.astro"
 import Rail from "../components/Rail.astro"
 import Panel from "../components/Panel.astro"
+import Icon from "../components/Icon.astro"
 import fontUrl from "../assets/fonts/neue-montreal-500.woff2?url"
 import devaUrl from "../assets/fonts/tiro-devanagari-hindi-400.woff2?url"
 import verseUrl from "../assets/fonts/merriweather-300-italic.woff2?url"
@@ -16,7 +17,7 @@ import { SITE, SECTION, CITY, NOW_PLAYING_ENDPOINT, ADMIN_API } from "../config"
 interface Props {
   title?: string
   section: "home" | "elsewhere"
-  filter?: "all" | "shayari" | "notes" | "essays" | "quotes" // the writing filter this URL is in
+  filter?: "all" | "shayari" | "notes" | "quotes" | "movies" // the filter this URL is in
   view?: "page" | "list" | "piece" // on a phone, "list" shows the writing index as its own screen, "piece" the reading screen
   description?: string
 }
@@ -33,6 +34,7 @@ const pageTitle = title ?? SITE.name
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta name="color-scheme" content="light dark" />
+    {section === "elsewhere" && <link rel="preconnect" href="https://image.tmdb.org" />}
     <link rel="preload" href={fontUrl} as="font" type="font/woff2" crossorigin />
     {section === "elsewhere" && <link rel="preload" href={devaUrl} as="font" type="font/woff2" crossorigin />}
     {section === "elsewhere" && <link rel="preload" href={verseUrl} as="font" type="font/woff2" crossorigin />}
@@ -53,12 +55,9 @@ const pageTitle = title ?? SITE.name
       })();
     </script>
     <script is:inline>
-      // iPhone and iPad Safari run the animated page transition differently, and an Elsewhere page could stay invisible after opening a piece.
-      // There the pages simply swap (the room fades in with a plain CSS animation instead, see Room.astro).
-      (function () {
-        var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-        if (ios) { try { Object.defineProperty(document, "startViewTransition", { value: undefined, configurable: true }); } catch (e) {} }
-      })();
+      // Pages are swapped in one step on every device. The browser's own page transition kept a picture of the old page
+      // (a poem, a wallpaper) fading on top of the new one, and on iPhone it could leave a page invisible.
+      try { Object.defineProperty(document, "startViewTransition", { value: undefined, configurable: true }) } catch (e) {}
     </script>
     <ClientRouter fallback="swap" />
   </head>
@@ -107,11 +106,8 @@ const pageTitle = title ?? SITE.name
           <i class="dot" id="dot-temp" hidden></i><span id="temp" hidden></span>
           <i class="dot"></i><span id="time"></span>
         </div>
-        <nav class="elsewhere" aria-label="elsewhere">
-          {SITE.linkedin && <a class="ico" href={SITE.linkedin} rel="noopener" aria-label="LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.95v5.66H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.45v6.29zM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg></a>}
-          {SITE.email && <a class="ico" href={`mailto:${SITE.email}`} aria-label="Email" title="Email"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6.5L20.5 7"/></svg></a>}
-          <button id="sound" type="button" aria-pressed="true">Sound on</button>
-        </nav>
+        <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="ink"><feTurbulence type="fractalNoise" baseFrequency=".07" numOctaves="2" seed="4" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="1.6"/></filter></svg>
+        <p class="made">Made with <span class="sr">love</span><Icon name="heart" /> by {SITE.name}</p>
         </div>
       </footer>
       <div id="live-glow" class="live-glow" transition:persist="live-glow" aria-hidden="true"><i></i><i></i></div>

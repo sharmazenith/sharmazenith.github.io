@@ -1,19 +1,25 @@
 ---
 // The writing form, shipped inside a <template> in the persisted rail and opened in the middle column by src/scripts/admin.ts.
 // Only the admin ever sees it: the script reveals the WRITE entry when a valid signed token is present.
-// Always three boxes (Devanagari, Roman, English) for every kind of piece. The controls are a column of round buttons on the right;
+// A shayari has three boxes (Roman, Devanagari, English); a note has one. Quotes are written in Compose.astro. The controls are a column of round buttons on the right;
 // the ones with choices (what you are writing, typing sound, drafts) slide open to the right of the button.
+import Icon from "./Icon.astro"
+// typing sounds are numbered in the dock; the names stay with the packs (audio-src/keys/<id>/pack.json)
+const SOUNDS = ["creamy", "orange", "soft", "wallhack", "moss", "cocoa"]
+const FORMATS = [["bold", "Bold (⌘B)"], ["italic", "Italic (⌘I)"], ["heading", "Heading"], ["list", "List"], ["quote", "Quote"], ["link", "Link (⌘K)"]] as const
 ---
 <form class="editor" novalidate>
   <div class="ed-main">
     <div class="ed-form">
       <input name="title" type="text" autocomplete="off" placeholder="Title" aria-label="Title" />
+      <div class="md-bar" data-md-bar role="toolbar" aria-label="formatting" hidden>
+        {FORMATS.map(([name, label]) => <button type="button" data-md={name} aria-label={label} title={label}><Icon name={name} /></button>)}
+      </div>
       <div class="ed-cols">
-        <label class="ed-col" data-var="devanagari"><span class="ed-l" lang="hi">देवनागरी</span><textarea name="devanagari" lang="hi" rows="6" spellcheck="false"></textarea></label>
         <label class="ed-col" data-var="roman"><span class="ed-l">Roman</span><textarea name="roman" lang="hi-Latn" rows="6" spellcheck="false"></textarea></label>
+        <label class="ed-col" data-var="devanagari"><span class="ed-l" lang="hi">देवनागरी</span><textarea name="devanagari" lang="hi" rows="6" spellcheck="false"></textarea></label>
         <label class="ed-col" data-var="english"><span class="ed-l">English</span><textarea name="english" lang="en" rows="6"></textarea></label>
       </div>
-      <label class="ed-attr" data-quote hidden><span class="ed-l">Said by</span><input name="attribution" type="text" autocomplete="off" /></label>
       <section class="ed-words" data-words hidden aria-label="Words in this shayari">
         <span class="ed-l">Words</span>
         <div class="ed-w-list" data-words-list></div>
@@ -37,7 +43,7 @@
       <button type="button" class="ed-b" data-pop="type" aria-expanded="false" aria-label="What I'm writing" data-tip="Type"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/></svg></button>
       <div class="ed-pop" hidden><div class="ed-pop-in">
         <div class="seg" role="group" aria-label="what I'm writing" data-seg="type">
-          <button type="button" data-val="shayari" aria-pressed="true">Shayari</button><button type="button" data-val="note" aria-pressed="false">Note</button><button type="button" data-val="quote" aria-pressed="false">Quote</button>
+          <button type="button" data-val="shayari" aria-pressed="true">Shayari</button><button type="button" data-val="note" aria-pressed="false">Note</button>
         </div>
         <i class="ed-sep" aria-hidden="true"></i>
         <div class="seg" role="group" aria-label="language I'm writing in" data-seg="lang">
@@ -45,11 +51,11 @@
         </div>
       </div></div>
     </div>
-    <div class="ed-slot">
+    <div class="ed-slot" data-quiet>
       <button type="button" class="ed-b" data-pop="sound" aria-expanded="false" aria-label="Typing sound" data-tip="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg></button>
       <div class="ed-pop" hidden><div class="ed-pop-in">
         <div class="seg" role="group" aria-label="typing sound" data-sound>
-          <button type="button" data-val="off" aria-pressed="false">Off</button><button type="button" data-val="creamy" aria-pressed="true">Creamy</button><button type="button" data-val="orange" aria-pressed="false">Orange</button><button type="button" data-val="soft" aria-pressed="false">Soft</button>
+          <button type="button" data-val="off" aria-pressed="false">Off</button>{SOUNDS.map((id, i) => <button type="button" class="ed-snd" data-val={id} aria-pressed={i === 0 ? "true" : "false"} aria-label={`Typing sound ${i + 1}`}>{i + 1}</button>)}
         </div>
       </div></div>
     </div>

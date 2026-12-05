@@ -3,7 +3,7 @@
 // Visitors can turn it off (remembered), and pick any track from the footer's Tracks panel.
 
 import { MUSIC_URLS } from "./audio-manifest"
-import { blobUrlFor } from "./audio-protect"
+import { blobUrlFor, readyUrl, quiet } from "./audio-protect"
 import { popover } from "./picker"
 
 const KEY = "music"
@@ -53,12 +53,24 @@ const history: number[] = [] // tracks played before the current one, so Prev go
 
 // shuffled queue of indexes, reshuffled when exhausted; never repeats the track just played
 let queue: number[] = []
-function nextIndex(): number {
+function peekIndex(): number {
   if (!queue.length) {
     queue = TRACKS.map((_, i) => i).sort(() => Math.random() - 0.5)
     if (queue[queue.length - 1] === current && queue.length > 1) queue.unshift(queue.pop()!)
   }
-  return queue.pop()!
+  return queue[queue.length - 1]
+}
+function nextIndex(): number { peekIndex(); return queue.pop()! }
+
+// No waiting on the network: a track is fetched before it is wanted. The first one as soon as the page has loaded, the next one
+// while this one plays, and all of them once the picker is opened. Not on a connection that asks to save data.
+const thrifty = () => { const c = (navigator as unknown as { connection?: { saveData?: boolean; effectiveType?: string } }).connection; return !!c && (!!c.saveData || /2g/.test(c.effectiveType ?? "")) }
+const warm = async (i: number) => { if (thrifty()) return; await quiet(); await blobUrlFor(TRACKS[i].url, true).catch(() => { /* dropped or offline: it is fetched again when played */ }) }
+let warmedAll = false
+async function warmAll() {
+  if (warmedAll) return
+  warmedAll = true
+  for (let i = 0; i < TRACKS.length; i++) await warm(i) // one at a time, so a track picked meanwhile is not starved
 }
 
 const audio = new Audio()
@@ -84,7 +96,7 @@ function savePick() {
 }
 function setLoop(on: boolean) {
   loop = on
-  audio.loop = on
+  audio.loop = on && !audio.src.startsWith("data:")
   shuffleBtn?.setAttribute("aria-pressed", String(!on))
 }
 function paintList() {
@@ -100,8 +112,9 @@ let unlocked = false
 function unlock() {
   if (unlocked) return
   unlocked = true
+  audio.loop = false // the silent clip must never loop: an empty file on repeat bogs the browser down until the real one lands
   audio.src = SILENT
-  audio.play().catch(() => { unlocked = false })
+  audio.play().catch((e) => { if ((e as Error)?.name !== "AbortError") unlocked = false }) // AbortError: the real track took its place
 }
 let reqId = 0
 
@@ -113,15 +126,20 @@ function playIndex(i: number, back = false, picked = false) {
   queue = queue.filter((q) => q !== i)
   paintList()
   ensureGraph()
-  unlock()
   const mine = ++reqId
-  void blobUrlFor(TRACKS[i].url).then((src) => {
+  const go = (src: string) => {
     if (mine !== reqId) return // a newer choice replaced this one while it was loading
     audio.src = src
+    audio.loop = loop
     audio.currentTime = 0 // always from the beginning, including when the same track is picked again
     setLevel(i) // no fade-in: the song plays from its first sample, at full level
-    return audio.play()
-  }).catch(() => { if (mine === reqId) started = false /* blocked or offline: the next interaction retries */ })
+    return audio.play().then(() => { if (!loop) void warm(peekIndex()) })
+  }
+  const failed = () => { if (mine === reqId) started = false /* blocked or offline: the next interaction retries */ }
+  const here = readyUrl(TRACKS[i].url)
+  if (here) { unlocked = true; void go(here)?.catch(failed); return } // already here: it starts inside the tap itself
+  unlock()
+  void blobUrlFor(TRACKS[i].url).then(go).catch(failed)
 }
 // the header icon is the animated waveform only while a track is really playing
 const headIcon = document.getElementById("pick-music")
@@ -140,7 +158,9 @@ function start(e?: Event) {
   started = true
   playIndex(current >= 0 ? current : nextIndex())
 }
-for (const ev of ["pointerdown", "keydown", "touchend"]) addEventListener(ev, start, { passive: true })
+// A finger counts as a gesture when it lifts, not when it lands (iPhone refuses to play on touch down); a mouse counts on press.
+addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse") start(e) }, { passive: true })
+for (const ev of ["pointerup", "touchend", "keydown"]) addEventListener(ev, start, { passive: true })
 
 const btn = document.getElementById("music") as HTMLButtonElement | null
 function paint() {
@@ -190,6 +210,11 @@ if (list && panel && opener) {
   } catch { /* storage blocked: shuffle */ }
   paintList()
   popover(opener, panel)
+  opener.addEventListener("click", () => void warmAll())
 }
+
+// the track that will play first is fetched once the page itself is in
+const warmFirst = () => { if (wanted) void warm(current >= 0 ? current : peekIndex()) }
+if (document.readyState === "complete") warmFirst(); else addEventListener("load", warmFirst, { once: true })
 
 export {}

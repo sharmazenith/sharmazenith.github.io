@@ -1,0 +1,28 @@
+---
+// What Write opens, over the page you are on: first the question, then, for a quote, the place to write it. Only the admin ever sees it.
+// Shipped inside a <template> in the persisted rail and opened by scripts/compose.ts.
+import Icon from "./Icon.astro"
+---
+<dialog class="compose" aria-label="Write">
+  <div class="co-in">
+    <button type="button" class="co-x" data-co="close" aria-label="Close">×</button>
+    <div data-co-step="pick">
+      <p class="co-h">What are you writing?</p>
+      <div class="co-kinds">
+        <button type="button" data-kind="note"><Icon name="notes" /><b>Note</b><span>One page, just the note</span><em hidden>Unfinished</em></button>
+        <button type="button" data-kind="shayari"><Icon name="shayari" /><b>Shayari</b><span>Roman, Devanagari, English</span><em hidden>Unfinished</em></button>
+        <button type="button" data-kind="quote"><Icon name="quotes" /><b>Quote</b><span>English, written right here</span><em hidden>Unfinished</em></button>
+      </div>
+    </div>
+    <form data-co-step="quote" novalidate hidden>
+      <p class="co-h">A quote</p>
+      <textarea name="text" rows="4" lang="en" placeholder="The quote" aria-label="The quote"></textarea>
+      <input name="by" type="text" autocomplete="off" placeholder="Said by (leave empty if it is yours)" aria-label="Said by" />
+      <div class="co-row">
+        <div class="co-lang" role="group" aria-label="language"><button type="button" data-lang="en" aria-pressed="true">English</button><button type="button" data-lang="hi" lang="hi" aria-pressed="false">हिन्दी</button></div>
+        <button type="submit" class="co-go">Publish</button>
+      </div>
+      <p class="co-msg" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</dialog>

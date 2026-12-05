@@ -1,6 +1,7 @@
-import { getChoice, setChoice, preload, tick } from "./typing"
+import { getChoice, setChoice, preload, tick, audition, KEYS } from "./typing"
 import { toDevanagari } from "../lib/translit"
 import { justify } from "./justify"
+import * as md from "./mdedit"
 // Admin only: write, edit, unpublish. Nothing here is visible to visitors; it all hangs off a signed token
 // that only exists in this browser after signing in at /admin/login. The Worker re-checks every call.
 
@@ -14,11 +15,11 @@ const writeBtn = document.getElementById("write-entry") as HTMLButtonElement
 const tpl = document.getElementById("editor-tpl") as HTMLTemplateElement
 
 type Lang = "hi" | "ur" | "en"
-type Type = "shayari" | "note" | "essay" | "quote"
+export type Type = "shayari" | "note" | "quote"
 const BOXES = ["devanagari", "roman", "english"] as const
-interface Fields { type: Type; lang: Lang; date: string; title: string; attribution: string; devanagari: string; roman: string; english: string; words: string; photo: string; draft?: boolean }
+export interface Fields { type: Type; lang: Lang; date: string; title: string; attribution: string; devanagari: string; roman: string; english: string; words: string; photo: string; draft?: boolean }
 const PRIMARY: Record<Lang, "devanagari" | "roman" | "english"> = { hi: "devanagari", ur: "roman", en: "english" }
-const SEG: Record<Type, string> = { shayari: "shayari", note: "notes", essay: "essays", quote: "quotes" }
+const SEG: Record<Type, string> = { shayari: "shayari", note: "notes", quote: "quotes" }
 
 /* ---------- the token ---------- */
 function token(): string | null {
@@ -35,10 +36,11 @@ export function refreshAdmin() {
   root.toggleAttribute("data-admin", on)
   writeBtn.hidden = !on
   const out = document.getElementById("sign-out"); if (out) out.hidden = !on
+  const movie = document.getElementById("movie-entry"); if (movie) movie.hidden = !on
   document.querySelectorAll<HTMLElement>(".admin-bar").forEach((e) => (e.hidden = !on))
 }
 
-async function call(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<{ status: number; data: any }> {
+export async function call(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<{ status: number; data: any }> {
   const t = token()
   if (!t) return { status: 401, data: { error: "unauthorized" } }
   try {
@@ -48,7 +50,7 @@ async function call(method: string, path: string, body?: unknown, signal?: Abort
     return { status: res.status, data }
   } catch (e) { if ((e as Error)?.name === "AbortError") return { status: -1, data: {} }; return { status: 0, data: { error: "Couldn't reach the publishing service. Nothing was changed." } } }
 }
-function explain(r: { status: number; data: any }): string {
+export function explain(r: { status: number; data: any }): string {
   if (r.status === 401) return "You're signed out. Open /admin/login to sign in again."
   if (r.status === 409) return "This piece changed elsewhere. Reload to get the latest."
   if (r.status === 422 && Array.isArray(r.data?.errors)) return r.data.errors.join(". ") + "."
@@ -56,8 +58,24 @@ function explain(r: { status: number; data: any }): string {
 }
 
 /* ---------- the editor ---------- */
-const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date()) // YYYY-MM-DD, Chicago time
-const blank = (): Fields => ({ type: "shayari", lang: "hi", date: today(), title: "", attribution: "", devanagari: "", roman: "", english: "", words: "", photo: "" })
+export const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date()) // YYYY-MM-DD, Chicago time
+const blank = (type: Type = "shayari"): Fields => ({ type, lang: type === "shayari" ? "hi" : "en", date: today(), title: "", attribution: "", devanagari: "", roman: "", english: "", words: "", photo: "" })
+/* unfinished writing is kept per kind, so starting a note never writes over a half done shayari */
+export const keyFor = (t: Type) => `${AUTOSAVE}-${t}`
+export function forget(t: Type) { try { localStorage.removeItem(keyFor(t)) } catch { /* ignore */ } }
+export function saved(t: Type): (Fields & { dated?: boolean }) | null {
+  try {
+    const old = JSON.parse(localStorage.getItem(AUTOSAVE) ?? "null") // the single shared slot used before
+    if (old?.type) { if (!localStorage.getItem(keyFor(old.type))) localStorage.setItem(keyFor(old.type), JSON.stringify(old)); localStorage.removeItem(AUTOSAVE) }
+    const f = JSON.parse(localStorage.getItem(keyFor(t)) ?? "null")
+    if (f && !f.dated) f.date = today() // a piece picked up again is dated today, unless a date was chosen by hand
+    return f
+  } catch { return null }
+}
+let dated = false
+let keepNow = () => {}
+/* the box a piece is written in: a shayari in Roman, unless only the Devanagari is there */
+const primaryOf = (f: Fields) => (f.type !== "shayari" ? PRIMARY[f.lang] : !f.roman.trim() && f.devanagari.trim() ? "devanagari" : "roman")
 let ed: HTMLFormElement | null = null
 let mode: { kind: "new" } | { kind: "edit"; slug: string; sha: string } = { kind: "new" }
 
@@ -69,36 +87,39 @@ function read(): Fields {
   const on = (name: string) => seg(name).querySelector<HTMLElement>('[aria-pressed="true"]')!.dataset.val!
   return {
     type: on("type") as Type, lang: on("lang") as Lang, date: input("date").value, title: input("title").value,
-    attribution: input("attribution").value, devanagari: input("devanagari").value, roman: input("roman").value, english: input("english").value,
+    attribution: "", devanagari: input("devanagari").value, roman: input("roman").value, english: input("english").value,
     words: readWords(), photo: input("photo").value,
   }
 }
 function write(f: Fields) {
   for (const [name, val] of [["type", f.type], ["lang", f.lang]] as const) seg(name).querySelectorAll<HTMLElement>("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.val === val)))
-  for (const k of ["date", "title", "attribution", "devanagari", "roman", "english"] as const) input(k).value = f[k] ?? ""
+  for (const k of ["date", "title", "devanagari", "roman", "english"] as const) input(k).value = f[k] ?? ""
   input("photo").value = f.photo ?? ""
   drawWords(f.words ?? "")
   syncPhoto()
   layout()
 }
-/* a shayari shows all three boxes; a note or a quote shows one box, in the language chosen. The type also decides the attribution line and the title hint. */
+/* a shayari shows all three boxes; a note shows one box, in the language chosen */
 function layout() {
   syncDate()
   const f = read()
   const verse = f.type === "shayari"
   ed!.dataset.kind = verse ? "verse" : "single"
   for (const k of BOXES) ed!.querySelector<HTMLElement>(`[data-var="${k}"]`)!.hidden = !verse && k !== PRIMARY[f.lang]
-  ed!.querySelector<HTMLElement>("[data-quote]")!.hidden = f.type !== "quote"
+  seg("lang").hidden = verse; ed!.querySelector<HTMLElement>(".ed-sep")!.hidden = verse // a shayari has all its scripts, so there is no language to choose
   ed!.querySelector<HTMLElement>("[data-words]")!.hidden = !verse
   const source = f.devanagari.trim() || f.roman.trim()
   const tr = ed!.querySelector<HTMLButtonElement>('[data-act="translate"]')!
   tr.hidden = !verse
   tr.disabled = !source || ed!.classList.contains("ed-busy")
-  ed!.querySelectorAll<HTMLTextAreaElement>("textarea").forEach(grow)
+  // markdown is read on notes only; a shayari or quote is shown exactly as written
+  const prose = f.type === "note"
+  ed!.querySelector<HTMLElement>("[data-md-bar]")!.hidden = !prose
+  ed!.querySelectorAll<HTMLTextAreaElement>("textarea").forEach((t) => { md.paint(t, prose && t.name === PRIMARY[f.lang]); grow(t) })
   stats()
   input("title").placeholder = f.type === "note" ? "Title" : "Title (optional)"
-  input(PRIMARY[f.lang]).placeholder = verse ? (f.lang === "hi" ? "Paste your shayari here" : "") : f.type === "quote" ? "The quote" : "Start writing"
-  for (const k of BOXES) if (!verse || k !== PRIMARY[f.lang]) input(k).placeholder = verse && f.lang === "hi" ? "Fills in on its own" : ""
+  const hint = verse ? { roman: "Your shayari, in Roman", devanagari: "Or paste Devanagari here and the rest fills in", english: "The meaning, in English" } : null
+  for (const k of BOXES) input(k).placeholder = hint ? hint[k] : k === PRIMARY[f.lang] ? "Start writing" : ""
 }
 /* The date: a small calm month card instead of the browser's own picker. The real value lives in a hidden field (YYYY-MM-DD), so saving and
    loading work as before; this only draws it and changes it. */
@@ -133,10 +154,10 @@ function initDate() {
   calView = null; syncDate()
   ed!.querySelector(".ed-cal")?.addEventListener("click", (e) => {
     const b = (e.target as Element).closest<HTMLButtonElement>("button"); if (!b || !calView) return
-    if (b.dataset.day) { input("date").value = b.dataset.day; input("date").dispatchEvent(new Event("input", { bubbles: true })); syncDate(); window.setTimeout(closePops, 220); return }
+    if (b.dataset.day) { dated = true; input("date").value = b.dataset.day; input("date").dispatchEvent(new Event("input", { bubbles: true })); syncDate(); window.setTimeout(closePops, 220); return }
     const go = b.dataset.cal
     if (go === "prev" || go === "next") { const n = new Date(calView.y, calView.m + (go === "next" ? 1 : -1), 1); calView = { y: n.getFullYear(), m: n.getMonth() }; drawCal() }
-    else if (go === "today") { const t = new Date(); calView = { y: t.getFullYear(), m: t.getMonth() }; input("date").value = isoOf(t.getFullYear(), t.getMonth(), t.getDate()); input("date").dispatchEvent(new Event("input", { bubbles: true })); syncDate(); window.setTimeout(closePops, 220) }
+    else if (go === "today") { dated = true; const t = new Date(); calView = { y: t.getFullYear(), m: t.getMonth() }; input("date").value = isoOf(t.getFullYear(), t.getMonth(), t.getDate()); input("date").dispatchEvent(new Event("input", { bubbles: true })); syncDate(); window.setTimeout(closePops, 220) }
   })
 }
 
@@ -222,13 +243,16 @@ document.addEventListener("fullscreenchange", () => {
   const b = ed?.querySelector<HTMLElement>('[data-act="fullscreen"]'); if (b) { b.dataset.tip = on ? "Exit full screen" : "Full screen"; b.ariaLabel = b.dataset.tip }
 })
 
+/* writing happens in the editor, or in the quote box that opens over the page */
+const writing = (t: EventTarget | null) => t instanceof Element && (!!(ed?.isConnected && ed.contains(t)) || !!t.closest("dialog.compose"))
+
 /* smart punctuation, as you type, in English and Roman text (never Devanagari): straight quotes curl the right way, -- becomes a dash, ... becomes an ellipsis.
    Backspace straight after one of them gives you back what you typed. */
 let smartUndo: { el: HTMLTextAreaElement | HTMLInputElement; at: number; was: string } | null = null
 const OPENERS = /[\s(\[{\u2014\u2013\u2018\u201C\-/]/
 document.addEventListener("input", (e) => {
   const t = e.target as HTMLTextAreaElement | HTMLInputElement, ie = e as InputEvent
-  if (!ed?.isConnected || !ed.contains(t) || !t.matches?.("textarea, input[type=text]") || ie.isComposing || ie.inputType !== "insertText" || !ie.data) return
+  if (!writing(t) || !t.matches?.("textarea, input[type=text]") || ie.isComposing || ie.inputType !== "insertText" || !ie.data) return
   if (t.lang === "hi" || t.name === "devanagari" || t.name === "date") return
   const pos = t.selectionStart ?? 0, v = t.value, ch = ie.data
   const put = (from: number, text: string, was: string) => { t.setRangeText(text, from, pos, "end"); smartUndo = { el: t, at: from, was } }
@@ -251,7 +275,7 @@ document.addEventListener("keydown", (e) => {
 const TARGET = "writing-target"
 function stats() {
   const box = ed?.querySelector<HTMLElement>(".ed-stats"); if (!ed || !box) return
-  const f = read(), text = f[PRIMARY[f.lang]]
+  const f = read(), text = f[primaryOf(f)]
   const words = (text.trim().match(/\S+/g) ?? []).length, chars = text.length
   box.classList.toggle("on", !(words === 0 && chars === 0 && !box.dataset.target)) // fades in once there is something to count
   const set = (k: string, v: string) => { box.querySelector<HTMLElement>(`[data-stat="${k}"]`)!.textContent = v }
@@ -278,8 +302,9 @@ function initStats() {
   inp.addEventListener("blur", () => { if (!inp.hidden) commit() })
   stats()
 }
-const msg = (text: string, link?: { href: string; label: string }) => {
+const msg = (text: string, link?: { href: string; label: string }, faint = false) => {
   const el = ed!.querySelector<HTMLElement>(".ed-msg")!
+  el.classList.toggle("faint", faint) // a passing note: small, in the corner, gone on its own
   el.textContent = text + (link ? " " : "")
   if (link) { const a = document.createElement("a"); a.href = link.href; a.textContent = link.label; el.append(a) }
 }
@@ -290,10 +315,16 @@ function pen(p: HTMLElement, text: string) { p.append(text) }
 /* The same markdown the published page understands, for Preview: # headings, - and 1. lists, > quotes, **bold**, and *italic* or _italic_.
    Built from DOM nodes (never innerHTML), so nothing typed can inject markup. */
 function inlineMd(text: string, into: HTMLElement) {
-  text.split(/(\*\*[^*\n]+\*\*|\*[^*\n]+\*|(?<![\w])_[^_\n]+_(?![\w]))/).forEach((part, i) => {
+  text.split(/(`[^`\n]+`|\*\*\*[^*\n]+\*\*\*|\*\*[^\n]+?\*\*|~~[^\n]+?~~|\*[^*\n]+\*|(?<![\w])_[^_\n]+_(?![\w])|\[[^\]\n]+\]\((?:https?:\/\/|mailto:|\/)[^)\s]*\))/).forEach((part, i) => {
     if (i % 2 === 0) { if (part) into.append(part); return }
-    const strong = part.startsWith("**"), n = document.createElement(strong ? "strong" : "em")
-    n.textContent = part.slice(strong ? 2 : 1, strong ? -2 : -1); into.append(n)
+    const a = part.match(/^\[([^\]]+)\]\((.*)\)$/)
+    if (a) { const n = document.createElement("a"); n.href = a[2]; inlineMd(a[1], n); into.append(n); return }
+    if (part.startsWith("***")) { const b = document.createElement("strong"), i = document.createElement("em"); inlineMd(part.slice(3, -3), i); b.append(i); into.append(b); return }
+    const cut = part.startsWith("**") || part.startsWith("~~") ? 2 : 1
+    const n = document.createElement(part.startsWith("**") ? "strong" : part.startsWith("~~") ? "del" : part[0] === "`" ? "code" : "em")
+    if (part[0] === "`") n.textContent = part.slice(1, -1)
+    else inlineMd(part.slice(cut, -cut), n)
+    into.append(n)
   })
 }
 function markdown(src: string, into: HTMLElement) {
@@ -313,7 +344,7 @@ function preview(f: Fields): HTMLElement {
   const el = (tag: string, cls?: string, text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e }
   const art = el("article", "piece")
   art.dataset.type = SEG[f.type]
-  const prose = f.type === "note" || f.type === "essay"
+  const prose = f.type === "note"
   if (f.title) art.append(el("h1", "ptitle", f.title))
   { const [y0, m0, d0] = f.date.split("-").map(Number); const M0 = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]; art.append(el("p", "rmeta", `${d0} ${M0[(m0 || 1) - 1]} ${y0}`)) }
   if (prose) {
@@ -348,39 +379,40 @@ function preview(f: Fields): HTMLElement {
       stack.append(sher)
     }
     art.append(stack)
-    if (f.type === "quote" && f.attribution) art.append(el("p", "attr", f.attribution))
   }
   return art
 }
 
-function open(prefill: Fields | null, m: typeof mode) {
+function open(prefill: Fields | null, m: typeof mode, type: Type = prefill?.type ?? "shayari") {
   // writing mode: leave only the writing. Closing the editor reloads the page, which brings everything back.
   root.setAttribute("data-writing", "")
   const node = tpl.content.firstElementChild!.cloneNode(true) as HTMLFormElement
   pane().replaceChildren(node)
   ed = node
   mode = m
-  let start = prefill
-  if (!start && m.kind === "new") { try { start = JSON.parse(localStorage.getItem(AUTOSAVE) ?? "null") } catch { start = null } }
-  write(start ?? blank())
+  const start: (Fields & { dated?: boolean }) | null = prefill ?? (m.kind === "new" ? saved(type) : null)
+  dated = !!start?.dated
+  write(start ? { ...start, type } : blank(type))
   syncSound()
+  preload() // the chosen keyboard is ready before the first key
   initStats()
   initDate()
   initWords()
   initPhoto()
   if (!document.fullscreenEnabled) node.querySelector<HTMLElement>('[data-act="fullscreen"]')!.hidden = true
   if (m.kind === "edit") msg("Editing. Publish saves over the current version.")
-  else if (start && start !== prefill) msg("Restored your unsaved writing.")
+  else if (start) msg("Restored your unsaved writing.", undefined, true)
   void loadDrafts()
   // Everything typed is kept in this browser a moment after you stop typing, and again when the tab is hidden or closed, so a lost
   // connection, a stray Close or a crash costs nothing. It is only removed by Publish, Save draft, or the Discard button.
   const keep = () => {
     if (!node.isConnected || mode.kind !== "new") return
     const f = read()
-    const has = !!(f.title || f.devanagari || f.roman || f.english || f.attribution)
+    const has = !!(f.title || f.devanagari || f.roman || f.english)
     node.querySelector<HTMLElement>('[data-act="discard"]')!.hidden = !has
-    if (has) { try { localStorage.setItem(AUTOSAVE, JSON.stringify(f)) } catch { /* storage full */ } }
+    if (has) { try { localStorage.setItem(keyFor(f.type), JSON.stringify({ ...f, dated })) } catch { /* storage full */ } }
   }
+  keepNow = keep
   let t = 0
   const dock = node.querySelector<HTMLElement>(".ed-rail")!
   // Browsers also send a "pointer moved" event when the layout changes under a pointer that is just resting (a panel closing, the counts
@@ -416,6 +448,7 @@ async function loadDrafts() {
 async function openExisting(slug: string) {
   const r = await call("GET", `/piece?slug=${encodeURIComponent(slug)}`)
   if (r.status !== 200) { if (ed) msg(explain(r)); return explain(r) }
+  if (r.data.fields.type === "quote") { document.dispatchEvent(new CustomEvent("quote:edit", { detail: { slug, sha: r.data.sha, fields: r.data.fields } })); return null }
   open({ ...r.data.fields, draft: undefined }, { kind: "edit", slug, sha: r.data.sha })
   return null
 }
@@ -458,15 +491,32 @@ async function translate(btn: HTMLButtonElement) {
 
 /* point at what is missing instead of making you guess */
 function missing(f: Fields): { name: string; text: string } | null {
-  const prose = f.type === "note" || f.type === "essay"
-  if (prose && !f.title.trim()) return { name: "title", text: "Add a title first. Notes need one." }
+  if (f.type === "shayari") return f.roman.trim() || f.devanagari.trim() ? null : { name: "roman", text: "Write it in Roman first (Devanagari works too)." }
+  if (!f.title.trim()) return { name: "title", text: "Add a title first. Notes need one." }
   const primary = PRIMARY[f.lang]
   if (!f[primary].trim()) return { name: primary, text: `The ${primary === "devanagari" ? "देवनागरी" : primary === "roman" ? "Roman" : "English"} box is empty. It is the original language, so it is required.` }
   return null
 }
 
+/* only what you can see is saved: a note keeps its one box, a shayari its three */
+function visibleOnly(f: Fields): Fields {
+  const dev = !!f.devanagari.trim(), rom = !!f.roman.trim()
+  if (f.type === "shayari") return { ...f, lang: dev && (!rom || f.lang !== "ur") ? "hi" : "ur" } // the language names the box that must be there
+  const own = PRIMARY[f.lang]
+  return { ...f, words: "", devanagari: own === "devanagari" ? f.devanagari : "", roman: own === "roman" ? f.roman : "", english: own === "english" ? f.english : "" }
+}
+/* and the text comes with you when the kind or the language changes */
+function follow(was: Fields) {
+  if (read().type !== was.type) {
+    forget(was.type)
+    const lang = read().type === "shayari" ? "hi" : "en"
+    seg("lang").querySelectorAll<HTMLElement>("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.val === lang)))
+  }
+  const now = read(), from = primaryOf(was), to = now.type === "shayari" ? "roman" : PRIMARY[now.lang]
+  if (from !== to && !now[to].trim() && was[from].trim()) { input(to).value = was[from]; input(from).value = "" }
+}
 async function submit(draft: boolean) {
-  const f = { ...read(), draft }
+  const f = visibleOnly({ ...read(), draft })
   const payload = { ...f, ...(photoData ? { photoData } : {}) }
   const gap = draft ? null : missing(f)
   if (gap) { msg(gap.text); input(gap.name).focus(); return }
@@ -477,24 +527,38 @@ async function submit(draft: boolean) {
   busy.forEach((b) => (b.disabled = false))
   if (r.status !== 200) { msg(explain(r)); return }
   if (typeof r.data.photo === "string") { input("photo").value = r.data.photo; photoData = null; syncPhoto() } // the piece now owns the photo that was sent
-  if (mode.kind === "edit") { mode = { kind: "edit", slug: mode.slug, sha: r.data.sha } } else { try { localStorage.removeItem(AUTOSAVE) } catch { /* ignore */ } }
+  if (mode.kind === "edit") { mode = { kind: "edit", slug: mode.slug, sha: r.data.sha } } else forget(f.type)
   const href = `/elsewhere/${SEG[f.type]}/${r.data.slug}/`
-  if (draft) msg("Draft saved. It stays private.")
+  if (draft) msg("Draft saved. It is off the site, but readable in the public GitHub repository.")
   else msg(mode.kind === "edit" ? "Saved. It'll be live in about a minute." : "Published. It'll be live in about a minute.", { href, label: href })
-  if (mode.kind === "new") write(blank()) // clear the editor
+  if (mode.kind === "new") { dated = false; write(blank(f.type)) } // clear the editor
 }
 
 /* ---------- wiring (delegated, because the middle is swapped and the rail is persisted) ---------- */
-writeBtn.addEventListener("click", () => open(null, { kind: "new" }))
+// markdown keys, paste and the format bar act on the one styled box (see mdedit.ts)
+const styled = (n: EventTarget | null) => (ed?.isConnected && n instanceof HTMLTextAreaElement && ed.contains(n) && n.closest(".md-wrap.on") ? n : null)
+document.addEventListener("keydown", (e) => { const t = styled(e.target); if (t) md.keydown(t, e) })
+document.addEventListener("paste", (e) => { const t = styled(e.target); if (t) md.paste(t, e) })
+document.addEventListener("mousedown", (e) => { if ((e.target as Element).closest?.("[data-md]")) e.preventDefault() }) // the selection stays put
+document.addEventListener("click", (e) => {
+  const b = (e.target as Element).closest<HTMLButtonElement>(".editor [data-md]")
+  const t = ed?.querySelector<HTMLTextAreaElement>(".md-wrap.on textarea")
+  if (b && t) md.act(t, b.dataset.md as md.Action)
+})
+export const startEditor = (type: Type) => open(null, { kind: "new" }, type)
 document.addEventListener("click", async (e) => {
   const t = e.target as Element
   const soundBtn = t.closest<HTMLButtonElement>(".editor [data-sound] button")
-  if (soundBtn && ed) { setChoice(soundBtn.dataset.val!); preload(soundBtn.dataset.val!); tick(soundBtn.dataset.val!, "KeyA", true); syncSound(); return }
+  if (soundBtn && ed) { setChoice(soundBtn.dataset.val!); void audition(soundBtn.dataset.val!); syncSound(); return }
   const popBtn = t.closest<HTMLButtonElement>(".editor [data-pop]")
-  if (popBtn && ed) { togglePop(popBtn); return }
+  if (popBtn && ed) { togglePop(popBtn); if (popBtn.dataset.pop === "sound") KEYS.forEach((k) => preload(k.id)); return }
   if (ed && !t.closest(".ed-pop")) closePops()
   const segBtn = t.closest<HTMLButtonElement>(".editor .seg button")
-  if (segBtn && ed) { segBtn.parentElement!.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === segBtn))); layout(); return }
+  if (segBtn && ed) {
+    const was = read()
+    segBtn.parentElement!.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === segBtn)))
+    follow(was); layout(); keepNow(); return
+  }
   const draftBtn = t.closest<HTMLButtonElement>(".editor [data-draft]")
   if (draftBtn) { await openExisting(draftBtn.dataset.draft!); return }
   const act = t.closest<HTMLButtonElement>(".editor [data-act]")
@@ -506,8 +570,9 @@ document.addEventListener("click", async (e) => {
     else if (a === "signout") signOut()
     else if (a === "discard") {
       if (act.dataset.armed !== "1") { act.dataset.armed = "1"; msg("Press discard again to delete this writing for good. Close keeps it."); window.setTimeout(() => { act.dataset.armed = "" }, 6000); return }
-      try { localStorage.removeItem(AUTOSAVE) } catch { /* ignore */ }
-      write(blank()); act.dataset.armed = ""; act.hidden = true; msg("Discarded.")
+      const kind = read().type
+      forget(kind); dated = false
+      write(blank(kind)); act.dataset.armed = ""; act.hidden = true; msg("Discarded.")
     }
     else if (a === "fullscreen") void toggleFullscreen()
     else if (a === "close") { if (document.fullscreenElement) void document.exitFullscreen().catch(() => {}); location.reload() } // back to the page as visitors see it
@@ -543,7 +608,7 @@ function syncSound() {
   const now = getChoice()
   ed?.querySelectorAll<HTMLButtonElement>("[data-sound] button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.val === now)))
 }
-document.addEventListener("focusin", (e) => { if (ed?.contains(e.target as Node)) preload() })
+document.addEventListener("focusin", (e) => { if (writing(e.target)) preload() })
 
 /* the round buttons' panels: one open at a time, sliding out to the right of the button */
 function closePops(except?: HTMLElement) {
@@ -609,7 +674,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && ed?.isCo
 document.addEventListener("scroll", () => { if (ed?.isConnected) closePops() }, true)
 document.addEventListener("keydown", (e) => {
   const t = e.target as HTMLElement
-  if (!ed?.isConnected || !ed.contains(t) || !t.matches("textarea, input[type=text]")) return
+  if (!writing(t) || !t.matches("textarea, input[type=text]")) return
   if (e.repeat && e.key !== "Backspace") return
   if (e.ctrlKey || e.metaKey || e.altKey) return
   if (e.key.length === 1 || e.key === "Backspace" || e.key === "Enter") tick(getChoice(), e.code)

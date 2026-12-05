@@ -1,15 +1,16 @@
 ---
 import Shell from "../layouts/Shell.astro"
 import { intro } from "../lib/home"
-import { getPieces, hrefOf, firstSentence, firstLinesOf, fmtMonth, TYPES } from "../lib/content"
+import { getPieces, hrefOf, firstSentence, firstLinesOf, fmtMonth, quoteOf, TYPES } from "../lib/content"
 import { SECTION } from "../config"
 
 // the three newest pieces: title, month, one line from the piece, and its kind
 const recent = (await getPieces()).slice(0, 3).map((e) => {
-  const prose = e.data.type === "note" || e.data.type === "essay"
+  if (e.data.type === "quote") { const q = quoteOf(e); return { href: "", quote: true, title: "", line: q.text, by: q.by, month: fmtMonth(e.data.date), kind: "" } } // no label: a quote speaks for itself
+  const prose = e.data.type === "note"
   const lines = prose ? [] : firstLinesOf(e)
   const line = prose ? firstSentence(e.body) : (lines.find((v) => v.key === "roman") ?? lines[0])?.text ?? ""
-  return { href: hrefOf(e), title: e.data.type === "quote" ? "" : e.data.title ?? "", line, month: fmtMonth(e.data.date), kind: TYPES.find((t) => t.key === e.data.type)?.label ?? "" }
+  return { href: hrefOf(e), quote: false, by: "", title: e.data.title ?? "", line, month: fmtMonth(e.data.date), kind: TYPES.find((t) => t.key === e.data.type)?.label ?? "" }
 })
 ---
 <Shell section="home">
@@ -23,12 +24,20 @@ const recent = (await getPieces()).slice(0, 3).map((e) => {
     <ul class="recent">
       {recent.map((r) => (
         <li>
-          <a href={r.href}>
-            <span class="r-title">{r.title || r.line}</span>
-            <span class="r-date">{r.month}</span>
-            {r.title && r.line && <span class="r-line">{r.line}</span>}
-            {r.kind && <span class="r-tag">{r.kind}</span>}
-          </a>
+          {r.quote ? (
+            <div class="q">
+              <span class="r-title">{r.line}</span>
+              <span class="r-date">{r.month}</span>
+              {r.by && <span class="r-by">{r.by}</span>}
+            </div>
+          ) : (
+            <a href={r.href}>
+              <span class="r-title">{r.title || r.line}</span>
+              <span class="r-date">{r.month}</span>
+              {r.title && r.line && <span class="r-line">{r.line}</span>}
+              {r.kind && <span class="r-tag">{r.kind}</span>}
+            </a>
+          )}
         </li>
       ))}
     </ul>

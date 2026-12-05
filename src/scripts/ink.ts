@@ -129,7 +129,8 @@ function arm() {
   p.tabIndex = 0; p.setAttribute("role", "button"); p.setAttribute("aria-label", "Reveal the photo")
   c.style.opacity = ""
   t0 = performance.now()
-  requestAnimationFrame(() => { if (size(c)) raf = requestAnimationFrame(loop) })
+  const begin = () => { if (!size(c)) return false; draw(performance.now()); raf = requestAnimationFrame(loop); return true }
+  if (!begin()) requestAnimationFrame(begin) // drawn straight away where possible, so a hidden photo is never glimpsed first
 }
 
 /* Touch an uncovered photo again and the grains settle back over it, ready to be uncovered once more. */
@@ -149,6 +150,6 @@ document.addEventListener("pointermove", (e) => {
 document.addEventListener("pointerleave", () => { hvT = 0 })
 document.addEventListener("click", (e) => { if (!(e.target as HTMLElement | null)?.closest(".polaroid")) return; if (card()?.dataset.ink === "on") reveal(e); else hideAgain() })
 document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && (e.target as HTMLElement | null)?.matches?.(".polaroid[data-ink]")) { e.preventDefault(); reveal() } })
-document.addEventListener("astro:page-load", arm)
+document.addEventListener("astro:after-swap", arm)
 addEventListener("resize", () => { const c = el(); if (c && card()?.dataset.ink === "on") size(c) })
 if (document.readyState !== "loading") arm()

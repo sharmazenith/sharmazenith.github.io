@@ -1,0 +1,48 @@
+---
+// The poster wall, split by language.
+import Icon from "./Icon.astro"
+import { REACTIONS_API } from "../config"
+import { MOVIES, SHELVES, posterUrl, posterSet, type Movie, type Shelf } from "../lib/movies"
+
+interface Props { shelf: "all" | Shelf; all: Movie[] }
+const { shelf, all } = Astro.props
+const count = (k: Shelf) => all.filter((m) => m.data.category === k).length
+const list = shelf === "all" ? all : all.filter((m) => m.data.category === shelf)
+const shelves = SHELVES.filter((s) => s.key !== "other" || count("other") > 0)
+---
+<section class="movies" data-reactions={REACTIONS_API}>
+  <div class="movies-bar">
+  <nav class="shelves" aria-label="movie language">
+    <a href={MOVIES} aria-current={shelf === "all" ? "page" : undefined}>All<span>{all.length}</span></a>
+    {shelves.map((s) => <a href={`${MOVIES}${s.key}/`} aria-current={shelf === s.key ? "page" : undefined}>{s.label}<span>{count(s.key)}</span></a>)}
+  </nav>
+  {list.length > 1 && (
+    <div class="orders" role="group" aria-label="order movies">
+      <button type="button" data-order="az" aria-pressed="true">A–Z</button>
+      <button type="button" data-order="year" aria-pressed="false" aria-label="By year, newest first">Year <i aria-hidden="true">↓</i></button>
+      <button type="button" data-order="watched" aria-pressed="false">Most watched</button>
+      <button type="button" data-order="loved" aria-pressed="false">Most liked</button>
+    </div>
+  )}
+  </div>
+  {list.length === 0 ? <p class="ix-empty">Nothing here yet. Soon.</p> : (
+    <ul class="posters" aria-label="Movies">
+      {list.map((m, i) => (
+        <li data-title={m.data.title} data-year={m.data.year} data-tmdb={m.data.tmdb} tabindex="0">
+          <span class="poster">
+            {m.data.poster
+              ? <img src={posterUrl(m.data.poster, "w185")} srcset={posterSet(m.data.poster, [185, 342])} sizes="(max-width: 767px) 31vw, 128px" width="185" height="278" alt={`${m.data.title} poster`} loading={i < 12 ? "eager" : "lazy"} fetchpriority={i < 6 ? "high" : undefined} decoding="async" />
+              : <span class="poster-bare">{m.data.title}</span>}
+            <span class="rx">
+              <button type="button" data-react="watched" aria-pressed="false" aria-label={`I have watched ${m.data.title}`}><Icon name="watched" /><b></b></button>
+              <button type="button" data-react="loved" aria-pressed="false" aria-label={`I love ${m.data.title}`}><Icon name="heart" /><b></b></button>
+              <button type="button" data-edit-movie={m.data.tmdb} aria-label={`Edit ${m.data.title}`}><Icon name="more" /></button>
+            </span>
+          </span>
+          {m.data.rating && <span class="stars" style={`--r:${m.data.rating}`} role="img" aria-label={`${m.data.rating} out of 5 stars`}></span>}
+        </li>
+      ))}
+    </ul>
+  )}
+  <p class="sr rx-say" role="status"></p>
+</section>

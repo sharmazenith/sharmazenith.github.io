@@ -1,0 +1,22 @@
+---
+// Admin only: find a film on TMDB, say why, publish. Opened by scripts/movieadd.ts.
+---
+<form class="movie-form" autocomplete="off" novalidate>
+  <h1 class="mf-title">Add a movie</h1>
+  <input class="mf-q" name="q" type="search" placeholder="Search by title" aria-label="Search by title" enterkeyhint="search" />
+  <ul class="mf-results" aria-label="Matches"></ul>
+  <div class="mf-picked" hidden>
+    <img class="mf-poster" alt="" width="342" height="513" />
+    <div class="mf-fields">
+      <p class="mf-name"></p>
+      <p class="mf-by"></p>
+      <div class="mf-seg" role="group" aria-label="Category">
+        <button type="button" data-shelf="hindi">Hindi</button><button type="button" data-shelf="english">English</button><button type="button" data-shelf="other">Other</button>
+      </div>
+      <label class="mf-rate"><span>Your rating</span><input name="rating" type="range" min="0" max="5" step="0.5" value="0" /><span class="mf-rated"><span class="stars big" style="--r:0" aria-hidden="true"></span><output>No stars</output></span></label>
+      <div class="mf-go"><button type="submit">Publish</button><button type="button" data-mf="remove" hidden>Remove from site</button></div>
+    </div>
+  </div>
+  <p class="mf-msg" role="status" aria-live="polite"></p>
+  <button type="button" class="mf-close" data-mf="close">Close</button>
+</form>

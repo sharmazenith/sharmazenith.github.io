@@ -13,6 +13,8 @@ export const NOW_PLAYING_ENDPOINT = "https://now-playing.znthshrm.workers.dev"
 // Cloudflare Worker that signs you in with GitHub and commits new writing to the repo. See worker/ADMIN.md.
 // Visitors never see anything for it: there is no link, and every call needs your signed token.
 export const ADMIN_API = "https://elsewhere-admin.znthshrm.workers.dev"
+// "watched" and "loved" on the movies (worker/reactions.js). While developing, it runs on this computer.
+export const REACTIONS_API = import.meta.env.DEV ? "http://localhost:8787" : "https://elsewhere-reactions.znthshrm.workers.dev"
 
 export const SITE = {
   name: "Zenith Sharma",

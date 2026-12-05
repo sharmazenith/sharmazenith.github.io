@@ -33,8 +33,8 @@ Publishing commits a file to `src/content/elsewhere/` on `main`; the normal GitH
   `ADMIN_GITHUB_LOGIN` is accepted. The session lasts 30 days in this browser.
 - In Elsewhere a small **WRITE** label appears above the filters. It opens the editor in the middle column.
   Visitors never see it.
-- **Preview** shows the exact published rendering. **Save draft** commits with `draft: true` (private, excluded from
-  every public list and page). **Publish** commits; it is live after the Pages build, about a minute.
+- **Preview** shows the exact published rendering. **Save draft** commits with `draft: true` (left off every list and page
+  of the site, but **not private**: the repository is public, so anyone can read the file and its history on GitHub). **Publish** commits; it is live after the Pages build, about a minute.
 - On any piece, **Edit** and **Unpublish** appear for you. Both send the file's SHA; if the file changed in the
   meantime you get "This piece changed elsewhere. Reload to get the latest." and nothing is overwritten.
 - In progress writing autosaves in this browser every few seconds and is cleared after a successful publish.
@@ -63,6 +63,17 @@ call so dark poetry is not blocked or softened. Free tier note: Google may use f
   a header, a malicious site cannot make your browser send it (the cross site request problem cookies have).
 - Rate limit: 20 publishes per hour. Add the optional KV namespace in `wrangler.admin.toml` for a limit shared
   across all Cloudflare servers; without it the limit is per server instance.
-- Submitted text is reduced to plain text: HTML tags are removed, and `{ }` are escaped so one stray brace cannot
+- Submitted text is reduced to plain text and markdown: HTML tags and every `<` are removed, and `{ }` are escaped so one stray brace cannot
   break the MDX build.
 - The token never reaches client code and is never logged; the Worker returns generic errors.
+
+## Movies
+
+"Add a movie" searches TMDB through the Worker and commits one small file to `src/content/movies/`. Posters are loaded straight from TMDB's image host.
+
+The Worker needs your TMDB read access token as a secret. It is kept locally in `worker/.dev.vars` (ignored by git). From the `worker` folder:
+
+    sed -n 's/^TMDB_TOKEN=//p' .dev.vars | npx wrangler secret put TMDB_TOKEN -c wrangler.admin.toml
+    npx wrangler deploy -c wrangler.admin.toml
+
+TMDB is free for non-commercial use.
