@@ -9,6 +9,6 @@ SITE_ORIGIN = "https://sharmazenith.github.io"
 [[d1_databases]]
 binding = "DB"
 database_name = "elsewhere-reactions"
-database_id = "PASTE_ID" # printed by `npx wrangler d1 create elsewhere-reactions`
+database_id = "f96f14aa-5819-4b67-8b31-730b27b533f5"
 
 # Secret, set with `npx wrangler secret put REACT_SALT -c wrangler.reactions.toml`: any long random string.
