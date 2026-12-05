@@ -3,6 +3,7 @@
 //   GITHUB_TOKEN               fine grained token, this one repo only, Contents: read and write
 //   GITHUB_OAUTH_CLIENT_SECRET GitHub OAuth app secret
 //   SESSION_SECRET             long random string used to sign session tokens
+//   TMDB_TOKEN                 TMDB API read access token, for movies
 // Plain variables (wrangler.admin.toml): GITHUB_REPO, GITHUB_BRANCH, ADMIN_GITHUB_LOGIN, GITHUB_OAUTH_CLIENT_ID, SITE_ORIGIN
 // See worker/ADMIN.md for setup.
 //
@@ -15,6 +16,9 @@
 //   POST /publish        create a piece (commit)
 //   PUT  /piece          edit a piece; needs the SHA it was loaded with, else 409 "stale"
 //   POST /unpublish      set draft: true; needs the SHA
+//   GET  /movies/search  films on TMDB matching ?q= (TMDB_TOKEN)
+//   GET  /movie?tmdb=    one film, plus what the site already says about it
+//   POST /movie          add, change or remove (draft: true) a recommended movie
 //   POST /translate      romanized text in, Devanagari and a plain English translation out (Abacus.AI via LLM_API_KEY, else Gemini via GEMINI_API_KEY)
 //
 // Why a bearer token and not a cookie: the site (github.io) and this Worker (workers.dev) are different
@@ -22,9 +26,11 @@
 // browser request is also checked against SITE_ORIGIN.
 
 const DIR = "src/content/elsewhere"
+const MOVIE_DIR = "src/content/movies"
+const SHELVES = ["hindi", "english", "other"]
 const PHOTO_DIR = "src/assets/postcards" // each piece may have its own postcard picture, saved here as <slug>.jpg
 const PHOTO_MAX = 3_500_000 // base64 characters (about 2.6 MB of picture; the editor sends about 300 KB)
-const TYPES = ["shayari", "note", "essay", "quote"]
+const TYPES = ["shayari", "note", "quote"]
 const LANGS = ["hi", "ur", "en"]
 const PRIMARY = { hi: "devanagari", ur: "roman", en: "english" } // the text the original language requires
 const DAY = 86400
@@ -66,7 +72,8 @@ function cors(request, env) {
 const json = (body, status, headers) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...headers } })
 
 /* ---------- input: validated like the content collection's zod schema, then cleaned to plain text ---------- */
-const clean = (s) => String(s ?? "").replace(/\r\n?/g, "\n").replace(/<[^>]*>/g, "").replace(/[<>]/g, "").replace(/\u0000/g, "").trim()
+// ">" stays: it starts a markdown quote, and with every "<" gone nothing can form a tag
+const clean = (s) => String(s ?? "").replace(/\r\n?/g, "\n").replace(/<\/?[A-Za-z!][^<>\n]*>/g, "").replace(/</g, "").replace(/\u0000/g, "").trim()
 const validDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d + "T00:00:00Z"))
 
 /* returns the cleaned fields and, when a new picture came with them, its data URL */
@@ -79,13 +86,15 @@ export function validate(input) {
     words: clean(input?.words), photo: String(input?.photo ?? "").trim(),
   }
   const photoData = typeof input?.photoData === "string" ? input.photoData : ""
-  if (!TYPES.includes(f.type)) errors.push("type must be shayari, note, essay or quote")
+  // a quote is one text, in its own language, with no heading: nothing from another box is saved with it
+  if (f.type === "quote" && PRIMARY[f.lang]) { f.title = ""; for (const k of ["devanagari", "roman", "english"]) if (k !== PRIMARY[f.lang]) f[k] = "" }
+  if (!TYPES.includes(f.type)) errors.push("type must be shayari, note or quote")
   if (!LANGS.includes(f.lang)) errors.push("language must be hi, ur or en")
   if (!validDate(f.date)) errors.push("date must be YYYY-MM-DD")
   for (const k of ["title", "attribution"]) if (f[k].length > 200) errors.push(`${k} is too long`)
   for (const k of ["devanagari", "roman", "english"]) if (f[k].length > 20000) errors.push(`${k} is too long`)
   if (LANGS.includes(f.lang) && !f[PRIMARY[f.lang]]) errors.push(`the ${PRIMARY[f.lang]} text is required for this language`)
-  if ((f.type === "note" || f.type === "essay") && !f.title) errors.push("a title is required for notes and essays")
+  if (f.type === "note" && !f.title) errors.push("a title is required for notes")
   if (f.type !== "quote") f.attribution = ""
   // the words: lines of "Devanagari | Roman | English", for a shayari only
   if (f.type !== "shayari") f.words = ""
@@ -100,7 +109,7 @@ export function validate(input) {
 /* ---------- the file: frontmatter plus body, in the shape the content collection expects ---------- */
 const block = (key, text) => `${key}: |\n${text.split("\n").map((l) => (l ? "  " + l : "")).join("\n")}\n`
 export function toMdx(f) {
-  const prose = f.type === "note" || f.type === "essay"
+  const prose = f.type === "note"
   let out = "---\n"
   if (f.title) out += `title: ${JSON.stringify(f.title)}\n`
   out += `type: ${f.type}\ndate: ${f.date}\nlang: ${f.lang}\n`
@@ -109,7 +118,7 @@ export function toMdx(f) {
   if (f.words) out += block("words", f.words)
   if (f.draft) out += "draft: true\n"
   let body = ""
-  // a note or essay written in one language stays a plain body; with more than one version (Devanagari, Roman, English) it is stored like a shayari
+  // a note written in one language stays a plain body; with more than one version (Devanagari, Roman, English) it is stored like a shayari
   const versions = ["devanagari", "roman", "english"].filter((k) => f[k]).length
   if (prose && versions <= 1) {
     // MDX reads { } and < > as code, so plain text is escaped: one stray brace would break the whole site build
@@ -139,7 +148,7 @@ export function fromMdx(text) {
     if (k in f) f[k] = val
   }
   const body = m[2].trim()
-  if (body && (f.type === "note" || f.type === "essay")) f[PRIMARY[f.lang]] = body.replace(/\\([{}])/g, "$1")
+  if (body && f.type === "note") f[PRIMARY[f.lang]] = body.replace(/\\([{}])/g, "$1")
   return f
 }
 
@@ -159,7 +168,7 @@ const gh = (env, path, init = {}) =>
     ...init,
     headers: { authorization: `Bearer ${env.GITHUB_TOKEN}`, accept: "application/vnd.github+json", "x-github-api-version": "2022-11-28", "user-agent": "elsewhere-admin", ...(init.headers ?? {}) },
   })
-const repoPath = (env, file) => `/repos/${env.GITHUB_REPO}/contents/${DIR}/${file}`
+const repoPath = (env, file, dir = DIR) => `/repos/${env.GITHUB_REPO}/contents/${dir}/${file}`
 async function listFiles(env) {
   const res = await gh(env, `${repoPath(env, "").replace(/\/$/, "")}?ref=${encodeURIComponent(env.GITHUB_BRANCH)}`)
   if (res.status === 404) return []
@@ -174,8 +183,8 @@ async function readFile(env, slug) {
   }
   return null
 }
-async function writeFile(env, name, text, message, sha) {
-  const res = await gh(env, repoPath(env, name), { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ message, content: toBase64(text), branch: env.GITHUB_BRANCH, ...(sha ? { sha } : {}) }) })
+async function writeFile(env, name, text, message, sha, dir = DIR) {
+  const res = await gh(env, repoPath(env, name, dir), { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ message, content: toBase64(text), branch: env.GITHUB_BRANCH, ...(sha ? { sha } : {}) }) })
   if (res.ok) return { ok: true, sha: (await res.json()).content?.sha }
   const detail = await res.text()
   return { ok: false, stale: res.status === 409 || (res.status === 422 && /sha/i.test(detail)) }
@@ -189,6 +198,101 @@ async function putPhoto(env, name, dataUrl, message) {
   return res.ok
 }
 const messageFor = (verb, f) => `elsewhere: ${verb} ${f.type}${f.title ? ` "${f.title.replace(/"/g, "'")}"` : ""}`
+
+/* ---------- movies: facts and posters from TMDB, the stars from me ---------- */
+const tmdb = (env, path) => fetch(`https://api.themoviedb.org/3${path}`, { headers: { authorization: `Bearer ${env.TMDB_TOKEN}`, accept: "application/json" }, signal: AbortSignal.timeout(12000) })
+const yearOf = (d) => (/^\d{4}/.test(d || "") ? Number(d.slice(0, 4)) : undefined)
+const posterOf = (p) => (/^\/[\w-]+\.(jpg|png)$/.test(p || "") ? p : "")
+export function movieOf(d) {
+  return {
+    tmdb: d.id, title: clean(d.title).slice(0, 200), year: yearOf(d.release_date), poster: posterOf(d.poster_path),
+    director: clean((d.credits?.crew ?? []).filter((c) => c.job === "Director").map((c) => c.name).join(", ")).slice(0, 200),
+    category: d.original_language === "hi" ? "hindi" : d.original_language === "en" ? "english" : "other",
+  }
+}
+export async function movieDetails(env, id) {
+  const res = await tmdb(env, `/movie/${id}?append_to_response=credits&language=en-US`)
+  if (!res.ok) return null
+  return movieOf(await res.json())
+}
+export function validateMovie(input) {
+  const errors = []
+  const v = {
+    tmdb: Number(input?.tmdb), category: input?.category, date: String(input?.date ?? ""), draft: input?.draft === true,
+    rating: Number(input?.rating || 0),
+  }
+  if (!Number.isInteger(v.tmdb) || v.tmdb < 1) errors.push("pick a movie first")
+  if (!SHELVES.includes(v.category)) errors.push("category must be Hindi, English or Other")
+  if (!validDate(v.date)) errors.push("date must be YYYY-MM-DD")
+  if (!(v.rating >= 0 && v.rating <= 5 && Number.isInteger(v.rating * 2))) errors.push("rating must be 0 to 5, in halves")
+  return { errors, v }
+}
+export function movieFile(m) {
+  const q = JSON.stringify
+  let out = `---\ntitle: ${q(m.title)}\n`
+  if (m.year) out += `year: ${m.year}\n`
+  if (m.director) out += `director: ${q(m.director)}\n`
+  out += `tmdb: ${m.tmdb}\n`
+  if (m.poster) out += `poster: ${q(m.poster)}\n`
+  out += `category: ${m.category}\n`
+  if (m.rating) out += `rating: ${m.rating}\n`
+  out += `date: ${m.date}\n`
+  if (m.draft) out += "draft: true\n"
+  return out + "---\n"
+}
+function readMovie(text) {
+  const get = (k) => { const v = text.match(new RegExp(`^${k}: (.*)$`, "m"))?.[1]?.trim() ?? ""; if (!v.startsWith('"')) return v; try { return JSON.parse(v) } catch { return v } }
+  return { title: get("title"), tmdb: Number(get("tmdb")), category: get("category"), rating: Number(get("rating")) || undefined, date: get("date"), draft: get("draft") === "true" }
+}
+export function movieSlug(m) {
+  const base = m.title.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "")
+  return base && m.year ? `${base}-${m.year}` : `${base || "movie"}-${m.tmdb}` // never a bare word, so it cannot collide with /movies/hindi/
+}
+/* the file this movie lives in, if it is already on the site; two different films with one title and year get the TMDB number added */
+async function movieEntry(env, m) {
+  let slug = movieSlug(m)
+  for (let i = 0; i < 2; i++) {
+    const res = await gh(env, `${repoPath(env, `${slug}.md`, MOVIE_DIR)}?ref=${encodeURIComponent(env.GITHUB_BRANCH)}`)
+    if (res.status === 404) return { slug, entry: null }
+    if (!res.ok) throw new Error("read failed")
+    const j = await res.json(), entry = readMovie(fromBase64(j.content))
+    if (entry.tmdb === m.tmdb) return { slug, entry, sha: j.sha }
+    slug = `${slug}-${m.tmdb}`
+  }
+  throw new Error("name taken")
+}
+const noTmdb = (h) => json({ error: "Movies are not set up yet (add TMDB_TOKEN on the Worker)." }, 503, h)
+async function searchMovies(url, env, h) {
+  if (!env.TMDB_TOKEN) return noTmdb(h)
+  const q = (url.searchParams.get("q") || "").trim().slice(0, 100)
+  if (!q) return json({ movies: [] }, 200, h)
+  const res = await tmdb(env, `/search/movie?query=${encodeURIComponent(q)}&include_adult=false&language=en-US`)
+  if (!res.ok) return json({ error: "TMDB did not answer. Try again in a moment." }, 502, h)
+  const movies = ((await res.json()).results ?? []).slice(0, 12).map((d) => ({ tmdb: d.id, title: clean(d.title), year: yearOf(d.release_date), poster: posterOf(d.poster_path) }))
+  return json({ movies }, 200, h)
+}
+async function getMovie(url, env, h) {
+  if (!env.TMDB_TOKEN) return noTmdb(h)
+  const id = Number(url.searchParams.get("tmdb"))
+  const movie = Number.isInteger(id) && id > 0 ? await movieDetails(env, id) : null
+  if (!movie) return json({ error: "TMDB has no such movie, or did not answer." }, 502, h)
+  const { entry } = await movieEntry(env, movie)
+  return json({ movie: { ...movie, title: entry?.title || movie.title }, entry }, 200, h)
+}
+async function saveMovie(input, env, h) {
+  if (!env.TMDB_TOKEN) return noTmdb(h)
+  const { errors, v } = validateMovie(input)
+  if (errors.length) return json({ error: "invalid", errors }, 422, h)
+  const movie = await movieDetails(env, v.tmdb) // title, year, director and poster always come from TMDB, never from the browser
+  if (!movie) return json({ error: "TMDB did not answer. Nothing was changed." }, 502, h)
+  const { slug, entry, sha } = await movieEntry(env, movie)
+  const title = entry?.title || movie.title // a name corrected on the site (13B, which TMDB lists as Yavarum Nalam) stays corrected
+  const text = movieFile({ ...movie, title, category: v.category, rating: v.rating, date: entry?.date || v.date, draft: v.draft })
+  const verb = v.draft ? "remove" : entry && !entry.draft ? "edit" : "add"
+  const res = await writeFile(env, `${slug}.md`, text, `elsewhere: ${verb} movie "${title.replace(/"/g, "'")}"`, sha, MOVIE_DIR)
+  if (!res.ok) return json({ error: res.stale ? "stale" : "Could not commit. Nothing was changed." }, res.stale ? 409 : 502, h)
+  return json({ slug, draft: v.draft }, 200, h)
+}
 
 /* ---------- auth and limits ---------- */
 async function authed(request, env) {
@@ -231,6 +335,15 @@ export default {
       if (url.pathname === "/pieces" && request.method === "GET") return pieces(env, h)
       if (url.pathname === "/piece" && request.method === "GET") return getPiece(url, env, h)
 
+      if (url.pathname === "/movies/search" && request.method === "GET") {
+        if (await limited(env, user.login + ":movies", 300)) return json({ error: "Too many searches this hour. Try again later." }, 429, h)
+        return searchMovies(url, env, h)
+      }
+      if (url.pathname === "/movie" && request.method === "GET") return getMovie(url, env, h)
+      if (url.pathname === "/movie" && request.method === "POST") {
+        if (await limited(env, user.login)) return json({ error: "Too many publishes this hour. Try again later." }, 429, h)
+        return saveMovie(await request.json().catch(() => null), env, h)
+      }
       if (url.pathname === "/translate" && request.method === "POST") {
         if (await limited(env, user.login + ":translate", 60)) return json({ error: "Too many translations this hour. Try again later." }, 429, h)
         const input = await request.json().catch(() => null)

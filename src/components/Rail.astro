@@ -3,12 +3,17 @@
 import { getPieces, labelOf, variantsOf, fmtDay, segOf, hrefOf, TYPES } from "../lib/content"
 import { SECTION } from "../config"
 import Editor from "./Editor.astro"
+import Compose from "./Compose.astro"
+import MovieForm from "./MovieForm.astro"
+import { getMovies, MOVIES } from "../lib/movies"
+import Icon from "./Icon.astro"
 
 interface Props { filter: string }
 const { filter } = Astro.props
 import { intro } from "../lib/home"
 
 const pieces = await getPieces()
+const movies = await getMovies()
 const sections = [
   intro.length > 0 && { id: "intro", label: "Intro" },
   pieces.length > 0 && { id: "recent", label: "Recent writing" },
@@ -21,14 +26,22 @@ const here = (f: string) => (f === filter ? "page" : undefined)
 </nav>
 <div class="rail-writing">
   <button class="write-entry" id="write-entry" type="button" hidden>Write</button>
+  <button class="write-entry" id="movie-entry" type="button" hidden>Add a movie</button>
   <button class="write-entry sign-out" id="sign-out" type="button" hidden>Sign out</button>
   <template id="editor-tpl"><Editor /></template>
-  <nav class="filters" aria-label="filter writing">
-    <a href={`/${SECTION.slug}/`} data-filter="all" aria-current={here("all")}>All<span>{pieces.length}</span></a>
-    {TYPES.map((t) => <a href={`/${SECTION.slug}/${t.seg}/`} data-filter={t.seg} aria-current={here(t.seg)}>{t.label}<span>{count(t.key)}</span></a>)}
+  <template id="compose-tpl"><Compose /></template>
+  <template id="movie-tpl"><MovieForm /></template>
+  <nav class="filters" aria-label="what is here">
+    <span class="rail-cap">I write</span>
+    <a href={`/${SECTION.slug}/`} data-filter="all" aria-current={here("all")}><Icon name="all" />All<span>{pieces.length}</span></a>
+    {TYPES.map((t) => <a href={`/${SECTION.slug}/${t.seg}/`} data-filter={t.seg} aria-current={here(t.seg)}><Icon name={t.seg} />{t.label}<span>{count(t.key)}</span></a>)}
+  </nav>
+  <nav class="filters watching" aria-label="what I watch">
+    <span class="rail-cap watch">I watch</span>
+    <a href={MOVIES} data-filter="movies" aria-current={here("movies")}><Icon name="movies" />Movies<span>{movies.length}</span></a>
   </nav>
   <ul class="plist-rail">
-    {pieces.map((p) => {
+    {pieces.filter((p) => p.data.type !== "quote").map((p) => {
       const v = variantsOf(p)[0]
       return (
         <li data-type={segOf(p.data.type)} hidden={filter !== "all" && segOf(p.data.type) !== filter}>

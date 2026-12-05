@@ -7,6 +7,11 @@ import "./wallpaper"
 import "./footer"
 import "./nowplaying"
 import "./admin"
+import "./movieadd"
+import "./compose"
+import "./moviesort"
+import "./reactions"
+import "./quotefocus"
 import { navigate } from "astro:transitions/client"
 
 const root = document.documentElement
@@ -59,7 +64,7 @@ const items = () => [...rail.querySelectorAll<HTMLLIElement>(".plist-rail li")]
 const parts = () => location.pathname.split("/").filter(Boolean)
 function currentFilter() {
   const [section, seg] = parts()
-  return section === "elsewhere" && ["shayari", "notes", "essays", "quotes"].includes(seg) ? seg : "all"
+  return section === "elsewhere" && ["shayari", "notes", "quotes", "movies"].includes(seg) ? seg : "all"
 }
 function applyFilter() {
   const filter = currentFilter()
@@ -73,7 +78,7 @@ function applyFilter() {
     if (a.dataset.filter === filter) a.setAttribute("aria-current", "page")
     else a.removeAttribute("aria-current")
   })
-  rail.querySelector<HTMLElement>(".rail-empty")!.hidden = shown > 0
+  rail.querySelector<HTMLElement>(".rail-empty")!.hidden = shown > 0 || filter === "quotes" // quotes are not listed here: they are read on the page
 }
 function markSelected() {
   const [section, , slug] = parts()
@@ -89,7 +94,7 @@ function markSelected() {
    a readable minimum for the width we have, the piece keeps the stacked layout instead. */
 import { justify } from "./justify"
 import "./fade"
-import "./card"
+import { syncCard } from "./card"
 const MIN_SIZE = 11
 function fitColumns() {
   document.querySelectorAll<HTMLElement>(".piece").forEach((piece) => {
@@ -236,11 +241,6 @@ function update(animate: boolean) {
   placeBar(animate)
 }
 
-/* switching tabs quickly: a new click ends any page animation still running, so the screen never shows the old page while the new one is wanted */
-document.addEventListener("astro:before-preparation", () => {
-  try { for (const a of document.getAnimations()) a.finish() } catch { /* an animation that cannot finish is left to end by itself */ }
-})
-
 /* only the middle scrolls, so only the middle is sent back to the top. The window never scrolls on desktop. */
 document.addEventListener("astro:after-swap", () => {
   const mid = document.getElementById("middle")
@@ -249,6 +249,7 @@ document.addEventListener("astro:after-swap", () => {
   applyScript() // before first paint, so a remembered script never flashes the wrong one
   applyTranslation()
   refresh() // the index highlight, filters and selected row are right in the very first frame of the new page, not filled in after it
+  syncCard() // and so is the ID card: the last piece's picture and words never linger on the new page
 })
 document.addEventListener("astro:page-load", () => placeBar(true)) // only the nav underline slides after the swap
 

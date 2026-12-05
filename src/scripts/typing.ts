@@ -43,9 +43,22 @@ function load(id: string) {
   loading.set(id, fetchAudio(k.url).then((b) => c.decodeAudioData(b)).then((d) => { buffers.set(id, d) }).catch(() => { loading.delete(id) }))
 }
 
+/* one keystroke of a pack, to hear it when it is picked. Waits for the pack to arrive, so the very first click is heard too. */
+let heard = 0
+export async function audition(choice: string) {
+  const mine = ++heard // only the latest pick is heard
+  const c = context()
+  if (choice === "off" || !c) return
+  load(choice)
+  await Promise.all([c.resume(), loading.get(choice)])
+  if (mine === heard) tick(choice, "KeyA", true)
+}
+
 export function preload(choice = getChoice()) {
   if (choice !== "off") load(choice)
 }
+
+const LOUDNESS = 1.4 // all packs together, about 3 dB over the recorded ceiling; still far from clipping
 
 /* play the slice for one key (event.code); a key the pack has no sound for plays the pack's letter sound instead */
 export function tick(choice = getChoice(), code = "KeyA", strong = false) {
@@ -62,7 +75,7 @@ export function tick(choice = getChoice(), code = "KeyA", strong = false) {
   src.buffer = buf
   src.playbackRate.value = 0.97 + Math.random() * 0.06
   const g = c.createGain()
-  const level = (packGain.get(choice) ?? 1) * ((strong ? 1.1 : 1) + Math.random() * 0.06)
+  const level = LOUDNESS * (packGain.get(choice) ?? 1) * (pack.volume ?? 1) * ((strong ? 1.1 : 1) + Math.random() * 0.06)
   const now = c.currentTime
   g.gain.setValueAtTime(level, now)
   g.gain.setValueAtTime(level, now + Math.max(0, len / src.playbackRate.value - 0.008))

@@ -6,9 +6,11 @@ import { variantsOf, fmtDay, hrefOf, segOf, stanzasOf, labelOf, wordsOf, fmtLong
 
 interface Props { entry: Piece; prev?: Piece; next?: Piece }
 const { entry, prev, next } = Astro.props
-const { type, date, title } = entry.data
+const { type, date } = entry.data
+const title = entry.data.title
+const by = entry.data.attribution
 const verse = ["devanagari", "roman", "english"].some((k) => (entry.data as Record<string, unknown>)[k])
-const prose = (type === "note" || type === "essay") && !verse // a note or essay with several versions is laid out like a shayari
+const prose = type === "note" && !verse // a note with several versions is laid out like a shayari
 const variants = prose ? [] : variantsOf(entry)
 const Content = prose ? (await render(entry)).Content : null
 const href = hrefOf
@@ -61,7 +63,7 @@ const hasControls = scripts.length > 1 || !!en
         </div>
       ))}
     </div>
-    {entry.data.attribution && <p class="attr">{entry.data.attribution}</p>}
+    {by && <p class="attr">{by}</p>}
   </>)}
   <div class="end" aria-hidden="true"></div>
   <div class="admin-bar" hidden>

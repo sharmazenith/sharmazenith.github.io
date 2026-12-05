@@ -1,0 +1,12 @@
+---
+import Shell from "../../../layouts/Shell.astro"
+import Room from "../../../components/Room.astro"
+import Movies from "../../../components/Movies.astro"
+import { SITE, SECTION } from "../../../config"
+import { getMovies } from "../../../lib/movies"
+
+const all = await getMovies()
+---
+<Shell section="elsewhere" view="list" filter="movies" title={`Hindi movies · ${SECTION.label} · ${SITE.name}`} description={`Movies ${SITE.name} recommends.`}>
+  <Room><Movies shelf="hindi" all={all} /></Room>
+</Shell>

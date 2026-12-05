@@ -15,12 +15,16 @@ One quiet room: an app shell (header, left rail, right panel, footer) kept in pl
 
 ## Write
 
+The statement above the quotes is in `src/data/quotes.json`.
+
+Signed in, **Write** asks what you are writing over the page you are on. A quote is written right there (English by default); a shayari opens with Roman, Devanagari and English; a note is one box. A quote has no page of its own: it is read, edited and unpublished on the Quotes page, and only the text in its own language (`lang`) is shown.
+
 Everything lives in `src/content/elsewhere/<slug>.mdx` (or `.md`):
 
 ```
 ---
 title: "Optional for shayari"
-type: shayari        # shayari, note, essay or quote
+type: shayari        # shayari, note or quote
 date: 2026-11-12
 lang: hi             # language of the original: en, hi or ur
 attribution: "Quotes only"
@@ -34,7 +38,7 @@ roman: |
 english: |
   ...
 ---
-Notes and essays: the body below the frontmatter is the piece. Shayari and quotes with no variants use the body as their text.
+Notes: the body below the frontmatter is the piece. Shayari and quotes with no variants use the body as their text.
 ```
 
 Add `draft: true` to hide a piece.

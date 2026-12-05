@@ -9,7 +9,7 @@ const elsewhere = defineCollection({
   loader: glob({ pattern: "**/*.{md,mdx}", base: "./src/content/elsewhere" }),
   schema: z.object({
     title: z.string().optional(),
-    type: z.enum(["shayari", "note", "essay", "quote"]),
+    type: z.enum(["shayari", "note", "quote"]),
     date: z.coerce.date(),
     lang: z.enum(["hi", "ur", "en"]).default("en"),
     excerpt: z.string().optional(),
@@ -23,4 +23,20 @@ const elsewhere = defineCollection({
   }),
 })
 
-export const collections = { elsewhere }
+// Movies I recommend: one small file each in src/content/movies, written by the admin Worker from TMDB.
+const movies = defineCollection({
+  loader: glob({ pattern: "**/*.md", base: "./src/content/movies" }),
+  schema: z.object({
+    title: z.string(),
+    year: z.number().int().optional(),
+    director: z.string().optional(),
+    tmdb: z.number().int(),
+    poster: z.string().regex(/^\/[\w-]+\.(jpg|png)$/).optional(), // a TMDB poster path
+    category: z.enum(["hindi", "english", "other"]),
+    rating: z.number().min(0.5).max(5).optional(),
+    date: z.coerce.date(),
+    draft: z.boolean().default(false),
+  }),
+})
+
+export const collections = { elsewhere, movies }

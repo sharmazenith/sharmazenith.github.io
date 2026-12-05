@@ -14,7 +14,7 @@ function readPref(): boolean {
   return !reduced.matches
 }
 
-let on = readPref()
+const on = readPref()
 let ctx: AudioContext | null = null
 let lastTick = 0
 
@@ -70,7 +70,11 @@ function play(v: Voice) {
   osc.stop(t + v.blipDur + 0.01)
 }
 
-const hit = (el: EventTarget | null) => (el as Element | null)?.closest?.("a, button") ?? null
+// anything inside [data-quiet] makes no page sound: the keyboard picker in the editor plays only the keyboard it is offering
+const hit = (el: EventTarget | null) => {
+  const b = (el as Element | null)?.closest?.("a, button") ?? null
+  return b?.closest("[data-quiet]") ? null : b
+}
 
 // hover tick: mouse only, once per entry into an element, at most one per 90ms
 document.addEventListener("pointerover", (e) => {
@@ -83,26 +87,13 @@ document.addEventListener("pointerover", (e) => {
   play(TICK)
 })
 
-// click tap: primary button, on pointerdown. The sound toggle itself stays silent.
+// click tap: primary button, on pointerdown.
 document.addEventListener("pointerdown", (e) => {
   if (e.button !== 0 || !e.isPrimary) return
   const el = hit(e.target)
-  if (!el || el.id === "sound") return
+  if (!el) return
   play(TAP)
   if (on) try { navigator.vibrate?.(8) } catch { /* unsupported */ }
-})
-
-const toggle = document.getElementById("sound") as HTMLButtonElement | null
-function paint() {
-  if (!toggle) return
-  toggle.textContent = on ? "Sound on" : "Sound off"
-  toggle.setAttribute("aria-pressed", String(on))
-}
-paint()
-toggle?.addEventListener("click", () => {
-  on = !on
-  try { localStorage.setItem(KEY, on ? "on" : "off") } catch { /* private mode: lasts this visit */ }
-  paint()
 })
 
 export {}

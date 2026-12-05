@@ -21,4 +21,5 @@ LLM_MODEL = "claude-opus-4-6"
 # id = "PASTE_ID"
 
 # Secrets are set with `npx wrangler secret put <NAME> -c wrangler.admin.toml`, never written in this file:
-#   GITHUB_TOKEN, GITHUB_OAUTH_CLIENT_SECRET, SESSION_SECRET, LLM_API_KEY and/or GEMINI_API_KEY (for Translate Roman)
+#   GITHUB_TOKEN, GITHUB_OAUTH_CLIENT_SECRET, SESSION_SECRET, LLM_API_KEY and/or GEMINI_API_KEY (for Translate Roman),
+#   TMDB_TOKEN (for movies)

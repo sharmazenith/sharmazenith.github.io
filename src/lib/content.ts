@@ -1,4 +1,5 @@
 import { getCollection, type CollectionEntry } from "astro:content"
+import { untag } from "./untag"
 
 export type Piece = CollectionEntry<"elsewhere">
 export type PieceType = Piece["data"]["type"]
@@ -7,7 +8,6 @@ export type PieceType = Piece["data"]["type"]
 export const TYPES = [
   { key: "shayari", seg: "shayari", label: "Shayari", empty: "No shayari yet." },
   { key: "note", seg: "notes", label: "Notes", empty: "No notes yet." },
-  { key: "essay", seg: "essays", label: "Essays", empty: "No essays yet." },
   { key: "quote", seg: "quotes", label: "Quotes", empty: "No quotes yet." },
 ] as const
 export type Seg = (typeof TYPES)[number]["seg"]
@@ -42,12 +42,24 @@ export function variantsOf(e: Piece): Variant[] {
   if (list.length === 0 && (e.body ?? "").trim()) {
     list.push({ key: lang === "en" ? "english" : "devanagari", label: lang === "en" ? "English" : "Original", lang, text: e.body ?? "" })
   }
-  return list
+  if (e.data.type !== "quote") return list
+  // a quote is one text, in its own language: anything left over in another box is not part of it
+  const own = list.find((v) => v.key === (lang === "en" ? "english" : lang === "ur" ? "roman" : "devanagari")) ?? list[0]
+  // an English quote saved while the editor was set to Hindi is still English: go by the letters, so it gets the right type
+  return (own ? [own] : []).map((v) => ({ ...v, text: untag(v.text) })).filter((v) => v.text)
+    .map((v) => (v.key === "devanagari" && !/[\u0900-\u097F\u0600-\u06FF]/.test(v.text) ? { key: "english" as const, label: "English", lang: "en", text: v.text } : v))
 }
 
-/* the row label: the title, or for untitled shayari and quotes the first line of the first variant */
+/* a quote stands on its own words: its one text, and who said it */
+export function quoteOf(e: Piece): { text: string; lang: string; by: string } {
+  const vs = variantsOf(e)
+  const v = vs.find((x) => x.key === "roman") ?? vs[0]
+  return { text: v ? stanzasOf(v.text).join("\n\n") : "", lang: v?.lang ?? e.data.lang, by: untag(e.data.attribution ?? "") }
+}
+
+/* the row label: the title, or for untitled shayari (and every quote) the first line of the first variant */
 export function labelOf(e: Piece): string {
-  if (e.data.title) return e.data.title
+  if (e.data.title && e.data.type !== "quote") return e.data.title
   const first = variantsOf(e)[0]
   return toLines(first?.text).find((l) => !l.gap)?.text ?? "Untitled"
 }
@@ -67,7 +79,7 @@ const trimEnd = (s: string) => s.replace(/[\s,;:]+$/, "")
 /* a stanza is a run of lines; a blank line ends it */
 export const stanzasOf = (text: string) => text.replace(/\r/g, "").trim().split(/\n\s*\n/).map((st) => st.split("\n").map((l) => l.trim()).filter(Boolean).join("\n")).filter(Boolean)
 const plain = (md: string) => md.replace(/^---[\s\S]*?---/, "").replace(/^import .*$/gm, "").replace(/<[^>]+>/g, "").replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/^#{1,6}\s+/gm, "").replace(/[*_`>]/g, "")
-/* the first sentence of a note or essay */
+/* the first sentence of a note */
 export function firstSentence(body?: string): string {
   const para = plain(body ?? "").trim().split(/\n\s*\n/).find((p) => p.trim()) ?? ""
   const flat = para.replace(/\s+/g, " ").trim()

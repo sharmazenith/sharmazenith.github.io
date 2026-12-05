@@ -1,13 +1,14 @@
 ---
 // The index of first lines: Elsewhere's front door and each category page.
 import { SECTION } from "../config"
-import { TYPES, segOf, hrefOf, firstLinesOf, firstSentence, fmtLong, type Piece, type Seg } from "../lib/content"
+import quotes from "../data/quotes.json" // the words above the quotes
+import { TYPES, segOf, hrefOf, firstLinesOf, firstSentence, fmtLong, quoteOf, type Piece, type Seg } from "../lib/content"
 
 interface Props { filter: "all" | Seg; all: Piece[]; list: Piece[]; empty?: string }
 const { filter, all, list, empty } = Astro.props
 // the list shows each piece by its title and date; a piece with no title (a quote, or an untitled shayari) shows its first line instead
 const title = (e: Piece) => (e.data.type === "quote" ? undefined : e.data.title)
-const prose = (e: Piece) => e.data.type === "note" || e.data.type === "essay"
+const prose = (e: Piece) => e.data.type === "note"
 const count = (k: string) => all.filter((p) => p.data.type === k).length
 ---
 <section class="index">
@@ -17,10 +18,29 @@ const count = (k: string) => all.filter((p) => p.data.type === k).length
       ? <span aria-disabled="true">{t.label}</span>
       : <a href={`/${SECTION.slug}/${t.seg}/`} aria-current={filter === t.seg ? "page" : undefined}>{t.label}</a>)}
   </nav>
+  {filter === "quotes" && quotes.intro.length > 0 && (
+    <div class="q-intro">
+      <h2 class="sec"><span>{quotes.title}</span></h2>
+      {quotes.intro.map((p) => <p class="lead">{p}</p>)}
+      {list.length > 0 && <div class="q-dots" aria-hidden="true"><i></i><i></i><i></i></div>}
+    </div>
+  )}
   {list.length === 0 ? <p class="ix-empty">{empty ?? "Nothing here yet. Soon."}</p> : (<>
     <ul class="first-lines" aria-label="Writing">
       {list.map((e) => {
         const name = title(e)
+        if (e.data.type === "quote") {
+          const q = quoteOf(e)
+          return (
+            <li class="q" data-slug={e.id}>
+              <div class="q-body" tabindex="0">
+                <blockquote lang={q.lang}>{q.text}</blockquote>
+                {q.by && <span class="q-by">{q.by}</span>}
+              </div>
+              <div class="q-admin"><button type="button" data-q="edit">Edit</button><button type="button" data-q="unpublish">Unpublish</button><span role="status"></span></div>
+            </li>
+          )
+        }
         return (
           <li>
             <a href={hrefOf(e)} data-slug={e.id} data-scripted>

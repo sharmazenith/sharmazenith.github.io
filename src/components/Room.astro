@@ -1,13 +1,4 @@
 ---
-// Wraps the content of every Elsewhere page. Only this box fades between pages.
-import { roomFade } from "../lib/transitions"
+// Wraps the content of every Elsewhere page, so it can ease in as it arrives.
 ---
-<div class="room" transition:name="elsewhere-room" transition:animate={roomFade}><slot /></div>
-<script is:inline data-astro-rerun>
-  // with no view transitions (iPhone), the room fades in by itself; elsewhere the transition does it
-  (function () {
-    if (document.startViewTransition) return;
-    var r = document.querySelector(".room");
-    if (r) r.classList.add("room-soft");
-  })();
-</script>
+<div class="room"><slot /></div>
