@@ -1233,7 +1233,7 @@ html[data-admin] .q-soon { margin-bottom: 26px; }
 
 /* Write: a question over the page you are on, and for a quote, the place to write it */
 .compose { width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 0; overflow: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--bg); color: var(--fg); box-shadow: 0 24px 80px rgb(0 0 0 / .35); }
-.compose::backdrop { background: rgb(0 0 0 / .5); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.compose::backdrop { background: rgb(0 0 0 / .66); } /* a plain dim: a blur over a moving wallpaper is redrawn with every hover and can flicker */
 .compose[open] { animation: ed-soft .35s var(--ease) both; }
 .compose [hidden] { display: none !important; }
 .co-in { position: relative; padding: 28px 24px 24px; }
@@ -1241,8 +1241,9 @@ html[data-admin] .q-soon { margin-bottom: 26px; }
 .co-x:hover { color: var(--fg); }
 .co-h { margin: 0 44px 22px 0; font: var(--type-small); text-transform: uppercase; letter-spacing: .17em; }
 .co-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.co-kinds button { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-height: 132px; padding: 18px 16px; border: 1px solid var(--line); border-radius: 12px; text-align: left; color: var(--fg); transition: border-color .2s var(--ease); }
-.co-kinds button:hover, .co-kinds button:focus-visible { border-color: var(--accent); }
+.co-kinds button { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-height: 132px; padding: 18px 16px; border: 1px solid var(--line); border-radius: 12px; text-align: left; color: var(--fg); }
+.co-kinds button::after { content: ""; position: absolute; inset: -7px; } /* each box also takes half the space around it, so the pointer never drops into a gap between two */
+.co-kinds button:hover, .co-kinds button:focus-visible { border-color: var(--accent); } /* no fade: one box is lit at a time, with no trail behind a quick mouse */
 .co-kinds .icon { width: 20px; height: 20px; }
 .co-kinds b { font: var(--type-body); }
 .co-kinds span { font: 400 12px/1.45 var(--font); color: var(--muted); }

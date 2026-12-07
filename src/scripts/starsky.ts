@@ -600,7 +600,7 @@ function move(e: PointerEvent) {
   if (!layer) return
   const r = layer.getBoundingClientRect()
   ptr.x = e.clientX - r.left; ptr.y = e.clientY - r.top
-  ptr.inside = ptr.x >= 0 && ptr.y >= 0 && ptr.x <= r.width && ptr.y <= r.height
+  ptr.inside = ptr.x >= 0 && ptr.y >= 0 && ptr.x <= r.width && ptr.y <= r.height && !(e.target as Element | null)?.closest?.("dialog") // the sky stays still under a pop up
   if (mode !== "atlas") return
   if (drag) {
     const per = (110 * RAD) / w // radians of sky per pixel, so the sky follows the pointer
