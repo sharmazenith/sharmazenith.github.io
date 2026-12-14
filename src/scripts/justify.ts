@@ -12,23 +12,10 @@ const SHORT_BELOW = 0
 const MIN_GAP_EM = 0.3
 const MIN_SIZE = 14
 
-/* The poem sits on the middle of the page (between the left edge of the rail and the right edge of the panel), not on the middle of its own column,
-   which is pulled left by the panel. It is nudged across by the difference, but never closer to the panel than 32px. */
-function centre(piece: HTMLElement) {
-  const cols = document.querySelector<HTMLElement>(".cols"), card = document.querySelector<HTMLElement>(".card"), cell = piece.querySelector<HTMLElement>(".cell")
-  piece.style.removeProperty("--nudge")
-  if (!cols || !card || !cell || innerWidth < 1024 || piece.dataset.cols === "2" || document.documentElement.hasAttribute("data-writing")) return
-  const c = cols.getBoundingClientRect(), room = piece.getBoundingClientRect(), on = piece.querySelector<HTMLElement>("p.st.on"), w = parseFloat(on?.style.getPropertyValue("--w") ?? "") || cell.getBoundingClientRect().width
-  if (!card.offsetParent) return
-  const frame = (c.left + 32 + c.right - 32) / 2, mid = (room.left + room.right) / 2
-  const nudge = Math.max(0, Math.min(frame - mid, card.getBoundingClientRect().left - 32 - (mid + w / 2)))
-  piece.style.setProperty("--nudge", `${Math.round(nudge)}px`)
-}
-
 export function justify(scope: ParentNode = document) {
   scope.querySelectorAll<HTMLElement>('.piece[data-type="shayari"]').forEach((piece) => {
     const all = [...piece.querySelectorAll<HTMLElement>("p.st")]
-    if (piece.dataset.cols === "2") { all.forEach((p) => { p.removeAttribute("data-fit"); p.style.removeProperty("--fit"); p.style.removeProperty("--w"); p.querySelectorAll(".misra").forEach((l) => l.removeAttribute("data-short")) }); piece.querySelectorAll<HTMLElement>(".tr p").forEach((p) => p.style.removeProperty("--w")); centre(piece); return }
+    if (piece.dataset.cols === "2") { all.forEach((p) => { p.removeAttribute("data-fit"); p.style.removeProperty("--fit"); p.style.removeProperty("--w"); p.querySelectorAll(".misra").forEach((l) => l.removeAttribute("data-short")) }); piece.querySelectorAll<HTMLElement>(".tr p").forEach((p) => p.style.removeProperty("--w")); return }
     const avail = piece.getBoundingClientRect().width
     const widths = new Map<string, number>()
     const groups = new Map<string, HTMLElement[]>()
@@ -66,7 +53,6 @@ export function justify(scope: ParentNode = document) {
     // the translation takes the width of the script on show: it starts at the same left edge and is never wider (a longer line wraps), but it is not stretched
     const wOn = widths.get(piece.querySelector<HTMLElement>("p.st.on")?.dataset.script ?? "")
     piece.querySelectorAll<HTMLElement>(".tr p").forEach((p) => { if (wOn) p.style.setProperty("--w", `${wOn}px`); else p.style.removeProperty("--w") })
-    centre(piece)
   })
 }
 

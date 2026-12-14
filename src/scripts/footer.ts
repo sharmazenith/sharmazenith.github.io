@@ -54,18 +54,33 @@ export {}
 /* Christmas: the snow strip is as wide as the content column. Measure the page's column (its box without padding) and hand the edges to the CSS.
    The column changes with the screen, the section and the writing view, and the page is swapped on navigation, so measure again after each of those. */
 const html = document.documentElement
+/* The floor: flakes stop where the footer's snow begins, across its width, so they seem to settle there. Beside it they keep falling. */
+const falling = document.querySelector<HTMLElement>(".xsnow")
+function floor() {
+  if (!falling) return
+  const scene = footer.querySelector<HTMLElement>(".xm")?.getBoundingClientRect()
+  if (!html.hasAttribute("data-christmas") || !scene?.width) { falling.removeAttribute("data-floor"); return }
+  falling.style.setProperty("--floor", `${(scene.top + 5).toFixed(0)}px`) // just inside the uneven top of the snow
+  falling.style.setProperty("--from", `${scene.left.toFixed(0)}px`)
+  falling.style.setProperty("--to", `${scene.right.toFixed(0)}px`)
+  falling.style.setProperty("--feather", `${(scene.width * .1).toFixed(0)}px`) // the footer's snow fades out at its ends, and so does the floor
+  falling.setAttribute("data-floor", "")
+}
 function columnEdges() {
-  if (!html.hasAttribute("data-christmas")) return
+  if (!html.hasAttribute("data-christmas")) { floor(); return }
   const pane = document.querySelector<HTMLElement>(".pane")
   const r = pane?.getBoundingClientRect()
-  if (!pane || !r || !r.width) { footer.style.removeProperty("--xm-x"); footer.style.removeProperty("--xm-w"); return }
+  if (!pane || !r || !r.width) { footer.style.removeProperty("--xm-x"); footer.style.removeProperty("--xm-w"); floor(); return }
   const cs = getComputedStyle(pane)
   const left = r.left + parseFloat(cs.paddingLeft), right = r.right - parseFloat(cs.paddingRight)
   footer.style.setProperty("--xm-x", `${(left - footer.getBoundingClientRect().left).toFixed(1)}px`)
   footer.style.setProperty("--xm-w", `${Math.max(0, right - left).toFixed(1)}px`)
+  floor()
 }
 const cols = document.querySelector(".cols")
 if (cols) new ResizeObserver(columnEdges).observe(cols)
+new ResizeObserver(columnEdges).observe(footer) // it grows as Christmas arrives, which moves the floor
+window.addEventListener("scroll", floor, { passive: true }) // on a phone the page itself may scroll
 window.addEventListener("resize", columnEdges)
 document.addEventListener("astro:page-load", columnEdges)
 document.addEventListener("astro:after-swap", columnEdges)

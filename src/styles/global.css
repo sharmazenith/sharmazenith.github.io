@@ -109,6 +109,8 @@ html[data-lights="on"] .xbg-lit { opacity: 1; } /* the same branches, lit */
 /* the snow sits over a wallpaper and under the text */
 .xsnow { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 2.4s ease, visibility 0s 2.4s; }
 html[data-snow] .xsnow { opacity: 1; visibility: visible; transition: opacity 1.1s ease; }
+/* Christmas: two masks added together. One keeps everything above the footer's snow; the other keeps what falls beside it (footer.ts measures both) */
+.xsnow[data-floor] { --beside: linear-gradient(to right, #000 var(--from), transparent calc(var(--from) + var(--feather)), transparent calc(var(--to) - var(--feather)), #000 var(--to)); --above: linear-gradient(#000 calc(var(--floor) - 6px), transparent var(--floor)); -webkit-mask-image: var(--above), var(--beside); mask-image: var(--above), var(--beside); }
 .xsnow-flake { position: absolute; top: -3%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 255 255 / .95), rgb(255 255 255 / .35) 55%, transparent); animation: xsnow-fall var(--ft) linear var(--fd) infinite; will-change: transform; }
 html[data-theme="light"] .xsnow-flake { background: radial-gradient(closest-side, rgb(105 140 196), rgb(105 140 196 / .45) 55%, transparent); }
 @keyframes xsnow-fall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(var(--fx), 108vh, 0); } }
@@ -119,12 +121,12 @@ html[data-theme="light"] .xsnow-flake { background: radial-gradient(closest-side
 html[data-season][data-theme], html[data-season] .cols { --line: transparent; --read-line: transparent; }
 html[data-season] .bar, html[data-season] .pane .sec:not(.bare) > span:first-child::after, html[data-season] .end { display: none; }
 html[data-season] .first-lines li.q + li.q { border-top-color: transparent; }
-html[data-christmas] #pick-wall { visibility: hidden; } html[data-christmas] #pick-wall-panel { display: none; } /* the scene is the background: no wallpaper to choose (wallpaper.ts fades a chosen one out) */
+html[data-christmas] #pick-wall-panel { display: none; } /* the scene is the background: no wallpaper to choose (wallpaper.ts fades a chosen one out) */
 html[data-season] .wallpaper { transition: opacity .7s ease; }
 /* text scrolling in a column fades out at the top and bottom, so it is never sliced off along an invisible edge */
-@media (min-width: 768px) { html[data-season] .middle { -webkit-mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 56px), transparent); } }
+@media (min-width: 768px) { html[data-season]:not([data-writing]) .middle { -webkit-mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 56px), transparent); } }
 /* at Christmas the trees stand just above the footer: the text fades out before it reaches them */
-@media (min-width: 768px) { html[data-christmas] .middle { -webkit-mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 92px), transparent calc(100% - 46px)); mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 92px), transparent calc(100% - 46px)); } html[data-christmas][data-section] .pane { padding-bottom: 108px; } }
+@media (min-width: 768px) { html[data-christmas]:not([data-writing]) .middle { -webkit-mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 92px), transparent calc(100% - 46px)); mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 92px), transparent calc(100% - 46px)); } html[data-christmas][data-section] .pane { padding-bottom: 108px; } }
 /* a phone's header stays put while the page scrolls under it: it melts into the page instead of ending in an edge */
 @media (max-width: 767px) { html[data-season] .header { background: linear-gradient(var(--bg) 68%, transparent); } html[data-christmas][data-theme="dark"] .header { background: linear-gradient(oklch(0.17 0.035 262) 68%, transparent); } }
 
@@ -162,6 +164,18 @@ html[data-theme="light"] .snowcap svg { filter: drop-shadow(0 -1px 0 #bcd4ee) dr
   .season + .theme { margin-left: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .season, .season button, .season-word, .season-on, .season-off, .snowcap, .xbg-lit { transition: none; } }
+
+/* ---------- the writing screen and the forms are left alone by the season ---------- */
+/* borders of boxes you type into and pop ups are not dividers: they keep their line */
+html[data-season][data-theme="light"] :is(.editor, .compose, .movie-form, .menu, .toast) { --line: #d9d9d9; }
+html[data-season][data-theme="dark"] :is(.editor, .compose, .movie-form, .menu, .toast) { --line: #26282D; }
+/* while writing: no snow, no lights, no seasonal header, and the footer row is its usual height. (The fade masks on the middle
+   column are switched off too, above: they cut off the tool panels that open beside it.) */
+html[data-writing] :is(.xbg, .xsnow) { display: none !important; }
+html[data-writing] .season { visibility: hidden !important; }
+html[data-writing][data-season] { --footer: 56px; }
+html[data-writing][data-season] .header { background: var(--bg) !important; }
+@media (max-width: 767px) { html[data-writing][data-season] { --header: calc(64px + env(safe-area-inset-top)); } html[data-writing] .season { display: none; } }
 
 /* ---------- Christmas (html[data-christmas], set from CHRISTMAS in config.ts; without it none of this applies and the footer is as it was) ---------- */
 /* The footer's hairline divider is gone: the snow is the line. A strip of snow sits at the top of the footer, exactly as wide as the content column (footer.ts measures the column and sets --xm-x and --xm-w, so it follows every layout);
@@ -599,7 +613,7 @@ html[data-section="elsewhere"] .write-entry:hover { color: var(--fg); }
 .ix-label { margin-top: 40px; font: 400 11.5px/1 var(--font); letter-spacing: .09em; text-transform: uppercase; color: var(--read-muted); }
 .ix-empty { margin-top: 56px; font: 400 17px/1.55 var(--font); color: var(--read-muted); }
 .first-lines { margin-top: 18px; }
-.first-lines a { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 24px; padding: 9px 0; color: var(--read-fg); transition: opacity .25s ease; }
+.first-lines a { display: grid; justify-items: center; gap: 4px; padding: 20px 12px; text-align: center; color: var(--read-fg); transition: opacity .25s ease; } /* centred, like the quotes: the date sits under the title */
 .first-lines:hover a:not(:hover) { opacity: .38; }
 .fl-line { display: grid; font: 400 18.5px/1.5 var(--font); letter-spacing: 0; text-wrap: pretty; }
 .fl-line .var { grid-area: 1 / 1; opacity: 0; filter: blur(var(--swap-blur)); visibility: hidden; transition: opacity var(--swap-out) var(--veil-ease-out), filter var(--swap-out) var(--veil-ease-out), visibility 0s linear var(--swap-out); }
@@ -608,7 +622,6 @@ html[data-section="elsewhere"] .write-entry:hover { color: var(--fg); }
 .fl-line > span:not(.var) { grid-area: 1 / 1; }
 .fl-meta { display: flex; gap: 10px; font: 400 13px/1.4 var(--font); letter-spacing: 0; white-space: nowrap; color: var(--read-muted); }
 .fl-date { color: var(--faint); }
-@media (max-width: 720px) { .first-lines a { grid-template-columns: 1fr; gap: 4px; } }
 
 /* a piece */
 html[data-section="elsewhere"] .back { display: inline-flex; margin: 0 0 28px; font: 400 11.5px/1 var(--font); letter-spacing: .09em; text-transform: uppercase; color: var(--read-muted); }
@@ -636,7 +649,6 @@ html[data-section="elsewhere"] p.st[data-script="devanagari"] { font-family: var
    a heavy serif title, a black sans caps line, a light italic serif verse. Devanagari stays Noto Sans Devanagari. No hover effects on the verse.
    Before scripts run, and with scripts off, the verse is plain centered text. */
 html[data-section="elsewhere"] .piece[data-type="shayari"] :is(.ptitle, .rmeta, .attr, .tr p) { text-align: center; }
-html[data-section="elsewhere"] .piece[data-type="shayari"] :is(.stack, .end) { translate: var(--nudge, 0px) 0; }
 html[data-section="elsewhere"] .piece[data-type="shayari"] { max-width: none; } /* the poem is centred on the whole middle column, not on a narrower box that starts at its left edge */
 html[data-section="elsewhere"] .piece[data-type="shayari"] .ptitle { font: 900 24px/1.3 "Merriweather", Georgia, serif; text-wrap: balance; }
 html[data-section="elsewhere"] .piece[data-type="shayari"] .rmeta { margin-top: 14px; font: 900 11px/1.4 "Lato", var(--font); letter-spacing: .16em; }
@@ -765,8 +777,12 @@ html[data-section="elsewhere"] .pager [data-dir="next"] { text-align: right; }
 @keyframes wave-sweep { to { stroke-dashoffset: -1; } }
 @media (prefers-reduced-motion: reduce) { .ic-wave .w-track { opacity: 1; } .ic-wave .w-head { display: none; } }
 .ic svg { display: block; width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1; stroke-linecap: square; stroke-linejoin: miter; }
-html:not([data-section="elsewhere"]) #pick-wall { visibility: hidden; }
-@media (min-width: 768px) { #pick-wall { margin-left: auto; margin-right: 20px; } #pick-wall ~ .season, #pick-wall ~ .theme { margin-left: 0; } #pick-wall ~ .season + .theme { margin-left: 20px; } }
+/* the background button sits beside the music icon. Where it does not apply it folds away to nothing and the rest of the header
+   slides over, smoothly (wallpaper.ts keeps data-walls on the header, which survives page changes) */
+#pick-wall { justify-content: center; width: 16px; transition: width .45s var(--ease), margin .45s var(--ease), opacity .3s ease .15s, color .2s var(--ease); }
+#pick-wall svg { flex: none; }
+:is(html:not([data-section="elsewhere"]) .header:not([data-walls]), html[data-christmas] .header:not([data-walls]), .header[data-walls="off"]) #pick-wall { width: 0; margin-left: -20px; opacity: 0; visibility: hidden; transition: width .45s var(--ease), margin .45s var(--ease), opacity .2s ease, visibility 0s .45s; }
+@media (prefers-reduced-motion: reduce) { #pick-wall, :is(html:not([data-section="elsewhere"]) .header:not([data-walls]), html[data-christmas] .header:not([data-walls]), .header[data-walls="off"]) #pick-wall { transition: none; } }
 html:not([data-section="elsewhere"]) .wallpaper, html:not([data-section="elsewhere"]) #pick-wall-panel { display: none; }
 
 /* each panel is a clip window flush under the header, centred under its button; the circles slide down out of the header and back into it */
