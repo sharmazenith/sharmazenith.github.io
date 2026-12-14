@@ -1,0 +1,6 @@
+---
+// Christmas string lights under the wordmark (only while CHRISTMAS is true in config.ts). The drawing is assets/christmas-lights.svg, used exactly
+// as supplied: 262 by 13 units, shown at 2px a unit. Only the stretch under the logo shows, cut where the wire is at its highest. Styles are in global.css.
+import art from "../assets/christmas-lights.svg?raw"
+---
+<span class="xl" aria-hidden="true" set:html={art} />
