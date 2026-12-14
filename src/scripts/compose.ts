@@ -49,8 +49,39 @@ function quote(d: HTMLDialogElement, was?: Existing) {
     if (!area.value && !by.value) return forget("quote")
     try { localStorage.setItem(keyFor("quote"), JSON.stringify(fields())) } catch { /* storage full */ }
   }
-  form.addEventListener("input", keep)
+  /* The Voice: the quote, rewritten the way the diary sounds. Someone else's quote is never touched, so it is off while "Said by" has a name. Undo puts the words back. */
+  const voiceBtn = form.querySelector<HTMLButtonElement>(".co-voice")!, box = form.querySelector<HTMLElement>(".co-box")!, note = form.querySelector<HTMLElement>(".co-msg")!
+  let busy = false
+  const sync = () => {
+    const theirs = !!by.value.trim()
+    voiceBtn.disabled = busy || theirs || !untag(area.value)
+    voiceBtn.title = theirs ? "Someone else's quote stays in their words" : "Rewrite in my voice"
+  }
+  voiceBtn.addEventListener("click", async () => {
+    const before = area.value
+    if (voiceBtn.disabled) return
+    const stop = new AbortController(), t0 = Date.now()
+    busy = true; box.classList.add("ed-working"); area.readOnly = true; voiceBtn.setAttribute("aria-busy", "true"); sync()
+    const tick = () => {
+      note.textContent = `Injecting the voice · ${Math.floor((Date.now() - t0) / 1000)}s `
+      const c = document.createElement("button"); c.type = "button"; c.className = "ed-cancel"; c.textContent = "Cancel"; c.addEventListener("click", () => stop.abort()); note.append(c)
+    }
+    tick(); const timer = setInterval(tick, 1000)
+    const r = await call("POST", "/voice", { text: before, kind: "quote", lang }, stop.signal)
+    clearInterval(timer)
+    busy = false; box.classList.remove("ed-working"); area.readOnly = false; voiceBtn.removeAttribute("aria-busy"); sync()
+    if (r.status === -1) { say("Cancelled. Nothing was changed."); return }
+    if (r.status !== 200) { say(explain(r)); return }
+    area.value = r.data.text; keep(); sync()
+    box.classList.remove("ed-landed"); void box.offsetWidth; box.classList.add("ed-landed")
+    say(`Done in ${Math.max(1, Math.round((Date.now() - t0) / 1000))}s. `)
+    const undo = document.createElement("button"); undo.type = "button"; undo.className = "ed-cancel"; undo.textContent = "Undo"
+    undo.addEventListener("click", () => { area.value = before; keep(); sync(); say("Back to what you wrote.") })
+    note.append(undo)
+  })
+  form.addEventListener("input", () => { keep(); sync() })
   form.querySelectorAll<HTMLElement>("[data-lang]").forEach((b) => b.addEventListener("click", () => { setLang(b.dataset.lang as Fields["lang"]); keep(); area.focus() }))
+  sync()
   form.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); form.requestSubmit() } })
   form.addEventListener("submit", async (e) => {
     e.preventDefault()

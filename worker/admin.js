@@ -20,6 +20,7 @@
 //   GET  /movie?tmdb=    one film, plus what the site already says about it
 //   POST /movie          add, change or remove (draft: true) a recommended movie
 //   POST /translate      romanized text in, Devanagari and a plain English translation out (Abacus.AI via LLM_API_KEY, else Gemini via GEMINI_API_KEY)
+//   POST /voice          a note or a quote in, the same words rewritten in the writer's diary voice out (same model route as /translate)
 //
 // Why a bearer token and not a cookie: the site (github.io) and this Worker (workers.dev) are different
 // sites, so a SameSite=Strict cookie would never be sent. The token is signed, expires in 30 days, and every
@@ -349,6 +350,10 @@ export default {
         const input = await request.json().catch(() => null)
         return translate(input, env, h)
       }
+      if (url.pathname === "/voice" && request.method === "POST") {
+        if (await limited(env, user.login + ":voice", 60)) return json({ error: "Too many rewrites this hour. Try again later." }, 429, h)
+        return voice(await request.json().catch(() => null), env, h)
+      }
       if (["POST", "PUT"].includes(request.method) && ["/publish", "/piece", "/unpublish"].includes(url.pathname)) {
         if (await limited(env, user.login)) return json({ error: "Too many publishes this hour. Try again later." }, 429, h)
         const input = await request.json().catch(() => null)
@@ -451,6 +456,130 @@ async function unpublish(input, env, h) {
   const res = await writeFile(env, current.name, toMdx(f), messageFor("unpublish", f), input.sha)
   if (!res.ok) return json({ error: res.stale ? "stale" : "Could not commit. Nothing was changed." }, res.stale ? 409 : 502, h)
   return json({ slug, draft: true, sha: res.sha }, 200, h)
+}
+
+/* ---------- the Voice: a note or a quote, rewritten the way the writer's own diary sounds ---------- */
+// Same model route as translate (Abacus.AI first, Gemini as the backup). It only rephrases; the words are the writer's.
+const VOICE_SYSTEM = `You rewrite a person's own rough writing (a note, a journal entry, a quote) so it sounds like their private journal. You get the text. Return only the rewritten text.
+
+JOURNAL VOICE: OBSERVATIONAL, DIRECT, UNFILTERED
+Write in a personal journal voice that feels natural, candid, observant and unforced. It should sound like someone recording their experiences and thoughts for their own memory and amusement, not someone trying to produce literature.
+
+1. The narrator
+- First person. Direct, self assured, candid, occasionally sardonic.
+- Has opinions and is not afraid to express them.
+- Notices small details about people, situations, conversations and behavior.
+- Does not constantly explain or justify their own thoughts.
+- Can be uncertain, contradictory, judgmental, amused or indifferent.
+
+2. Sentence construction
+- Prefer short, direct sentences. Vary the length naturally.
+- Sentence fragments are fine when they sound right.
+- Starting a sentence with "And", "But" or "So" is acceptable.
+- Do not force grammatical completeness. Do not polish away the natural speaking rhythm.
+- Prefer omission over explanation.
+
+3. Observations and commentary
+- State observations plainly and trust the reader. Let opinions come out of the events.
+- A small observation can stand on its own. Do not turn every observation into a philosophical reflection.
+- Rhetorical questions occasionally, especially to challenge an assumption or show disbelief.
+- Dry humor, irony, blunt judgments and the odd provocation are welcome.
+- Do not manufacture deeper meaning where none exists.
+
+4. Narrative structure
+- Begin with what happened, what was said, or what the narrator was thinking.
+- Move naturally between events and personal commentary.
+- Include relevant details, but do not invent details to make a scene more complete.
+- Add no transitions just to make paragraphs flow. Do not force a beginning, middle and conclusion.
+- Follow the actual movement of the narrator's thoughts.
+
+5. Emotional expression
+- Show emotion through what happened, what was said and how the narrator reacts. Do not over explain feelings.
+- Keep contradictions and unresolved thoughts.
+- Avoid sentimental conclusions and unnecessary introspection.
+- Do not make the narrator more emotionally articulate or self aware than they are.
+
+6. Endings
+- Stop when the thought is finished. Do not manufacture a lesson, realization or conclusion.
+- A short observation, a dry remark or an unresolved thought is enough. A sign off is fine now and then, never forced.
+
+7. Language and tone
+- Ordinary conversational vocabulary. Sound intelligent without sounding intellectual.
+- Comfortable with bluntness. Grounded and specific. Not every sentence carefully constructed.
+
+8. Strictly avoid
+- Poetic or romantic language unless the narrator genuinely uses it.
+- Motivational, therapeutic or self help language.
+- Excessive metaphors and adjectives. Long philosophical explanations.
+- Artificially elegant transitions. Generic AI phrases and repetitive sentence patterns.
+- Unnecessary summaries of what the entry means.
+- Overly polished prose that removes the narrator's personality.
+
+THE MOST IMPORTANT RULE
+Write what happened. Write what was noticed. Write what the narrator thinks about it. Do not explain what the experience means to the reader. It should feel like a real person keeping a record of their life, not an author trying to impress an audience.
+Preserve the original facts, opinions, vocabulary, attitude and emotional intent. Improve clarity only where necessary. Never invent experiences, dialogue, motivations or feelings.
+Authenticity over polish. Observation over explanation. Personality over perfect grammar.
+
+HOLD THE WRITER'S WORDS
+- Keep every fact, event, opinion, name and number the writer gave. Add nothing. When unsure, leave the sentence as the writer wrote it.
+- Same language and script as the text (Hindi stays in Devanagari, romanized Hindi stays romanized, English stays English).
+- Keep markdown (headings, lists, bold, italics, links) and the paragraph and line breaks as they are.
+- About the same length as the original. Never pad it.
+- If it already sounds like this, change very little.
+
+HARD RULES
+- Never use em dashes, en dashes or hyphens anywhere. Use periods, commas, colons, semicolons or parentheses. Avoid hyphenated compounds.
+- Never open with filler such as "oh", "um", "well" or "anyway".
+- No title, no preface, no notes, no quotation marks around the result. Only the rewritten text.`
+const VOICE_QUOTE = `\n\nThis one is a short quote: keep it short, one to a few sentences. Tighten and loosen the wording only; keep the idea exactly.`
+
+async function askModel(env, system, user, maxTokens) {
+  if (env.LLM_API_KEY) {
+    try {
+      const r = await fetch(`${env.LLM_BASE_URL || "https://routellm.abacus.ai/v1"}/chat/completions`, {
+        method: "POST",
+        signal: AbortSignal.timeout(30000),
+        headers: { authorization: `Bearer ${env.LLM_API_KEY}`, "content-type": "application/json" },
+        body: JSON.stringify({ model: env.LLM_MODEL || "route-llm", temperature: 0.5, max_tokens: maxTokens, messages: [{ role: "system", content: system }, { role: "user", content: user }] }),
+      })
+      if (r.ok) { const text = (await r.json()).choices?.[0]?.message?.content; if (text) return { text } }
+    } catch { /* fall through to Gemini */ }
+    if (!env.GEMINI_API_KEY) return { status: 502, error: "The writer (Abacus.AI) did not answer. Nothing was changed. Try again in a moment." }
+  }
+  if (!env.GEMINI_API_KEY) return { status: 503, error: "The voice is not set up yet (add LLM_API_KEY or GEMINI_API_KEY on the Worker)." }
+  const off = ["HARM_CATEGORY_HARASSMENT", "HARM_CATEGORY_HATE_SPEECH", "HARM_CATEGORY_SEXUALLY_EXPLICIT", "HARM_CATEGORY_DANGEROUS_CONTENT"].map((category) => ({ category, threshold: "BLOCK_NONE" }))
+  const model = env.GEMINI_MODEL || DEFAULT_MODEL
+  let res = null
+  for (let i = 0; i < 3; i++) {
+    if (i > 0) await new Promise((r) => setTimeout(r, i * 1200))
+    try {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: "POST",
+        signal: AbortSignal.timeout(20000),
+        headers: { "x-goog-api-key": env.GEMINI_API_KEY, "content-type": "application/json" },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: user }] }], generationConfig: { temperature: 0.5, maxOutputTokens: maxTokens }, safetySettings: off }),
+      })
+    } catch { res = null }
+    if (res && res.status < 500) break
+  }
+  if (!res) return { status: 504, error: "The writer took too long to answer. Nothing was changed. Try again in a moment." }
+  if (res.status === 429) return { status: 429, error: "Gemini's free limit was reached for now. Try again in a minute." }
+  if (!res.ok) return { status: 502, error: `The writer did not answer (Gemini ${res.status}). Nothing was changed.` }
+  const text = (await res.json()).candidates?.[0]?.content?.parts?.map((x) => x.text ?? "").join("") ?? ""
+  return text ? { text } : { status: 502, error: "The writer's answer was empty (it may have declined). Nothing was changed." }
+}
+
+async function voice(input, env, h) {
+  const text = clean(input?.text)
+  if (!text) return json({ error: "Write something first." }, 422, h)
+  if (text.length > 6000) return json({ error: "That is too long to do at once. Do a section at a time." }, 422, h)
+  const got = await askModel(env, VOICE_SYSTEM + (input?.kind === "quote" ? VOICE_QUOTE : ""), text, 3000)
+  if (!got.text) return json({ error: got.error }, got.status, h)
+  let out = got.text.trim().replace(/^```[a-z]*\n?/i, "").replace(/\n?```$/, "").trim()
+  if (!/^["“]/.test(text) && /^["“].*["”]$/s.test(out)) out = out.slice(1, -1).trim() // the model wrapped it in quotation marks the writer did not use
+  out = clean(out.replace(/\s*[‒-―]\s*/g, ", ")) // belt and braces: the voice forbids dashes
+  if (!out) return json({ error: "The writer's answer was empty. Nothing was changed." }, 502, h)
+  return json({ text: out }, 200, h)
 }
 
 /* ---------- romanized Hindi/Urdu -> Devanagari + English, in the writer's own voice ---------- */
