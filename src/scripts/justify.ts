@@ -3,7 +3,8 @@
    1. Short-line guard, decided per sher: if either line is under 70% of the poem width, or would need a gap wider than two ems, both lines of that sher are centered at their natural width instead of stretched.
    2. Fit: if the longest line is wider than the column, the type is scaled down (never below 14px) until it fits; the gap stays proportional.
    3. If even 14px will not fit (a phone, a long line), the poem is left as plain centered text that wraps.
-   Each script (Devanagari, Roman) is measured on its own, shown or not, so switching scripts needs no re-measure. */
+   Each script (Devanagari, Roman) is measured on its own, shown or not, so switching scripts needs no re-measure.
+   The English under each sher is not stretched: it is left-aligned at its natural spacing, as wide as the verse (so it starts at the verse's left edge), and a longer line wraps. */
 /* The short-line guard is switched off on purpose: every line is stretched to the longest line of the poem, whatever the gaps. To bring the guard back,
    set SHORT_BELOW to 0.7 (a line narrower than that share of the poem width counts as short) and MAX_GAP_EM to 2. */
 const MAX_GAP_EM = Infinity
@@ -27,13 +28,8 @@ function centre(piece: HTMLElement) {
 export function justify(scope: ParentNode = document) {
   scope.querySelectorAll<HTMLElement>('.piece[data-type="shayari"]').forEach((piece) => {
     const all = [...piece.querySelectorAll<HTMLElement>("p.st")]
-    if (piece.dataset.cols === "2") { all.forEach((p) => { p.removeAttribute("data-fit"); p.style.removeProperty("--fit"); p.style.removeProperty("--w"); p.querySelectorAll(".misra").forEach((l) => l.removeAttribute("data-short")) }); centre(piece); return }
+    if (piece.dataset.cols === "2") { all.forEach((p) => { p.removeAttribute("data-fit"); p.style.removeProperty("--fit"); p.style.removeProperty("--w"); p.querySelectorAll(".misra").forEach((l) => l.removeAttribute("data-short")) }); piece.querySelectorAll<HTMLElement>(".tr p").forEach((p) => p.style.removeProperty("--w")); centre(piece); return }
     const avail = piece.getBoundingClientRect().width
-    // With the English open, the longest line of the script or of the English, whichever is longer, is the width of the whole poem:
-    // the script lines and the English lines are all stretched to it.
-    const showTr = piece.classList.contains("show-tr")
-    const enLines = [...piece.querySelectorAll<HTMLElement>(".tr .misra")]
-    const enMax = showTr ? Math.max(0, ...enLines.map((l) => { l.style.cssText = "width:max-content;text-align-last:auto"; const w = l.getBoundingClientRect().width; l.style.cssText = ""; return w })) : 0
     const widths = new Map<string, number>()
     const groups = new Map<string, HTMLElement[]>()
     all.forEach((p) => { const k = p.dataset.script ?? ""; groups.set(k, [...(groups.get(k) ?? []), p]) })
@@ -51,9 +47,9 @@ export function justify(scope: ParentNode = document) {
         ps.forEach((p) => p.style.setProperty("--fit", `${size}px`))
         nat = natural(); W = Math.max(...nat, 1)
       }
-      const poem = Math.max(W, enMax)
+      const poem = W
       widths.set(ps[0].dataset.script ?? "", poem)
-      ps.forEach((p) => p.style.setProperty("--w", `${poem}px`)) // one width for every sher of this script: the longest line of the poem (or of the English, when it is open)
+      ps.forEach((p) => p.style.setProperty("--w", `${poem}px`)) // one width for every sher of this script: the longest line of the poem
       // short is decided per sher (one p.st), so a sher is either fully justified or fully centered:
       // short = a line under 70% of the poem width, or a line whose stretched gaps would pass 2em
       let k = 0
@@ -67,7 +63,7 @@ export function justify(scope: ParentNode = document) {
         mine.forEach((l) => { if (short) l.setAttribute("data-short", ""); else l.removeAttribute("data-short") })
       })
     })
-    // the English takes the width of the script on show
+    // the translation takes the width of the script on show: it starts at the same left edge and is never wider (a longer line wraps), but it is not stretched
     const wOn = widths.get(piece.querySelector<HTMLElement>("p.st.on")?.dataset.script ?? "")
     piece.querySelectorAll<HTMLElement>(".tr p").forEach((p) => { if (wOn) p.style.setProperty("--w", `${wOn}px`); else p.style.removeProperty("--w") })
     centre(piece)
