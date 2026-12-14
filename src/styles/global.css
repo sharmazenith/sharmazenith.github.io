@@ -165,6 +165,28 @@ html[data-theme="light"] .snowcap svg { filter: drop-shadow(0 -1px 0 #bcd4ee) dr
 }
 @media (prefers-reduced-motion: reduce) { .season, .season button, .season-word, .season-on, .season-off, .snowcap, .xbg-lit { transition: none; } }
 
+/* ---------- Christmas string lights under the wordmark (ChristmasLights.astro). Desktop only; they never take a click ---------- */
+.xl { display: none; }
+@media (min-width: 1024px) { .xl { display: block; position: absolute; left: calc(50% - 71px); top: calc(100% + 2px); width: 142px; height: 26px; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .56s ease; } } /* two drapes, four bulbs */
+html[data-christmas]:not([data-writing]) .xl { opacity: 1; }
+.xl svg { position: absolute !important; left: -84px !important; top: 0 !important; display: block; overflow: visible; } /* the file carries its own offsets: these replace them */
+/* red and green, each bulb flickering in its own time (--dur and --delay are in the drawing). The drawing has four colours: it is repainted
+   here, odd bulbs red and even bulbs green, both lit (the groups) and unlit (the shapes underneath) */
+.xl .bulb { animation: xl-twinkle var(--dur) step-end var(--delay) infinite; }
+@keyframes xl-twinkle { 0% { opacity: 1; } 82% { opacity: 0; } }
+.xl .bulb path { transition: opacity .9s ease; }
+.xl .bulb path:first-child { opacity: .28; } /* the drawing's faint glow */
+.xl .bulb:nth-of-type(odd) path { fill: #ff3d57; }
+.xl .bulb:nth-of-type(odd) path:nth-child(3) { fill: #ffb3bd; }
+.xl .bulb:nth-of-type(even) path { fill: #4fe07f; }
+.xl .bulb:nth-of-type(even) path:nth-child(3) { fill: #c8ffd9; }
+.xl svg > path[fill="#1d6b3e"] { fill: #8f1d33; }
+.xl svg > path:is([fill="#9a6512"], [fill="#1c4f94"]) { fill: #1d6b3e; }
+html[data-theme="dark"] .xl svg > path:first-child { fill: #2f5a43; } /* the wire, a shade lighter so it does not disappear into the night */
+/* unlit until the visitor turns the lights on. The light theme has no such button, so there they are simply lit */
+html[data-theme="dark"]:not([data-lights="on"]) .xl .bulb path { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .xl .bulb { animation: none; } .xl .bulb path { transition: none; } }
+
 /* ---------- the writing screen and the forms are left alone by the season ---------- */
 /* borders of boxes you type into and pop ups are not dividers: they keep their line */
 html[data-season][data-theme="light"] :is(.editor, .compose, .movie-form, .menu, .toast) { --line: #d9d9d9; }
