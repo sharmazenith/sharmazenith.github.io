@@ -80,6 +80,9 @@ body { height: 100dvh; overflow: hidden; }
 .header-in { display: flex; align-items: center; height: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
 .logo { display: flex; align-items: center; height: 100%; color: var(--fg); line-height: 1; transition: color .16s var(--ease); }
 .sig { display: block; height: var(--logo-h); width: auto; fill: currentColor; }
+.mark { position: relative; display: block; }
+/* a Santa hat worn on the last letter (the H): its brim rests on the top edge of the letter, tilted to the right, the pom-pom hanging off the right side. Everything is a share of the wordmark's own box, so it scales with the logo on every screen, and it takes no room (the box does not change). Pixel art in its own colours. */
+html[data-christmas] .santa-hat { display: block; position: absolute; right: -8%; top: -83%; height: 110%; width: auto; aspect-ratio: 17 / 11; transform: rotate(14deg); shape-rendering: geometricprecision; pointer-events: none; }
 .nav { position: relative; display: flex; align-items: stretch; align-self: stretch; gap: 28px; margin-left: 48px; }
 .nav a { display: flex; align-items: center; height: 100%; color: var(--muted); transition: color .2s var(--ease); }
 .nav a:hover, .nav a[aria-current="page"] { color: var(--fg); }
@@ -93,6 +96,101 @@ body { height: 100dvh; overflow: hidden; }
 
 /* footer: full bleed rule, contents on the same container lines as the columns */
 .footer { position: relative; z-index: 2; border-top: 1px solid var(--line); color: var(--muted); transition: border-color .16s var(--ease); }
+/* ---------- behind the page: the lit branches (Christmas, dark theme) and the falling snow (Snow and Christmas, both themes) ---------- */
+.xbg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; opacity: 0; background: oklch(0.17 0.035 262); transition: opacity 1.1s ease; }
+html[data-christmas][data-theme="dark"] .xbg { opacity: 1; }
+.xbg-img { position: absolute; left: 50%; top: 50%; width: 100vmax; height: 100vmax; transform: translate(-50%, -50%); background: center / cover; }
+.xbg-dim { background-image: url(/xmas/backdrop.webp); }
+.xbg-lit { background-image: url(/xmas/backdrop-lit.webp); opacity: 0; transition: opacity 1.1s ease; }
+html[data-lights="on"] .xbg-lit { opacity: 1; } /* the same branches, lit */
+@media (orientation: portrait) { .xbg-img { transform: translate(-50%, -50%) rotate(90deg); } } /* a tall screen: turn the picture so the branches stay at the corners */
+.xbg-veil { position: absolute; inset: 0; background: radial-gradient(62% 62% at 50% 50%, oklch(0.15 0.035 262 / .72), oklch(0.15 0.035 262 / .2) 70%, transparent); }
+@media (max-width: 1199px) { .xbg-veil { background: linear-gradient(transparent calc(100% - 210px), oklch(0.15 0.035 262 / .88) calc(100% - 80px)), linear-gradient(oklch(0.15 0.035 262 / .8) 44px, transparent 130px), radial-gradient(62% 62% at 50% 50%, oklch(0.15 0.035 262 / .72), oklch(0.15 0.035 262 / .2) 70%, transparent); } }
+/* the snow sits over a wallpaper and under the text */
+.xsnow { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 2.4s ease, visibility 0s 2.4s; }
+html[data-snow] .xsnow { opacity: 1; visibility: visible; transition: opacity 1.1s ease; }
+.xsnow-flake { position: absolute; top: -3%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 255 255 / .95), rgb(255 255 255 / .35) 55%, transparent); animation: xsnow-fall var(--ft) linear var(--fd) infinite; will-change: transform; }
+html[data-theme="light"] .xsnow-flake { background: radial-gradient(closest-side, rgb(105 140 196), rgb(105 140 196 / .45) 55%, transparent); }
+@keyframes xsnow-fall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(var(--fx), 108vh, 0); } }
+@media (min-width: 768px) { html[data-season][data-theme="dark"] .header, html[data-christmas] .header { background: transparent; } } /* the scene runs up behind the header */
+@media (prefers-reduced-motion: reduce) { .xbg, .xsnow { transition: none; } .xsnow { display: none; } }
+
+/* While the season is on (Work, Snow and Christmas alike) there are no hard lines: no dividers under the header, between columns, between rows or above the footer, and no short accent rules */
+html[data-season][data-theme], html[data-season] .cols { --line: transparent; --read-line: transparent; }
+html[data-season] .bar, html[data-season] .pane .sec:not(.bare) > span:first-child::after, html[data-season] .end { display: none; }
+html[data-season] .first-lines li.q + li.q { border-top-color: transparent; }
+html[data-christmas] #pick-wall { visibility: hidden; } html[data-christmas] #pick-wall-panel { display: none; } /* the scene is the background: no wallpaper to choose (wallpaper.ts fades a chosen one out) */
+html[data-season] .wallpaper { transition: opacity .7s ease; }
+/* text scrolling in a column fades out at the top and bottom, so it is never sliced off along an invisible edge */
+@media (min-width: 768px) { html[data-season] .middle { -webkit-mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 56px), transparent); } }
+/* at Christmas the trees stand just above the footer: the text fades out before it reaches them */
+@media (min-width: 768px) { html[data-christmas] .middle { -webkit-mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 92px), transparent calc(100% - 46px)); mask-image: linear-gradient(transparent, #000 28px, #000 calc(100% - 92px), transparent calc(100% - 46px)); } html[data-christmas][data-section] .pane { padding-bottom: 108px; } }
+/* a phone's header stays put while the page scrolls under it: it melts into the page instead of ending in an edge */
+@media (max-width: 767px) { html[data-season] .header { background: linear-gradient(var(--bg) 68%, transparent); } html[data-christmas][data-theme="dark"] .header { background: linear-gradient(oklch(0.17 0.035 262) 68%, transparent); } }
+
+/* ---------- the header control: work, snow, christmas, set like the Home and Elsewhere tabs. No box, toggle or underline:
+   the chosen word is simply the bright one ---------- */
+.season { position: relative; display: flex; align-items: center; align-self: center; gap: 22px; margin-left: auto; padding: 3px 18px; border-radius: 17px 21px 18px 20px / 19px 17px 20px 18px; transition: background-color .56s ease; }
+/* at Christmas a faint patch appears under the words, for the snow to lie on */
+html[data-christmas] .season { background: color-mix(in srgb, var(--fg) 7%, transparent); }
+html[data-christmas][data-theme="dark"] .season { background: rgb(8 14 30 / .55); }
+.season button { position: relative; display: grid; place-items: center; padding: 6px 1px; border: 0; background: none; color: var(--muted); font: var(--type-small); letter-spacing: var(--track-small); text-transform: uppercase; text-align: center; white-space: nowrap; cursor: pointer; transition: color .3s ease; }
+.season button > span { grid-area: 1 / 1; }
+.season button:hover { color: var(--fg); }
+/* the chosen word. Before the script has run this follows <html>, so it is right from the first paint */
+:is(html[data-christmas] .season:not([data-at]) [data-mode="christmas"], html[data-snow]:not([data-christmas]) .season:not([data-at]) [data-mode="snow"], html:not([data-snow]) .season:not([data-at]) [data-mode="work"], .season[data-at="work"] [data-mode="work"], .season[data-at="snow"] [data-mode="snow"], .season[data-at="christmas"] [data-mode="christmas"]) { color: var(--fg); }
+.season + .theme { margin-left: 20px; }
+/* dark theme, christmas chosen: the word rewrites itself as "lights on" or "lights off" */
+.season-word, .season-on, .season-off { transition: opacity .35s ease, transform .35s var(--ease); }
+.season-on, .season-off { opacity: 0; transform: translateY(5px); }
+:is(html[data-theme="dark"][data-christmas] .season:not([data-at]), html[data-theme="dark"] .season[data-at="christmas"]) .season-word { opacity: 0; transform: translateY(-5px); }
+:is(html[data-theme="dark"][data-christmas]:not([data-lights="on"]) .season:not([data-at]), html[data-theme="dark"]:not([data-lights="on"]) .season[data-at="christmas"]) .season-on { opacity: 1; transform: none; }
+:is(html[data-theme="dark"][data-christmas][data-lights="on"] .season:not([data-at]), html[data-theme="dark"][data-lights="on"] .season[data-at="christmas"]) .season-off { opacity: 1; transform: none; }
+/* lights off is how Christmas arrives: "lights on" in gold invites a visitor to light them; once lit, "lights off" is plain */
+:is(html[data-theme="dark"][data-christmas]:not([data-lights="on"]) .season:not([data-at]), html[data-theme="dark"]:not([data-lights="on"]) .season[data-at="christmas"]) [data-mode="christmas"] { color: #d4af37; }
+/* pixel snow lying on the control, at Christmas (SnowCap.astro) */
+.snowcap { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .56s ease; }
+.snowcap svg { position: absolute; left: -1px; top: -11px; display: block; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .3)); }
+html[data-christmas] .snowcap { opacity: 1; }
+html[data-theme="light"] .snowcap svg { filter: drop-shadow(0 -1px 0 #bcd4ee) drop-shadow(0 1px 1px rgb(0 0 0 / .2)); }
+/* a phone has no room beside the tabs: the control takes its own short row under them */
+@media (max-width: 767px) {
+  html[data-season] { --header: calc(100px + env(safe-area-inset-top)); }
+  html[data-season] .header-in { height: 64px; }
+  .season { position: absolute; top: 61px; left: 50%; transform: translateX(-50%); justify-content: space-between; width: min(300px, calc(100% - 32px)); margin: 0; }
+  .season button { padding: 5px 4px 7px; }
+  .season + .theme { margin-left: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .season, .season button, .season-word, .season-on, .season-off, .snowcap, .xbg-lit { transition: none; } }
+
+/* ---------- Christmas (html[data-christmas], set from CHRISTMAS in config.ts; without it none of this applies and the footer is as it was) ---------- */
+/* The footer's hairline divider is gone: the snow is the line. A strip of snow sits at the top of the footer, exactly as wide as the content column (footer.ts measures the column and sets --xm-x and --xm-w, so it follows every layout);
+   trees, a snowman and gifts stand on the snow, and the place and time and the signature sit centred below it. */
+.xm, .santa-hat { display: none; }
+html[data-christmas] { --footer: 96px; }
+html[data-season] .footer { border-top: 0; } /* in Work and Christmas alike, so no line can flash while switching */
+html[data-season] .shell { transition: grid-template-rows .5s var(--ease); } /* the footer grows and shrinks smoothly */
+@media (prefers-reduced-motion: reduce) { html[data-season] .shell { transition: none; } }
+html[data-christmas] .xm { display: block; position: absolute; left: var(--xm-x, 0px); width: var(--xm-w, 100%); bottom: 100%; height: 14px; container: xm / inline-size; pointer-events: none; }
+html[data-christmas] .xm-ground { position: absolute; left: 0; top: 0; display: block; width: 100%; height: 14px; }
+.xm-top { fill: #fff; } .xm-edge { display: none; }
+html[data-christmas] .xm-ground { opacity: .95; -webkit-mask-image: linear-gradient(to right, transparent, rgb(0 0 0 / .35) 10%, rgb(0 0 0 / .8) 20%, #000 30%, #000 70%, rgb(0 0 0 / .8) 80%, rgb(0 0 0 / .35) 90%, transparent), linear-gradient(#000 30%, transparent); mask-image: linear-gradient(to right, transparent, rgb(0 0 0 / .35) 10%, rgb(0 0 0 / .8) 20%, #000 30%, #000 70%, rgb(0 0 0 / .8) 80%, rgb(0 0 0 / .35) 90%, transparent), linear-gradient(#000 30%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; } /* the fade happens inside the column */
+html[data-theme="light"] .xm-top { fill: #bcd4ee; } /* white would vanish on a white page: the snow's pale blue there */
+html[data-christmas][data-theme="dark"] .xm-row { filter: brightness(.78) saturate(.9); } /* lights off: the trees and snowman sit back into the night */
+/* the objects stand on the snow's top edge (their bases 4px into it), spread over two equal halves so the middle of the scene is the middle of the strip */
+html[data-christmas] .xm-row { position: absolute; left: 50%; bottom: calc(100% - 4px); transform: translateX(-50%); display: flex; align-items: flex-end; gap: 56px; width: min(100%, 440px); }
+html[data-christmas] .xm-side { flex: 1 1 0; display: flex; align-items: flex-end; justify-content: space-evenly; }
+html[data-christmas] .xm-side svg { display: block; flex: 0 0 auto; }
+@container xm (max-width: 560px) { html[data-christmas] .xm-side .xm-far, html[data-christmas] .xm-side .xm-farish { display: none; } } /* a narrow strip: the smaller trees step aside */
+html[data-christmas] .footer-in { flex-direction: column; justify-content: flex-start; align-items: center; gap: 7px; max-width: none; margin: 0 0 0 var(--xm-x, 0px); width: var(--xm-w, 100%); padding: 20px 0; text-align: center; } /* the same left edge and width as the snow, so both share one centre line */
+html[data-christmas] .where { justify-content: center; }
+html[data-christmas] .made { transform-origin: center; }
+/* a phone: the strip is the content width, the scene is smaller, and the text may wrap, still centred */
+@media (max-width: 767px) {
+  html[data-christmas] .xm-row { width: min(300px, 100%); gap: 28px; transform: translateX(-50%) scale(.8); transform-origin: 50% 100%; }
+  html[data-christmas] .footer-in { flex-wrap: nowrap; gap: 7px; padding: 20px 0; }
+  html[data-christmas] .where { flex-wrap: wrap; white-space: normal; }
+}
 .footer-in { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 100%; max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
 .where { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
 .where [hidden] { display: none; }
@@ -472,6 +570,10 @@ dl { margin: 0; }
 html[data-section="elsewhere"] { --veil-in: 1.1s; --veil-out: .6s; --veil-wait: .22s; --veil-step: 60ms; --veil-blur: 5px; --veil-ease: cubic-bezier(.22, .61, .36, 1); --veil-ease-out: cubic-bezier(.4, 0, .6, 1);
   /* switching between Devanagari and Roman is the slowest of them: the old script lets go for a full second, then the new one comes up through a deeper soft focus */
   --swap-out: .85s; --swap-in: 1.5s; --swap-wait: .4s; --swap-step: 85ms; --swap-blur: 8px; }
+/* phones: the slow, soft focus reveals feel heavy under a thumb and blur is costly on a phone GPU, so changes are quick, a plain fade, and every sher moves together (scripts/card.ts matches the shorter wait) */
+@media (max-width: 767px) {
+  html[data-section="elsewhere"] { --veil-in: .22s; --veil-out: .12s; --veil-wait: 0s; --veil-step: 0s; --veil-blur: 0px; --swap-out: .12s; --swap-in: .2s; --swap-wait: 0s; --swap-step: 0s; --swap-blur: 0px; }
+}
 html[data-section="elsewhere"] { --read-bg: var(--bg); --read-fg: var(--fg); --read-muted: var(--muted); --read-line: var(--line); }
 html[data-section="elsewhere"][data-theme="dark"] { --read-fg: var(--soft); }
 /* the English translation is set in the theme blue (--accent). That blue is too light to read on a light page, so on light pages it is the same hue, deeper. */
@@ -572,7 +674,8 @@ html[data-section="elsewhere"] .piece[data-type="shayari"] p.st { width: var(--w
 html[data-section="elsewhere"] .piece[data-type="shayari"] p.st[data-script="devanagari"] { font-size: var(--fit, 16px); line-height: calc(var(--fit, 17px) * 2); }
 html[data-section="elsewhere"] .piece[data-type="shayari"] .stack .tr { width: 0; min-width: 100%; }
 html[data-section="elsewhere"] .piece[data-type="shayari"] .tr > div { display: grid; justify-items: center; }
-html[data-section="elsewhere"] .piece[data-type="shayari"] .tr p { width: var(--w, max-content); white-space: pre-line; text-wrap: nowrap; text-align: justify; text-align-last: justify; transition: filter var(--veil-out) var(--veil-ease-out), width var(--veil-in) var(--veil-ease); }
+/* the translation is not stretched and never widens the poem: it is as wide as the verse (--w), so it starts at the verse's left edge and sits on its centre; a longer line wraps */
+html[data-section="elsewhere"] .piece[data-type="shayari"] .tr p { width: var(--w, max-content); max-width: 100%; white-space: pre-line; text-wrap: pretty; text-align: left; text-align-last: auto; transition: filter var(--veil-out) var(--veil-ease-out), width var(--veil-in) var(--veil-ease); }
 html[data-section="elsewhere"] .piece[data-type="shayari"] .tr .misra { display: block; }
 }
 @media (max-width: 767px) {
@@ -593,7 +696,7 @@ html[data-section="elsewhere"] .piece[data-type="shayari"] .stack:has(p.st.on[da
   html[data-section="elsewhere"] .piece[data-type="shayari"][data-cols="2"] p.st[data-script="devanagari"] { font-size: var(--sz, 16px); line-height: var(--lh, 25px); }
   html[data-section="elsewhere"] .piece[data-type="shayari"][data-cols="2"] .misra { text-align-last: auto; word-spacing: 0; }
   html[data-section="elsewhere"] .piece[data-type="shayari"][data-cols="2"] .tr { width: auto; min-width: 0; }
-  html[data-section="elsewhere"] .piece[data-type="shayari"][data-cols="2"] .tr p { text-align: left; padding: 0; line-height: var(--lh, 25px); font-size: var(--sz, 16px); }
+  html[data-section="elsewhere"] .piece[data-type="shayari"][data-cols="2"] .tr p { width: max-content; max-width: none; text-align: left; padding: 0; line-height: var(--lh, 25px); font-size: var(--sz, 16px); }
 }
 /* English opens under each sher */
 html[data-section="elsewhere"] .tr { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows var(--veil-out) var(--veil-ease-out), opacity var(--veil-out) var(--veil-ease-out); }
@@ -662,7 +765,9 @@ html[data-section="elsewhere"] .pager [data-dir="next"] { text-align: right; }
 @keyframes wave-sweep { to { stroke-dashoffset: -1; } }
 @media (prefers-reduced-motion: reduce) { .ic-wave .w-track { opacity: 1; } .ic-wave .w-head { display: none; } }
 .ic svg { display: block; width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1; stroke-linecap: square; stroke-linejoin: miter; }
-html:not([data-section="elsewhere"]) #pick-wall, html:not([data-section="elsewhere"]) .wallpaper, html:not([data-section="elsewhere"]) #pick-wall-panel { display: none; }
+html:not([data-section="elsewhere"]) #pick-wall { visibility: hidden; }
+@media (min-width: 768px) { #pick-wall { margin-left: auto; margin-right: 20px; } #pick-wall ~ .season, #pick-wall ~ .theme { margin-left: 0; } #pick-wall ~ .season + .theme { margin-left: 20px; } }
+html:not([data-section="elsewhere"]) .wallpaper, html:not([data-section="elsewhere"]) #pick-wall-panel { display: none; }
 
 /* each panel is a clip window flush under the header, centred under its button; the circles slide down out of the header and back into it */
 .pick { position: fixed; top: 0; left: 0; z-index: 21; max-width: calc(100vw - 24px); overflow: hidden; }
@@ -684,6 +789,8 @@ html:has(#pick-music[data-playing]) #music-off, html:has(#wallpaper[data-on]) #w
 .pick-c svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: square; stroke-linejoin: miter; }
 @media (pointer: coarse) { .pick-c { width: 36px; height: 36px; } }
 @media (max-width: 767px) { .hdr-tools { margin-left: 0; gap: 0; margin-right: -8px; } .ic { min-width: 32px; justify-content: center; } }
+/* phones keep the light and dark themes only: no wallpaper button, no wallpaper layer (the choice is kept for the laptop) */
+@media (max-width: 767px) { #pick-wall, #pick-wall-panel, .wallpaper { display: none !important; } }
 
 /* ---------- wallpaper layer (Elsewhere only) ---------- */
 .wallpaper { position: fixed; left: 0; right: 0; top: var(--header); bottom: var(--footer); z-index: 0; overflow: hidden; opacity: 0; transition: opacity .3s var(--ease); pointer-events: none; }
@@ -1184,6 +1291,12 @@ html[data-section] .editor input[name="title"][hidden], .editor input[name="titl
 html[data-section="elsewhere"] .q-intro .sec { margin-bottom: 8px; font: var(--type-small); letter-spacing: var(--track-small); text-transform: uppercase; color: var(--fg); }
 html[data-section="elsewhere"] .q-intro .lead { max-width: none; font: var(--type-body); color: var(--soft); text-align: justify; hyphens: none; }
 html[data-section="elsewhere"] .q-intro .lead + .lead { margin-top: 1em; }
+/* phones: ragged right (justified text on a narrow column opens wide gaps between words), and each row of recent writing gives its whole width to the words, the date sitting above */
+@media (max-width: 767px) {
+  html[data-section="elsewhere"] .q-intro .lead, html[data-section="home"] .lead { text-align: left; }
+  .recent a, .recent .q { grid-template-columns: minmax(0, 1fr); gap: 6px 0; padding: 18px 0; }
+  .recent .r-date { order: -1; }
+}
 .room:has(.q-intro) { animation: none; }
 .q-intro + .first-lines { margin-top: 0; }
 /* three dots close the statement; the quotes follow without a label */
@@ -1254,10 +1367,19 @@ html[data-admin] .q-soon { margin-bottom: 26px; }
 .compose textarea[lang="hi"] { font: 400 19px/2 var(--font-read-dev); }
 .compose input[type="text"] { margin-top: 10px; padding: 12px 0; text-align: center; font: 400 16px/1.4 var(--font); }
 .compose ::placeholder { color: var(--muted); opacity: .6; }
-.co-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 22px; }
+.co-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 16px; margin-top: 22px; }
+.co-tools { display: flex; align-items: center; gap: 6px; }
 .co-lang { display: flex; gap: 6px; }
 .co-lang button { min-height: 44px; padding: 0 14px; border: 1px solid transparent; border-radius: 999px; color: var(--muted); font: 400 13px/1 var(--font); }
 .co-lang button[aria-pressed="true"] { border-color: var(--line); color: var(--fg); }
+/* the Voice button beside the language choice: a quiet round mark that spins while the words are being rewritten */
+.co-voice { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; color: var(--muted); transition: color .2s var(--ease), border-color .2s var(--ease); }
+.co-voice:hover:not(:disabled), .co-voice:focus-visible { color: var(--fg); border-color: var(--fg); }
+.co-voice:disabled { opacity: .4; cursor: default; }
+.co-voice svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.co-voice[aria-busy="true"] svg, .ed-b[data-act="voice"][aria-busy="true"] svg { animation: ed-spin 1.1s linear infinite; }
+@keyframes ed-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .co-voice[aria-busy="true"] svg, .ed-b[data-act="voice"][aria-busy="true"] svg { animation: none; } }
 .co-go { min-height: 44px; padding: 0 26px; border-radius: 999px; background: var(--fg); color: var(--bg); font: 500 13px/1 var(--font); }
 .co-go:disabled { opacity: .5; }
 .co-msg { min-height: 1.4em; margin: 12px 0 0; text-align: center; color: var(--soft); font: 400 13px/1.4 var(--font); }

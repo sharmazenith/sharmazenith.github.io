@@ -55,6 +55,17 @@ Calls need your signed token and are limited to 60 per hour (Gemini's own free d
 live in `worker/admin.js` (`TRANSLATE_SYSTEM`); change them to change the tone. Safety filters are turned off for this
 call so dark poetry is not blocked or softened. Free tier note: Google may use free tier inputs to improve its products.
 
+## The Voice (notes and quotes)
+
+A round sparkle button in the editor's side rail (notes only) and beside the language choice in the quote box. It sends what you
+wrote to `POST /voice`, which rephrases it in the diary voice and puts it back in the same box. While it works the button spins,
+the box goes quiet under the thin moving line, and the message reads "Injecting the voice". **Undo** in the message line puts your
+original back. It never touches a shayari, a movie, or a quote with a name in "Said by" (that is someone else's wording).
+
+It uses the same keys as Translate (`LLM_API_KEY`, else `GEMINI_API_KEY`), so nothing new to set up, but the Worker has to be
+redeployed once for the new route: `npx wrangler deploy -c wrangler.admin.toml`. Limited to 60 per hour. The voice itself is
+`VOICE_SYSTEM` in `worker/admin.js`; change it there to change the tone.
+
 ## Security notes
 
 - Every request except sign-in needs a signed, expiring token for the admin account; anything else gets 401.

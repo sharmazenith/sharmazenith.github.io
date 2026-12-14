@@ -87,7 +87,7 @@ function renderGloss(instant = false) {
   }
   if (instant) { fill(); gloss.style.opacity = ""; return }
   gloss.style.opacity = "0"
-  window.setTimeout(() => { if (mine !== glossToken) return; fill(); gloss.style.opacity = "" }, 600) // out with the old script, in with the new, a little behind the poem
+  window.setTimeout(() => { if (mine !== glossToken) return; fill(); gloss.style.opacity = "" }, innerWidth < 768 ? 120 : 600) // out with the old script, in with the new, a little behind the poem
 }
 // choosing Devanagari or Roman changes the words in the list too, with the same soft fade
 document.addEventListener("click", (e) => { if ((e.target as Element).closest(".switcher button[data-script]")) window.setTimeout(() => renderGloss(), 0) })

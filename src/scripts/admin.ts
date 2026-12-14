@@ -112,6 +112,9 @@ function layout() {
   const tr = ed!.querySelector<HTMLButtonElement>('[data-act="translate"]')!
   tr.hidden = !verse
   tr.disabled = !source || ed!.classList.contains("ed-busy")
+  const vo = ed!.querySelector<HTMLButtonElement>('[data-act="voice"]')! // the Voice is for notes: a shayari is not rephrased
+  vo.hidden = f.type !== "note"
+  vo.disabled = !f[PRIMARY[f.lang]].trim() || ed!.classList.contains("ed-busy")
   // markdown is read on notes only; a shayari or quote is shown exactly as written
   const prose = f.type === "note"
   ed!.querySelector<HTMLElement>("[data-md-bar]")!.hidden = !prose
@@ -489,6 +492,34 @@ async function translate(btn: HTMLButtonElement) {
   msg(`Done in ${Math.max(1, Math.round((Date.now() - t0) / 1000))}s. Read both, fix anything that is off, then Preview or Publish.`)
 }
 
+/* The Voice: the note, rewritten the way the diary sounds (worker/admin.js, VOICE_SYSTEM). It lands in the same box, and Undo puts the original back. */
+async function voice(btn: HTMLButtonElement) {
+  const f = read(), box = input(PRIMARY[f.lang]) as HTMLTextAreaElement, before = box.value
+  if (f.type !== "note" || !before.trim()) { msg("Write something in the note first."); return }
+  const col = box.closest<HTMLElement>(".ed-col")!
+  const stop = new AbortController(), t0 = Date.now()
+  ed!.classList.add("ed-busy"); col.classList.add("ed-working")
+  box.readOnly = true; btn.disabled = true; btn.setAttribute("aria-busy", "true")
+  const line = ed!.querySelector<HTMLElement>(".ed-msg")!
+  const tick = () => {
+    line.textContent = `Injecting the voice · ${Math.floor((Date.now() - t0) / 1000)}s `
+    const c = document.createElement("button"); c.type = "button"; c.className = "ed-cancel"; c.textContent = "Cancel"; c.addEventListener("click", () => stop.abort()); line.append(c)
+  }
+  tick(); const timer = setInterval(tick, 1000)
+  const r = await call("POST", "/voice", { text: before, kind: "note", lang: f.lang }, stop.signal)
+  clearInterval(timer)
+  ed!.classList.remove("ed-busy"); col.classList.remove("ed-working")
+  box.readOnly = false; btn.removeAttribute("aria-busy"); layout()
+  if (r.status === -1) { msg("Cancelled. Nothing was changed."); return }
+  if (r.status !== 200) { msg(explain(r)); return }
+  box.value = r.data.text; layout(); grow(box)
+  col.classList.remove("ed-landed"); void col.offsetWidth; col.classList.add("ed-landed")
+  msg(`Done in ${Math.max(1, Math.round((Date.now() - t0) / 1000))}s. Read it over and fix anything that is off. `)
+  const undo = document.createElement("button"); undo.type = "button"; undo.className = "ed-cancel"; undo.textContent = "Undo"
+  undo.addEventListener("click", () => { box.value = before; layout(); grow(box); msg("Back to what you wrote.") })
+  line.append(undo)
+}
+
 /* point at what is missing instead of making you guess */
 function missing(f: Fields): { name: string; text: string } | null {
   if (f.type === "shayari") return f.roman.trim() || f.devanagari.trim() ? null : { name: "roman", text: "Write it in Roman first (Devanagari works too)." }
@@ -567,6 +598,7 @@ document.addEventListener("click", async (e) => {
     if (a === "publish") await submit(false)
     else if (a === "draft") await submit(true)
     else if (a === "translate") await translate(act)
+    else if (a === "voice") await voice(act)
     else if (a === "signout") signOut()
     else if (a === "discard") {
       if (act.dataset.armed !== "1") { act.dataset.armed = "1"; msg("Press discard again to delete this writing for good. Close keeps it."); window.setTimeout(() => { act.dataset.armed = "" }, 6000); return }

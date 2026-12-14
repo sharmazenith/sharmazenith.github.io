@@ -16,6 +16,9 @@ export const ADMIN_API = "https://elsewhere-admin.znthshrm.workers.dev"
 // "watched" and "loved" on the movies (worker/reactions.js). While developing, it runs on this computer.
 export const REACTIONS_API = import.meta.env.DEV ? "http://localhost:8787" : "https://elsewhere-reactions.znthshrm.workers.dev"
 
+// Christmas: the Work / Snow / Christmas control, falling snow, lights, Santa hat, footer scene and carols. Set to false to take all of it down.
+export const CHRISTMAS = true
+
 export const SITE = {
   name: "Zenith Sharma",
   github: "https://github.com/sharmazenith",
