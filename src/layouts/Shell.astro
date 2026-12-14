@@ -90,11 +90,6 @@ const pageTitle = title ?? SITE.name
           <a href={`/${SECTION.slug}/`} data-section="elsewhere">{SECTION.label}</a>
           <span class="bar" id="nav-bar" aria-hidden="true"></span>
         </nav>
-        <!-- only Elsewhere has wallpapers. Its place is kept on every page, left of the rest, so nothing shifts between tabs -->
-        <button class="ic" id="pick-wall" type="button" aria-expanded="false" aria-controls="pick-wall-panel" aria-label="Choose wallpaper" title="Wallpaper">
-          <!-- Lucide picture-in-picture-2 (ISC) -->
-          <svg class="ic-pip" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 9V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h4" /><rect width="10" height="7" x="12" y="13" rx="2" /></svg>
-        </button>
         {CHRISTMAS && (
           <div class="season" id="season" role="radiogroup" aria-label="Season">
             <SnowCap seed="season" />
@@ -117,6 +112,10 @@ const pageTitle = title ?? SITE.name
             <!-- idle: music note (Phosphor, MIT). Playing: audio waveform with a sweeping playhead (Lucide via AnimateIcons by Avijit Dey, MIT), ported to CSS -->
             <svg class="ic-note" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" stroke="none" d="m210.3 56.34l-80-24A8 8 0 0 0 120 40v108.26A48 48 0 1 0 136 184V98.75l69.7 20.91A8 8 0 0 0 216 112V64a8 8 0 0 0-5.7-7.66M88 216a32 32 0 1 1 32-32a32 32 0 0 1-32 32m112-114.75l-64-19.2v-31.3L200 70Z"/></svg>
             <svg class="ic-wave" viewBox="0 0 24 24" aria-hidden="true"><path class="w-track" d="M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2" /><path class="w-head" pathLength="1" d="M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2" /></svg>
+          </button>
+          <button class="ic" id="pick-wall" type="button" aria-expanded="false" aria-controls="pick-wall-panel" aria-label="Choose wallpaper" title="Wallpaper">
+            <!-- Lucide picture-in-picture-2 (ISC) -->
+            <svg class="ic-pip" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 9V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h4" /><rect width="10" height="7" x="12" y="13" rx="2" /></svg>
           </button>
         </div>
       </div></header>

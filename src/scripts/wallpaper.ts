@@ -75,6 +75,16 @@ if (layer && list && offBtn && opener && panel) {
   const want = () => (phone.matches || xmas() ? -1 : read())
   apply(want())
   phone.addEventListener("change", () => apply(want()))
+  // the button shows beside the music icon only where a wallpaper applies. The state is kept on the header, which survives a
+  // page change, so the button slides in or out instead of arriving with the new page
+  const header = document.querySelector<HTMLElement>(".header")
+  const showButton = () => {
+    if (!header) return
+    void header.offsetWidth // the header has just been moved to the new page: let it take its old look first, so there is something to slide from
+    header.dataset.walls = document.documentElement.dataset.section === "elsewhere" && !xmas() ? "on" : "off"
+  }
+  showButton()
+  new MutationObserver(showButton).observe(document.documentElement, { attributeFilter: ["data-christmas", "data-section"] })
   let was = xmas()
   new MutationObserver(() => { if (xmas() !== was) { was = xmas(); apply(want()) } }).observe(document.documentElement, { attributeFilter: ["data-christmas"] })
   popover(opener, panel)
