@@ -36,6 +36,7 @@ function apply(i: number) {
   paint()
   if (!layer) return
   const mine = ++token
+  if (layer.hasAttribute("data-live")) layer.style.removeProperty("--wp") // leaving a live sky: no older picture may show while the layer fades
   layer.removeAttribute("data-live")
   dispatchEvent(new Event("sky:off"))
   if (i < 0) { layer.removeAttribute("data-on"); layer.removeAttribute("data-tone"); layer.removeAttribute("data-wp"); return }
@@ -67,7 +68,15 @@ if (layer && list && offBtn && opener && panel) {
     list.append(li)
   })
   offBtn.addEventListener("click", () => { try { localStorage.removeItem(KEY) } catch { /* ignore */ } apply(-1) })
-  apply(read())
+  // phones keep the light and dark themes only: no wallpaper is drawn there, whatever was chosen on a laptop
+  const phone = matchMedia("(max-width: 767px)")
+  // at Christmas the page belongs to the Christmas scene, so no wallpaper either; the saved choice is kept and returns in Work
+  const xmas = () => document.documentElement.hasAttribute("data-christmas")
+  const want = () => (phone.matches || xmas() ? -1 : read())
+  apply(want())
+  phone.addEventListener("change", () => apply(want()))
+  let was = xmas()
+  new MutationObserver(() => { if (xmas() !== was) { was = xmas(); apply(want()) } }).observe(document.documentElement, { attributeFilter: ["data-christmas"] })
   popover(opener, panel)
 }
 

@@ -50,3 +50,24 @@ clock()
 void temperature()
 
 export {}
+
+/* Christmas: the snow strip is as wide as the content column. Measure the page's column (its box without padding) and hand the edges to the CSS.
+   The column changes with the screen, the section and the writing view, and the page is swapped on navigation, so measure again after each of those. */
+const html = document.documentElement
+function columnEdges() {
+  if (!html.hasAttribute("data-christmas")) return
+  const pane = document.querySelector<HTMLElement>(".pane")
+  const r = pane?.getBoundingClientRect()
+  if (!pane || !r || !r.width) { footer.style.removeProperty("--xm-x"); footer.style.removeProperty("--xm-w"); return }
+  const cs = getComputedStyle(pane)
+  const left = r.left + parseFloat(cs.paddingLeft), right = r.right - parseFloat(cs.paddingRight)
+  footer.style.setProperty("--xm-x", `${(left - footer.getBoundingClientRect().left).toFixed(1)}px`)
+  footer.style.setProperty("--xm-w", `${Math.max(0, right - left).toFixed(1)}px`)
+}
+const cols = document.querySelector(".cols")
+if (cols) new ResizeObserver(columnEdges).observe(cols)
+window.addEventListener("resize", columnEdges)
+document.addEventListener("astro:page-load", columnEdges)
+document.addEventListener("astro:after-swap", columnEdges)
+new MutationObserver(columnEdges).observe(html, { attributeFilter: ["data-christmas"] }) // the header switch turns it on and off
+columnEdges()

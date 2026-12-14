@@ -1,0 +1,16 @@
+---
+// Behind the page (only while CHRISTMAS is true in config.ts): pine branches for Christmas in the dark theme (dim blue, or lit gold once the visitor turns the lights on), and falling snow for Snow and Christmas.
+// Taken from the "ChristmasToggleTree" component: only its lit background and its snow are used here, not the tree. The styles are in global.css.
+const hash = (n: number) => { const v = Math.sin(n * 91.7 + 13.3) * 43758.5453; return v - Math.floor(v) }
+const flakes = Array.from({ length: 34 }, (_, i) => {
+  const size = (2 + hash(i) * 5).toFixed(1)
+  return [`left:${(hash(i + 40) * 100).toFixed(1)}%`, `width:${size}px`, `height:${size}px`, `opacity:${(0.25 + hash(i + 80) * 0.55).toFixed(2)}`,
+    `--ft:${(9 + hash(i + 120) * 10).toFixed(1)}s`, `--fd:${(-hash(i + 160) * 19).toFixed(1)}s`, `--fx:${((hash(i + 200) - 0.5) * 120).toFixed(0)}px`].join(";")
+})
+---
+<div class="xbg" aria-hidden="true" transition:persist="xmas-backdrop">
+  <div class="xbg-img xbg-dim"></div>
+  <div class="xbg-img xbg-lit"></div>
+  <div class="xbg-veil"></div>
+</div>
+<div class="xsnow" aria-hidden="true" transition:persist="xmas-snow">{flakes.map((style) => <span class="xsnow-flake" style={style}></span>)}</div>
