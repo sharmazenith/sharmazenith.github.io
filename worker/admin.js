@@ -28,7 +28,8 @@
 
 const DIR = "src/content/elsewhere"
 const MOVIE_DIR = "src/content/movies"
-const SHELVES = ["hindi", "english", "other"]
+const SHELVES = ["hindi", "english", "holiday", "other"]
+const HOLIDAYS = ["thanksgiving", "halloween", "christmas"]
 const PHOTO_DIR = "src/assets/postcards" // each piece may have its own postcard picture, saved here as <slug>.jpg
 const PHOTO_MAX = 3_500_000 // base64 characters (about 2.6 MB of picture; the editor sends about 300 KB)
 const TYPES = ["shayari", "note", "quote"]
@@ -222,8 +223,10 @@ export function validateMovie(input) {
     tmdb: Number(input?.tmdb), category: input?.category, date: String(input?.date ?? ""), draft: input?.draft === true,
     rating: Number(input?.rating || 0),
   }
+  v.holiday = v.category === "holiday" ? input?.holiday : undefined
   if (!Number.isInteger(v.tmdb) || v.tmdb < 1) errors.push("pick a movie first")
-  if (!SHELVES.includes(v.category)) errors.push("category must be Hindi, English or Other")
+  if (!SHELVES.includes(v.category)) errors.push("category must be Hindi, English, Holiday or Other")
+  if (v.category === "holiday" && !HOLIDAYS.includes(v.holiday)) errors.push("say which holiday: Thanksgiving, Halloween or Christmas")
   if (!validDate(v.date)) errors.push("date must be YYYY-MM-DD")
   if (!(v.rating >= 0 && v.rating <= 5 && Number.isInteger(v.rating * 2))) errors.push("rating must be 0 to 5, in halves")
   return { errors, v }
@@ -236,6 +239,7 @@ export function movieFile(m) {
   out += `tmdb: ${m.tmdb}\n`
   if (m.poster) out += `poster: ${q(m.poster)}\n`
   out += `category: ${m.category}\n`
+  if (m.holiday) out += `holiday: ${m.holiday}\n`
   if (m.rating) out += `rating: ${m.rating}\n`
   out += `date: ${m.date}\n`
   if (m.draft) out += "draft: true\n"
@@ -243,7 +247,7 @@ export function movieFile(m) {
 }
 function readMovie(text) {
   const get = (k) => { const v = text.match(new RegExp(`^${k}: (.*)$`, "m"))?.[1]?.trim() ?? ""; if (!v.startsWith('"')) return v; try { return JSON.parse(v) } catch { return v } }
-  return { title: get("title"), tmdb: Number(get("tmdb")), category: get("category"), rating: Number(get("rating")) || undefined, date: get("date"), draft: get("draft") === "true" }
+  return { title: get("title"), tmdb: Number(get("tmdb")), category: get("category"), holiday: get("holiday") || undefined, rating: Number(get("rating")) || undefined, date: get("date"), draft: get("draft") === "true" }
 }
 export function movieSlug(m) {
   const base = m.title.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "")
@@ -288,7 +292,7 @@ async function saveMovie(input, env, h) {
   if (!movie) return json({ error: "TMDB did not answer. Nothing was changed." }, 502, h)
   const { slug, entry, sha } = await movieEntry(env, movie)
   const title = entry?.title || movie.title // a name corrected on the site (13B, which TMDB lists as Yavarum Nalam) stays corrected
-  const text = movieFile({ ...movie, title, category: v.category, rating: v.rating, date: entry?.date || v.date, draft: v.draft })
+  const text = movieFile({ ...movie, title, category: v.category, holiday: v.holiday, rating: v.rating, date: entry?.date || v.date, draft: v.draft })
   const verb = v.draft ? "remove" : entry && !entry.draft ? "edit" : "add"
   const res = await writeFile(env, `${slug}.md`, text, `elsewhere: ${verb} movie "${title.replace(/"/g, "'")}"`, sha, MOVIE_DIR)
   if (!res.ok) return json({ error: res.stale ? "stale" : "Could not commit. Nothing was changed." }, res.stale ? 409 : 502, h)

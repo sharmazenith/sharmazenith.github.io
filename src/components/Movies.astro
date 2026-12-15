@@ -1,18 +1,19 @@
 ---
-// The poster wall, split by language.
+// The poster wall, split by language, with Holiday films on a shelf of their own, split by holiday.
 import Icon from "./Icon.astro"
 import { REACTIONS_API } from "../config"
-import { MOVIES, SHELVES, posterUrl, posterSet, type Movie, type Shelf } from "../lib/movies"
+import { MOVIES, SHELVES, HOLIDAYS, posterUrl, posterSet, type Movie, type Shelf, type Holiday } from "../lib/movies"
 
-interface Props { shelf: "all" | Shelf; all: Movie[] }
-const { shelf, all } = Astro.props
+interface Props { shelf: "all" | Shelf; holiday?: Holiday; all: Movie[] }
+const { shelf, holiday, all } = Astro.props
 const count = (k: Shelf) => all.filter((m) => m.data.category === k).length
-const list = shelf === "all" ? all : all.filter((m) => m.data.category === shelf)
+const onShelf = shelf === "all" ? all : all.filter((m) => m.data.category === shelf)
+const list = holiday ? onShelf.filter((m) => m.data.holiday === holiday) : onShelf
 const shelves = SHELVES.filter((s) => s.key !== "other" || count("other") > 0)
 ---
 <section class="movies" data-reactions={REACTIONS_API}>
   <div class="movies-bar">
-  <nav class="shelves" aria-label="movie language">
+  <nav class="shelves" aria-label="movie shelves">
     <a href={MOVIES} aria-current={shelf === "all" ? "page" : undefined}>All<span>{all.length}</span></a>
     {shelves.map((s) => <a href={`${MOVIES}${s.key}/`} aria-current={shelf === s.key ? "page" : undefined}>{s.label}<span>{count(s.key)}</span></a>)}
   </nav>
@@ -25,6 +26,12 @@ const shelves = SHELVES.filter((s) => s.key !== "other" || count("other") > 0)
     </div>
   )}
   </div>
+  {shelf === "holiday" && (
+    <nav class="shelves holidays" aria-label="holiday">
+      <a href={`${MOVIES}holiday/`} aria-current={!holiday ? "page" : undefined}>All holidays</a>
+      {HOLIDAYS.map((h) => <a href={`${MOVIES}holiday/${h.key}/`} aria-current={holiday === h.key ? "page" : undefined}>{h.label}<span>{onShelf.filter((m) => m.data.holiday === h.key).length}</span></a>)}
+    </nav>
+  )}
   {list.length === 0 ? <p class="ix-empty">Nothing here yet. Soon.</p> : (
     <ul class="posters" aria-label="Movies">
       {list.map((m, i) => (

@@ -2,8 +2,11 @@
 import { getCollection, type CollectionEntry } from "astro:content"
 
 export type Movie = CollectionEntry<"movies">
-export const SHELVES = [{ key: "hindi", label: "Hindi" }, { key: "english", label: "English" }, { key: "other", label: "Other" }] as const
+export const SHELVES = [{ key: "hindi", label: "Hindi" }, { key: "english", label: "English" }, { key: "holiday", label: "Holiday" }, { key: "other", label: "Other" }] as const
 export type Shelf = (typeof SHELVES)[number]["key"]
+// the Holiday shelf is split again (also listed in worker/admin.js and content.config.ts)
+export const HOLIDAYS = [{ key: "thanksgiving", label: "Thanksgiving" }, { key: "halloween", label: "Halloween" }, { key: "christmas", label: "Christmas" }] as const
+export type Holiday = (typeof HOLIDAYS)[number]["key"]
 export const MOVIES = "/elsewhere/movies/"
 
 export async function getMovies(): Promise<Movie[]> {
