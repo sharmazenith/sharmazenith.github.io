@@ -1,5 +1,5 @@
 // Persistent frame. The router keeps the header, left rail, right panel and footer as the same DOM nodes;
-// this module runs once per session. Anything that depends on the current page is refreshed in update().
+// this module runs once per session. Anything that depends on the current page is refreshed in refresh().
 
 import "./sound"
 import "./music"
@@ -42,21 +42,6 @@ document.addEventListener("click", (e) => {
   btn.setAttribute("aria-expanded", String(open))
   document.getElementById(btn.dataset.fold!)?.setAttribute("data-open", String(open))
 })
-
-/* nav underline: slides between the two links */
-function placeBar(animate: boolean) {
-  const bar = document.getElementById("nav-bar") as HTMLElement
-  const host = document.getElementById("nav") as HTMLElement
-  const active = host.querySelector<HTMLElement>('[aria-current="page"]')
-  if (!active) { bar.style.opacity = "0"; return }
-  const h = host.getBoundingClientRect()
-  const a = active.getBoundingClientRect()
-  if (!animate || reduced.matches) bar.style.transition = "none"
-  bar.style.width = `${a.width}px`
-  bar.style.transform = `translateX(${a.left - h.left}px)`
-  bar.style.opacity = "1"
-  if (!animate || reduced.matches) { void bar.offsetWidth; bar.style.transition = "" }
-}
 
 /* writing index: the URL is the state. /elsewhere/<type>/... shows that filter; anything else shows All.
    The rail is persisted, so after each navigation this re-reads the path and updates it in place. */
@@ -224,7 +209,7 @@ function watchSections() {
   ;(scroller ?? window).addEventListener("scroll", onScroll, { passive: true })
 }
 
-/* everything that depends on the current page, except the nav underline's slide */
+/* everything that depends on the current page */
 function refresh() {
   document.querySelectorAll<HTMLAnchorElement>("#nav a[data-section]").forEach((a) => {
     if (a.dataset.section === root.dataset.section) a.setAttribute("aria-current", "page")
@@ -237,10 +222,6 @@ function refresh() {
   applyTranslation()
   watchSections()
 }
-function update(animate: boolean) {
-  refresh()
-  placeBar(animate)
-}
 
 /* only the middle scrolls, so only the middle is sent back to the top. The window never scrolls on desktop. */
 document.addEventListener("astro:after-swap", () => {
@@ -252,9 +233,6 @@ document.addEventListener("astro:after-swap", () => {
   refresh() // the index highlight, filters and selected row are right in the very first frame of the new page, not filled in after it
   syncCard() // and so is the ID card: the last piece's picture and words never linger on the new page
 })
-document.addEventListener("astro:page-load", () => placeBar(true)) // only the nav underline slides after the swap
 
 openPlain()
-update(false)
-addEventListener("resize", () => placeBar(false))
-document.fonts?.ready.then(() => placeBar(false))
+refresh()

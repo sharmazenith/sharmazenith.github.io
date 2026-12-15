@@ -9,7 +9,8 @@ export const MUSIC_URLS = [
   "/a/9331c534896bd7.dat",
   "/a/f1c06c7a1f51ed.dat",
   "/a/f70f9e69f427d6.dat",
-  "/a/11407d1aeb2340.dat"
+  "/a/11407d1aeb2340.dat",
+  "/a/4fff4b2521dbf0.dat"
 ]
 export const CAROL_URLS: string[] = [
   "/a/db57fed8537bd2.dat",

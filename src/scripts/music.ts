@@ -25,9 +25,9 @@ type Deck = {
 const deckOf = (urls: string[], names: string[], rest: Pick<Deck, "label" | "lufs" | "target" | "pickKey" | "favorite">): Deck =>
   ({ ...rest, tracks: urls.map((url, i) => ({ url, name: names[i] ?? `Track ${i + 1}` })), current: -1, loop: false, queue: [], at: 0, warmedAll: false })
 
-const everyday = deckOf(MUSIC_URLS, ["Low Tide Drift", "Fog Horizon", "Glacier Line", "Paper Lanterns", "Save Point", "Amber Hour", "Night Shift", "Thunderhead", "Velvet Basement"], {
+const everyday = deckOf(MUSIC_URLS, ["Low Tide Drift", "Fog Horizon", "Glacier Line", "Paper Lanterns", "Save Point", "Amber Hour", "Night Shift", "Thunderhead", "Velvet Basement", "Slow Harbour"], {
   label: "Music tracks", pickKey: "music-pick", favorite: 4, target: -14,
-  lufs: [-24.9, -16.5, -21.9, -19.8, -18.0, -19.6, -16.2, -17.8, -19.2],
+  lufs: [-24.9, -16.5, -21.9, -19.8, -18.0, -19.6, -16.2, -17.8, -19.2, -8.4],
 })
 // in the same order as the file names in audio-src/carols/
 const carols = deckOf(CAROL_URLS, ["Carol of the Bells", "The First Noel", "O Christmas Tree", "Silent Night", "We Wish You a Merry Christmas"], {
