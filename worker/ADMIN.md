@@ -83,7 +83,7 @@ redeployed once for the new route: `npx wrangler deploy -c wrangler.admin.toml`.
 "Add a movie" searches TMDB through the Worker and commits one small file to `src/content/movies/`. Posters are loaded straight from TMDB's image host.
 
 Each movie goes on one shelf: Hindi, English, Holiday or Other. TMDB's language picks Hindi, English or Other to start with; Holiday is
-your choice, and it then asks which one: Thanksgiving, Halloween or Christmas. Deploy the site before the Worker when a shelf is added,
+your choice, and it then asks which one: Halloween or Christmas. Deploy the site before the Worker when a shelf is added,
 so the site never meets a file it does not understand.
 
 The Worker needs your TMDB read access token as a secret. It is kept locally in `worker/.dev.vars` (ignored by git). From the `worker` folder:
