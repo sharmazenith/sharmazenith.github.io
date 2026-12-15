@@ -3,7 +3,7 @@ import { call, explain, today } from "./admin"
 
 interface Found { tmdb: number; title: string; year?: number; poster: string }
 interface Details extends Found { director: string; category: string }
-interface Entry { rating?: number; category: string; draft: boolean }
+interface Entry { rating?: number; category: string; holiday?: string; draft: boolean }
 
 const POSTER = "https://image.tmdb.org/t/p/"
 const tpl = () => document.getElementById("movie-tpl") as HTMLTemplateElement | null
@@ -23,7 +23,12 @@ function stars() {
   q(".mf-rated .stars").style.setProperty("--r", String(v))
   q(".mf-rated output").textContent = v ? `${v} of 5` : "No stars"
 }
-function shelf(key: string) { form!.querySelectorAll<HTMLButtonElement>("[data-shelf]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.shelf === key))) }
+function shelf(key: string) {
+  form!.querySelectorAll<HTMLButtonElement>("[data-shelf]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.shelf === key)))
+  q(".mf-which").hidden = key !== "holiday" // only a holiday film is asked which holiday
+}
+function holiday(key: string) { form!.querySelectorAll<HTMLButtonElement>("[data-holiday]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.holiday === key))) }
+const chosen = (kind: "shelf" | "holiday") => form!.querySelector<HTMLElement>(`[data-${kind}][aria-pressed="true"]`)?.dataset[kind]
 
 async function find() {
   const text = q<HTMLInputElement>(".mf-q").value.trim()
@@ -60,6 +65,7 @@ async function pick(id: number) {
   q(".mf-name").textContent = movie.year ? `${movie.title} (${movie.year})` : movie.title
   q(".mf-by").textContent = movie.director ? `Directed by ${movie.director}` : ""
   shelf(entry?.category ?? movie.category)
+  holiday(entry?.holiday ?? "") // nothing is chosen for you
   q<HTMLInputElement>('[name="rating"]').value = String(entry?.rating ?? 0); stars()
   const remove = q<HTMLButtonElement>('[data-mf="remove"]'); remove.hidden = !entry || entry.draft; remove.textContent = "Remove from site"; remove.dataset.armed = ""
   q('[type="submit"]').textContent = entry && !entry.draft ? "Save changes" : "Publish"
@@ -68,12 +74,16 @@ async function pick(id: number) {
 
 async function save(draft: boolean) {
   if (!picked || busy) return
+  // taking a film down keeps it on the shelf it was on, whatever is pressed now
+  const category = draft ? picked.entry?.category ?? chosen("shelf") : chosen("shelf")
+  const which = category !== "holiday" ? undefined : draft ? picked.entry?.holiday : chosen("holiday")
+  if (!draft && category === "holiday" && !which) { say("Which holiday is it for?"); return }
   busy = true
   form!.querySelectorAll<HTMLButtonElement>(".mf-go button").forEach((b) => (b.disabled = true))
   say(draft ? "Removing…" : "Publishing…")
   const r = await call("POST", "/movie", {
     tmdb: picked.movie.tmdb, date: today(), draft,
-    category: form!.querySelector<HTMLElement>('[data-shelf][aria-pressed="true"]')!.dataset.shelf,
+    category, holiday: which,
     rating: Number(q<HTMLInputElement>('[name="rating"]').value),
   })
   busy = false
@@ -81,7 +91,7 @@ async function save(draft: boolean) {
   form.querySelectorAll<HTMLButtonElement>(".mf-go button").forEach((b) => (b.disabled = false))
   if (r.status !== 200) { say(why(r)); return }
   say(draft ? "Removed. It will leave the site in about a minute." : "Saved. It will appear on the site in about a minute.")
-  picked.entry = { category: picked.movie.category, draft }
+  picked.entry = { category: category!, holiday: which, draft }
   q<HTMLButtonElement>('[data-mf="remove"]').hidden = draft
 }
 
@@ -105,7 +115,8 @@ document.addEventListener("click", (e) => {
   const dots = t.closest<HTMLButtonElement>("[data-edit-movie]"); if (dots) { open(Number(dots.dataset.editMovie)); return }
   if (!form?.isConnected || !form.contains(t)) return
   const hit = t.closest<HTMLButtonElement>("[data-pick]"); if (hit) { void pick(Number(hit.dataset.pick)); return }
-  const s = t.closest<HTMLButtonElement>("[data-shelf]"); if (s) { shelf(s.dataset.shelf!); return }
+  const s = t.closest<HTMLButtonElement>("[data-shelf]"); if (s) { shelf(s.dataset.shelf!); say(""); return }
+  const h = t.closest<HTMLButtonElement>("[data-holiday]"); if (h) { holiday(h.dataset.holiday!); say(""); return }
   const act = t.closest<HTMLButtonElement>("[data-mf]"); if (!act) return
   if (act.dataset.mf === "close") location.reload() // back to the page as visitors see it
   else if (act.dataset.armed !== "1") { act.dataset.armed = "1"; act.textContent = "Confirm remove" }

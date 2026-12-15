@@ -11,7 +11,13 @@
       <p class="mf-name"></p>
       <p class="mf-by"></p>
       <div class="mf-seg" role="group" aria-label="Category">
-        <button type="button" data-shelf="hindi">Hindi</button><button type="button" data-shelf="english">English</button><button type="button" data-shelf="other">Other</button>
+        <button type="button" data-shelf="hindi">Hindi</button><button type="button" data-shelf="english">English</button><button type="button" data-shelf="holiday">Holiday</button><button type="button" data-shelf="other">Other</button>
+      </div>
+      <div class="mf-which" hidden>
+        <p class="mf-ask">Which holiday?</p>
+        <div class="mf-seg" role="group" aria-label="Which holiday">
+          <button type="button" data-holiday="thanksgiving">Thanksgiving</button><button type="button" data-holiday="halloween">Halloween</button><button type="button" data-holiday="christmas">Christmas</button>
+        </div>
       </div>
       <label class="mf-rate"><span>Your rating</span><input name="rating" type="range" min="0" max="5" step="0.5" value="0" /><span class="mf-rated"><span class="stars big" style="--r:0" aria-hidden="true"></span><output>No stars</output></span></label>
       <div class="mf-go"><button type="submit">Publish</button><button type="button" data-mf="remove" hidden>Remove from site</button></div>
