@@ -33,7 +33,7 @@ const movies = defineCollection({
     tmdb: z.number().int(),
     poster: z.string().regex(/^\/[\w-]+\.(jpg|png)$/).optional(), // a TMDB poster path
     category: z.enum(["hindi", "english", "holiday", "other"]),
-    holiday: z.enum(["thanksgiving", "halloween", "christmas"]).optional(), // which one, when the category is holiday
+    holiday: z.enum(["halloween", "christmas"]).optional(), // which one, when the category is holiday
     rating: z.number().min(0.5).max(5).optional(),
     date: z.coerce.date(),
     draft: z.boolean().default(false),

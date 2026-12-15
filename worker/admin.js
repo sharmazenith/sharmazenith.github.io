@@ -29,7 +29,7 @@
 const DIR = "src/content/elsewhere"
 const MOVIE_DIR = "src/content/movies"
 const SHELVES = ["hindi", "english", "holiday", "other"]
-const HOLIDAYS = ["thanksgiving", "halloween", "christmas"]
+const HOLIDAYS = ["halloween", "christmas"]
 const PHOTO_DIR = "src/assets/postcards" // each piece may have its own postcard picture, saved here as <slug>.jpg
 const PHOTO_MAX = 3_500_000 // base64 characters (about 2.6 MB of picture; the editor sends about 300 KB)
 const TYPES = ["shayari", "note", "quote"]
@@ -226,7 +226,7 @@ export function validateMovie(input) {
   v.holiday = v.category === "holiday" ? input?.holiday : undefined
   if (!Number.isInteger(v.tmdb) || v.tmdb < 1) errors.push("pick a movie first")
   if (!SHELVES.includes(v.category)) errors.push("category must be Hindi, English, Holiday or Other")
-  if (v.category === "holiday" && !HOLIDAYS.includes(v.holiday)) errors.push("say which holiday: Thanksgiving, Halloween or Christmas")
+  if (v.category === "holiday" && !HOLIDAYS.includes(v.holiday)) errors.push("say which holiday: Halloween or Christmas")
   if (!validDate(v.date)) errors.push("date must be YYYY-MM-DD")
   if (!(v.rating >= 0 && v.rating <= 5 && Number.isInteger(v.rating * 2))) errors.push("rating must be 0 to 5, in halves")
   return { errors, v }
