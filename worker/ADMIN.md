@@ -55,6 +55,16 @@ Calls need your signed token and are limited to 60 per hour (Gemini's own free d
 live in `worker/admin.js` (`TRANSLATE_SYSTEM`); change them to change the tone. Safety filters are turned off for this
 call so dark poetry is not blocked or softened. Free tier note: Google may use free tier inputs to improve its products.
 
+### Editing a shayari: the other boxes follow the Roman
+
+When you open a published shayari, change the Roman and press **Publish**, the editor compares each Roman stanza with the one the
+Devanagari and English were made from. Only the stanzas that changed are sent to the same `/translate` route, and their new
+Devanagari and English are put in place; the stanzas you did not touch (and any fixes you made to them) stay as they are. It then
+stops, so you can read what was written, and the next **Publish** sends it live. **Undo** in the message line puts the old two
+boxes back. If the translator fails, is cancelled, or does not return one version of each stanza, nothing is changed or published.
+If the Devanagari or English did not line up with the Roman (for example a stanza was added by hand to one box only), the whole
+piece is translated instead. No Worker change or redeploy is needed for this; it is all in the editor.
+
 ## The Voice (notes and quotes)
 
 A round sparkle button in the editor's side rail (notes only) and beside the language choice in the quote box. It sends what you

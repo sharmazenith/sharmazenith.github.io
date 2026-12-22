@@ -2,6 +2,7 @@ import { getChoice, setChoice, preload, tick, audition, KEYS } from "./typing"
 import { toDevanagari } from "../lib/translit"
 import { justify } from "./justify"
 import * as md from "./mdedit"
+import { stanzas, plan, toSend, merge } from "../lib/stanzas"
 // Admin only: write, edit, unpublish. Nothing here is visible to visitors; it all hangs off a signed token
 // that only exists in this browser after signing in at /admin/login. The Worker re-checks every call.
 
@@ -78,6 +79,11 @@ let keepNow = () => {}
 const primaryOf = (f: Fields) => (f.type !== "shayari" ? PRIMARY[f.lang] : !f.roman.trim() && f.devanagari.trim() ? "devanagari" : "roman")
 let ed: HTMLFormElement | null = null
 let mode: { kind: "new" } | { kind: "edit"; slug: string; sha: string } = { kind: "new" }
+/* the Roman stanzas the other two boxes were last made from: the piece as it was opened, or as last translated or published.
+   Publish compares the Roman with it, and translates again only the stanzas that differ. null for a piece not yet translated or saved. */
+let baseline: string[] | null = null
+/* a piece reopened from a saved draft: nothing says whether its Devanagari and English still match its Roman, so Publish asks once */
+let unsure = false, fromDraft = false
 
 /* textareas grow with what is typed, so nothing is hidden behind a scrollbar */
 function grow(t: HTMLTextAreaElement) { t.style.height = "auto"; t.style.height = `${Math.max(t.scrollHeight + 2, root.hasAttribute("data-writing") ? Math.round(innerHeight * 0.45) : 150)}px` }
@@ -396,6 +402,8 @@ function open(prefill: Fields | null, m: typeof mode, type: Type = prefill?.type
   const start: (Fields & { dated?: boolean }) | null = prefill ?? (m.kind === "new" ? saved(type) : null)
   dated = !!start?.dated
   write(start ? { ...start, type } : blank(type))
+  unsure = m.kind === "edit" && type === "shayari" && fromDraft; fromDraft = false; acked = ""
+  baseline = m.kind === "edit" && type === "shayari" && !unsure ? stanzas(start?.roman ?? "") : null
   syncSound()
   preload() // the chosen keyboard is ready before the first key
   initStats()
@@ -452,6 +460,7 @@ async function openExisting(slug: string) {
   const r = await call("GET", `/piece?slug=${encodeURIComponent(slug)}`)
   if (r.status !== 200) { if (ed) msg(explain(r)); return explain(r) }
   if (r.data.fields.type === "quote") { document.dispatchEvent(new CustomEvent("quote:edit", { detail: { slug, sha: r.data.sha, fields: r.data.fields } })); return null }
+  fromDraft = r.data.fields.draft === true
   open({ ...r.data.fields, draft: undefined }, { kind: "edit", slug, sha: r.data.sha })
   return null
 }
@@ -487,9 +496,81 @@ async function translate(btn: HTMLButtonElement) {
   if (r.status === -1) { msg("Cancelled. Nothing was changed."); return }
   if (r.status !== 200) { msg(explain(r)); return }
   for (const k of targets) input(k).value = r.data[k] ?? ""
+  baseline = stanzas(input("roman").value); unsure = false
   layout()
   cols.forEach((x) => { x.classList.remove("ed-landed"); void x.offsetWidth; x.classList.add("ed-landed") })
   msg(`Done in ${Math.max(1, Math.round((Date.now() - t0) / 1000))}s. Read both, fix anything that is off, then Preview or Publish.`)
+}
+
+/* Publish on a shayari whose Roman was changed since the Devanagari and English were made: translate only the changed stanzas, put the
+   results in the two boxes, and stop so they can be read. The next Publish sends it live. Returns true when it handled the press. */
+let acked = "" // the Roman the writer chose to publish although the other two boxes do not line up with it
+async function refreshStale(): Promise<boolean> {
+  const f = read()
+  if (f.type !== "shayari" || !f.roman.trim()) return false
+  const has = !!(f.devanagari.trim() || f.english.trim())
+  if (unsure && has) {
+    unsure = false
+    msg("This was saved as a draft, so I can't tell whether the Devanagari and English still match the Roman. Press Translate to redo both, or Publish again to publish them as they are.")
+    return true
+  }
+  if (!baseline?.length) return false
+  const p = plan(baseline, f.roman, f.devanagari, f.english)
+  if (p.same) return false
+  const mine = ed!
+  const cols = (["devanagari", "english"] as const).map((n) => input(n).closest<HTMLElement>(".ed-col")!)
+  const line = mine.querySelector<HTMLElement>(".ed-msg")!
+  const land = (out: { devanagari: string; english: string }, text: string) => {
+    const was = { devanagari: f.devanagari, english: f.english }, wasBase = baseline
+    input("devanagari").value = out.devanagari; input("english").value = out.english
+    baseline = stanzas(f.roman)
+    layout()
+    cols.forEach((x) => { x.classList.remove("ed-landed"); void x.offsetWidth; x.classList.add("ed-landed") })
+    msg(text + " Read them, fix anything that is off, then Publish again. ")
+    const undo = document.createElement("button"); undo.type = "button"; undo.className = "ed-cancel"; undo.textContent = "Undo"
+    undo.addEventListener("click", () => {
+      if (input("devanagari").value !== out.devanagari || input("english").value !== out.english) { msg("You have edited them since, so nothing was put back."); return }
+      input("devanagari").value = was.devanagari; input("english").value = was.english; baseline = wasBase; layout(); msg("Back to the Devanagari and English you had. Publish will update them again.")
+    })
+    line.append(undo)
+    return true
+  }
+  // a stanza was only removed (or moved): nothing to translate, the two boxes just lose the matching stanza
+  if (!p.changed.length) return land(merge(p, "", "")!, "Devanagari and English now match the Roman: the removed stanza is gone from both.")
+  // the other boxes do not line up with the Roman and already hold writing: translating would write over it, so ask first
+  if (p.whole && has) {
+    if (acked === f.roman) return false
+    acked = f.roman
+    msg("The Devanagari and English don't line up with the Roman stanza by stanza, so I can't tell which to update. Press Translate to redo both, or Publish again to publish them as they are.")
+    return true
+  }
+  const stop = new AbortController(), t0 = Date.now()
+  const which = p.whole ? "the whole piece" : `stanza ${p.changed.map((j) => j + 1).join(", ")}`
+  // while it works nothing can be pressed (buttons, the drafts list, the kind and language choices) or typed
+  const locked = [...mine.querySelectorAll<HTMLButtonElement>("[data-act], .seg button, [data-draft]")].filter((b) => !b.disabled)
+  locked.forEach((b) => (b.disabled = true))
+  mine.classList.add("ed-busy"); cols.forEach((c) => c.classList.add("ed-working"))
+  const boxes = [input("roman"), input("devanagari"), input("english")]
+  boxes.forEach((t) => (t.readOnly = true))
+  const tick1 = () => {
+    line.textContent = `Roman changed. Updating the Devanagari and English for ${which} · ${Math.floor((Date.now() - t0) / 1000)}s `
+    const c = document.createElement("button"); c.type = "button"; c.className = "ed-cancel"; c.textContent = "Cancel"; c.addEventListener("click", () => stop.abort()); line.append(c)
+  }
+  tick1(); const timer = setInterval(tick1, 1000)
+  let r: Awaited<ReturnType<typeof call>>
+  try { r = await call("POST", "/translate", { roman: toSend(f.roman, p) }, stop.signal) }
+  finally {
+    clearInterval(timer)
+    mine.classList.remove("ed-busy"); cols.forEach((c) => c.classList.remove("ed-working"))
+    boxes.forEach((t) => (t.readOnly = false)); locked.forEach((b) => (b.disabled = false))
+  }
+  if (ed !== mine || !mine.isConnected) return true // the editor was closed or replaced meanwhile: the answer belongs to nothing now
+  layout()
+  if (r.status === -1) { msg("Cancelled. Nothing was changed and nothing was published."); return true }
+  if (r.status !== 200) { msg(explain(r) + " Nothing was published."); return true }
+  const out = merge(p, r.data.devanagari ?? "", r.data.english ?? "")
+  if (!out) { msg("The translator did not give back one version of each stanza, so nothing was changed or published. Press Translate to redo the whole piece."); return true }
+  return land(out, `Devanagari and English updated for ${which}.`)
 }
 
 /* The Voice: the note, rewritten the way the diary sounds (worker/admin.js, VOICE_SYSTEM). It lands in the same box, and Undo puts the original back. */
@@ -547,6 +628,7 @@ function follow(was: Fields) {
   if (from !== to && !now[to].trim() && was[from].trim()) { input(to).value = was[from]; input(from).value = "" }
 }
 async function submit(draft: boolean) {
+  if (!draft && await refreshStale()) return
   const f = visibleOnly({ ...read(), draft })
   const payload = { ...f, ...(photoData ? { photoData } : {}) }
   const gap = draft ? null : missing(f)
@@ -558,11 +640,11 @@ async function submit(draft: boolean) {
   busy.forEach((b) => (b.disabled = false))
   if (r.status !== 200) { msg(explain(r)); return }
   if (typeof r.data.photo === "string") { input("photo").value = r.data.photo; photoData = null; syncPhoto() } // the piece now owns the photo that was sent
-  if (mode.kind === "edit") { mode = { kind: "edit", slug: mode.slug, sha: r.data.sha } } else forget(f.type)
+  if (mode.kind === "edit") { mode = { kind: "edit", slug: mode.slug, sha: r.data.sha }; if (f.type === "shayari" && !draft) baseline = stanzas(f.roman) } else forget(f.type)
   const href = `/elsewhere/${SEG[f.type]}/${r.data.slug}/`
   if (draft) msg("Draft saved. It is off the site, but readable in the public GitHub repository.")
   else msg(mode.kind === "edit" ? "Saved. It'll be live in about a minute." : "Published. It'll be live in about a minute.", { href, label: href })
-  if (mode.kind === "new") { dated = false; write(blank(f.type)) } // clear the editor
+  if (mode.kind === "new") { dated = false; baseline = null; write(blank(f.type)) } // clear the editor
 }
 
 /* ---------- wiring (delegated, because the middle is swapped and the rail is persisted) ---------- */
@@ -603,7 +685,7 @@ document.addEventListener("click", async (e) => {
     else if (a === "discard") {
       if (act.dataset.armed !== "1") { act.dataset.armed = "1"; msg("Press discard again to delete this writing for good. Close keeps it."); window.setTimeout(() => { act.dataset.armed = "" }, 6000); return }
       const kind = read().type
-      forget(kind); dated = false
+      forget(kind); dated = false; baseline = null
       write(blank(kind)); act.dataset.armed = ""; act.hidden = true; msg("Discarded.")
     }
     else if (a === "fullscreen") void toggleFullscreen()
